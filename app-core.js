@@ -372,10 +372,12 @@
     const ok = ((set && set.questions) || []).filter(QI.playable), qs = ok.length ? ok : D.MY_SETS[0].questions;
     return () => { if (i >= order.length) { const last = order[order.length - 1]; order = shuffle(qs.map((_, k) => k)); if (order.length > 1 && order[0] === last) order.push(order.shift()); i = 0; } return QI.deal(qs[order[i++]]); };
   };
-  QI.findSet = (S, id) => id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
+  QI.findSet = (S, id) => id === 'live' && QI.Net.set ? QI.Net.set : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
 
-  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight }) {
+  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide }) {
     const [picked, setPicked] = useState(null);
+    // a teacher can keep the right answer hidden after a miss
+    const rev = !hide || (picked !== null && (picked >= 0 && q.opts[picked] && !['short', 'order'].includes(q.type) ? q.opts[picked].ok : picked === 1));
     const [left, setLeft] = useState(q.t), [typed, setTyped] = useState('');
     const short = q.type === 'short', ord = q.type === 'order', [seq, setSeq] = useState([]);
     const { sfx } = QI.useApp();
@@ -410,14 +412,14 @@
         ${picked === null && html`<${QI.Btn} kind="yellow" size="lg" className="mx-auto" disabled=${seq.length < q.opts.length || locked} onClick=${finishOrder}>Check</${QI.Btn}>`}</div>`}
       <div key=${'a' + q.q} ref=${ord ? undefined : grid} className=${cx('grid gap-2.5 sm:gap-3 grid-cols-2', !compact && 'ans-big', (short || ord) && 'hidden')}>
         ${!ord && q.opts.map((o, i) => {
-          const done = picked !== null, st = !done ? '' : o.ok ? 'ans-ok' : i === picked ? 'ans-no' : 'ans-dim';
+          const done = picked !== null, st = !done ? '' : o.ok && rev ? 'ans-ok' : i === picked ? 'ans-no' : 'ans-dim';
           return html`<button key=${i} type="button" onClick=${() => choose(i)} disabled=${done || locked} className=${cx('ans', !done && 'ans-in', st)} style=${{ '--c': ANS[i].c, '--d': ANS[i].d }} aria-label=${ANS[i].name + ': ' + o.t}>
             <span className="ans-shape"><${QI.Icon} n=${ANS[i].shape} size=${20} stroke=${3} /></span><span className="flex-1 text-left">${o.t}</span>
-            ${done && o.ok && html`<${QI.Icon} n="CircleCheck" size=${26} />`}${done && !o.ok && i === picked && html`<${QI.Icon} n="CircleX" size=${26} />`}
+            ${done && o.ok && rev && html`<${QI.Icon} n="CircleCheck" size=${26} />`}${done && !o.ok && i === picked && html`<${QI.Icon} n="CircleX" size=${26} />`}
           </button>`;
         })}
       </div>
-      ${picked !== null && (q.x || ((short || ord) && picked !== 1)) && html`<div className="rounded-xl bg-slate-100 px-4 py-3 text-ink font-semibold pop-in" role="status">${short && picked !== 1 && html`<b>The answer is ${q.right}. </b>`}${ord && picked !== 1 && html`<b>The right order is ${q.right}. </b>`}${q.x}</div>`}
+      ${picked !== null && rev && (q.x || ((short || ord) && picked !== 1)) && html`<div className="rounded-xl bg-slate-100 px-4 py-3 text-ink font-semibold pop-in" role="status">${short && picked !== 1 && html`<b>The answer is ${q.right}. </b>`}${ord && picked !== 1 && html`<b>The right order is ${q.right}. </b>`}${q.x}</div>`}
     </div>`;
   };
 

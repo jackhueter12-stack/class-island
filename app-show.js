@@ -60,7 +60,7 @@
           ${fresh.length > 0 && html`<div className="flex flex-wrap justify-center gap-4">${fresh.slice(0, 3).map(b => html`<span key=${b.id} className="flex items-center gap-2 pop-in"><${QI.Badge} pic=${b.icon} tier=${b.tier} bg=${b.bg} className="w-14 h-14" /><span className="leading-tight"><b className="block text-xl">${b.n}</b><span className="text-slate-600">New badge</span></span></span>`)}</div>`}
           ${res.note && html`<p className="text-center text-lg text-brand">${res.note}</p>`}
           ${res.fix && res.fix.length > 0 && html`<details className="text-left"><summary className="cursor-pointer text-lg py-1 focus-ring rounded">${res.fix.length === 1 ? 'See the one you missed' : `See the ${res.fix.length} you missed`}</summary><div className="mt-2"><${QI.AnswerList} log=${res.log} onlyWrong /></div></details>`}
-          <div className="flex gap-3 justify-center flex-wrap"><${QI.Btn} kind="yellow" size="lg" icon="RefreshCw" onClick=${onAgain}>Play again</${QI.Btn}>${stu && res.fix.length > 0 && html`<${QI.Btn} kind="teal" size="lg" onClick=${onFix}>Fix mistakes</${QI.Btn}>`}<${QI.Btn} kind="white" size="lg" onClick=${onBack}>Done</${QI.Btn}></div>
+          <div className="flex gap-3 justify-center flex-wrap">${!res.live && html`<${QI.Btn} kind="yellow" size="lg" icon="RefreshCw" onClick=${onAgain}>Play again</${QI.Btn}>`}${stu && res.fix.length > 0 && html`<${QI.Btn} kind="teal" size="lg" onClick=${onFix}>Fix mistakes</${QI.Btn}>`}<${QI.Btn} kind="white" size="lg" onClick=${onBack}>Done</${QI.Btn}></div>
         </div>
       </div>
     </div>`, document.body);

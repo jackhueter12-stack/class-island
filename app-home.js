@@ -102,8 +102,8 @@
         <header className="relative z-10 max-w-6xl mx-auto px-5 pt-5 flex items-center justify-between gap-3"><${QI.Logo} small=${sm} />
           <div className="flex items-center gap-2 sm:gap-4"><button type="button" onClick=${() => setAuth('login')} className="letter whitespace-nowrap text-[23px] h-12 px-1.5 sm:px-3 underline-offset-4 decoration-[3px] hover:underline hfocus">Log in</button><${QI.HBtn} c="#FFFFFF" onClick=${() => setAuth('signup')}>Sign up</${QI.HBtn}></div></header>
         <div className="relative z-10 max-w-6xl mx-auto px-5 pt-9 pb-[104px] pointer-events-none"><div className="max-w-[560px] pointer-events-auto">
-          <h1 className="letter text-[52px] sm:text-[80px] leading-[.92]"><${Lettered} text="Get it right." seed=${5} /><br /><${Lettered} text="Build the island." seed=${8} /></h1>
-          <p className="text-xl sm:text-2xl leading-snug mt-4 mb-5 max-w-[470px]">Quiz games for class. Every right answer makes your class\u2019s island bigger, all year long.</p>
+          <h1 className="letter text-[52px] sm:text-[80px] leading-[.92]"><${Lettered} text="Quiz games for" seed=${5} /><br /><${Lettered} text="the whole class" seed=${8} /></h1>
+          <p className="text-xl sm:text-2xl leading-snug mt-4 mb-5 max-w-[470px]">Pick some questions, share the Game ID, and everyone plays on their own device.</p>
           <div className="flex flex-wrap gap-3 mb-7"><${QI.HBtn} big onClick=${() => tryAs('teacher')}>I\u2019m a teacher</${QI.HBtn}><${QI.HBtn} big c="#FFFFFF" onClick=${() => tryAs('student')}>I\u2019m a student</${QI.HBtn}></div>
           <${Sign}><p className="letter text-[28px] mb-2">Got a Game ID?</p><${QI.JoinBox} hand /></${Sign}>
         </div></div>

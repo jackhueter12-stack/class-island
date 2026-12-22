@@ -15,6 +15,8 @@
       const onHash = () => { const r = location.hash.slice(1); if (map && map[r] && r !== S.route && !['live', 'lobby', 'game', 'podium', 'join', 'study', 'cards', 'teams'].includes(r)) go(r); };
       addEventListener('hashchange', onHash); return () => removeEventListener('hashchange', onHash);
     }, [S.route, role]);
+    // walking away from a live game closes the room, or gives up your seat in it
+    useEffect(() => { const N = QI.Net, G = S.ctx.game; if (route === 'game' && G && G.live && N.role !== 'player') { go('join', { joinCode: G.code, joinStep: 'wait' }); return; } if (N.state === 'finding' && ['home', 'play'].includes(route)) return; if ((N.role === 'host' && !['lobby', 'live', 'podium'].includes(route)) || (N.role === 'player' && !['join', 'game'].includes(route))) N.close(); }, [route]);
     const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);
     useEffect(() => { document.title = route === 'home' ? 'Class Island' : 'Class Island: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', blooks: 'Characters', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
     if (!map) return html`<${QI.Landing} />`;

@@ -62,7 +62,7 @@
     const night = part === 'night';
     const hud = 'inked bg-white text-ink';
     return html`<${QI.StudentShell} bleed><div className="home text-ink min-h-[calc(100dvh-68px)] seabg">
-      <section className="relative border-b-4 border-ink overflow-hidden" style=${{ background: scene.sea }}>
+      <section className="relative isolate border-b-4 border-ink overflow-hidden" style=${{ background: scene.sea }}>
         <${QI.LiveIsland} scene=${scene} crew=${crew} part=${part} weather=${weather} items=${me.island.items} fill=${wide} inner=${wide ? '!mr-0 !ml-auto translate-x-[1%] max-xl:!h-[460px] max-xl:translate-y-[130px] max-xl:translate-x-[7%]' : ''} className=${wide ? 'h-[620px]' : 'pt-[330px] sm:pt-[300px]'} />
         <div className="absolute inset-0 z-[62] pointer-events-none"><div className="h-full max-w-[1240px] mx-auto px-4 sm:px-8 flex flex-col">
           <div className="pt-6 max-w-[430px] pointer-events-auto"><h1 className="letter text-[50px] sm:text-[66px] leading-none mb-3 text-white ink-text">Quick Play</h1><${QI.Sign}><p className="text-lg mb-2.5 font-semibold">Type the number on your teacher\u2019s board.</p><${QI.JoinBox} hand /></${QI.Sign}></div>

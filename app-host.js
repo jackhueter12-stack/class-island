@@ -72,9 +72,12 @@
     const [ask, setAsk] = useState(null);
     const set = QI.findSet(S, H && H.setId), m = QI.modeOf(H && H.mode);
     const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length ? S.roster.map(r => [r.n, r.blook, r.id]) : quick; }, []);
-    useEffect(() => { if (H && !QI.liveRoom(S, H.code)) up(s => QI.openRoom(s, H.setId, H.mode, H.code, H.cls)); }, [H && H.code]);
+    const N = QI.useNet(ev => { if (ev.t === 'join' && !ev.back) sfx('join'); if (ev.t === 'newcode') up(s => { if (!s.ctx.host) return; const code = QI.code6(); s.ctx.host.code = code; QI.openRoom(s, s.ctx.host.setId, s.ctx.host.mode, code, s.ctx.host.cls); }); });
+    useEffect(() => { if (H && !QI.liveRoom(S, H.code)) up(s => QI.openRoom(s, H.setId, H.mode, H.code, H.cls)); if (H) QI.Net.host(H.code, QI.netInfo(S, H), !(N.role === 'host' && N.code === H.code)); }, [H && H.code]);
+    // pretend players only come when the teacher asks for them
+    const wantBots = !!(H && H.pretend);
     useEffect(() => {
-      if (!H) return;
+      if (!wantBots) return;
       const t = setInterval(() => {
         up(s => {
           const h = s.ctx.host; if (!h || h.queue >= queue.length) return;
@@ -82,14 +85,16 @@
           h.players.push({ id, n: s.host.randomNames ? QI.funName() : n, real: n, blook: b });
         });
         sfx('join');
-      }, 1100);
+      }, 700);
       return () => clearInterval(t);
-    }, [H && H.code]);
+    }, [H && H.code, wantBots]);
     if (!H) return html`<${QI.Empty} title="No game is open">Go back to My Sets to host one.</${QI.Empty}>`;
     const copy = async () => { try { await navigator.clipboard.writeText(H.code); toast('Game ID copied.', 'good'); } catch (e) { toast('Copying didn\u2019t work here. The Game ID is ' + H.code + '.'); } };
-    const kick = id => { const p = H.players.find(x => x.id === id); up(s => { s.ctx.host.players = s.ctx.host.players.filter(x => x.id !== id); }); setAsk(null); sfx('pop'); toast(`${p.n} was removed.`); };
+    const real = N.role === 'host' ? N.here() : [], everyone = real.concat(H.players);
+    const kick = id => { const p = everyone.find(x => x.id === id); if (!p) return; if (real.includes(p)) QI.Net.kick(id); else up(s => { s.ctx.host.players = s.ctx.host.players.filter(x => x.id !== id); }); setAsk(null); sfx('pop'); toast(`${p.n} was removed.`); };
     const start = () => { sfx('win'); up(s => { s.ctx.live = { startedAt: Date.now() }; if (s.room) { s.room.status = 'live'; s.room.at = Date.now(); } }); go('live'); };
-    const n = H.players.length;
+    const n = everyone.length, site = QI.Net.link('').replace(/^https?:\/\//, '').replace(/\/?(index\.html)?\?game=$/, '');
+    const copyLink = async () => { const l = QI.Net.link(H.code); try { await navigator.clipboard.writeText(l); toast('Link copied. It opens this game right away.', 'good'); } catch (e) { toast('Copying didn\u2019t work here. The Game ID is ' + H.code + '.'); } };
     return html`<div className="min-h-[100dvh] relative overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-[330px] sm:h-[300px] border-b-[5px] border-ink" style=${{ background: m.color }} aria-hidden="true"></div>
       <div className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-5">
@@ -97,17 +102,18 @@
         <div className="mt-4 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
           <div className="hidden lg:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
           <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center">
-            <p className="text-lg sm:text-xl text-slate-600 leading-tight">${H.cls ? 'Tap Join on your class page, or type this Game ID' : 'Open Class Island and type this Game ID'}</p>
+            <p className="text-lg sm:text-xl text-slate-600 leading-tight">Go to <b className="text-ink break-words">${site}</b> and type this Game ID</p>
             <p className="letter leading-none text-[64px] sm:text-[104px] tabular-nums tracking-[0.05em]" aria-label=${'Game ID ' + H.code.split('').join(' ')}>${H.code.slice(0, 3)} ${H.code.slice(3)}</p>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button></div>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button><button type="button" onClick=${copyLink} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy link</button></div>
+            <p className="mt-1 text-lg flex items-center justify-center gap-2" role="status"><span className=${cx('w-3.5 h-3.5 rounded-full border-2 border-ink', N.state === 'open' ? 'bg-[#5DBB4B]' : N.state === 'offline' ? 'bg-coral' : 'bg-sun')}></span>${N.state === 'open' ? 'Open. Players can join from any device.' : N.state === 'offline' ? 'Can\u2019t get online. Trying again.' : 'Opening the game'}</p>
           </div>
           <${QI.Btn} kind="yellow" size="xl" icon="Play" disabled=${!n} onClick=${start} className=${cx('min-w-[220px]', n && 'pulse-big')}>Start game</${QI.Btn}>
         </div>
       </div>
       <main className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-8 pb-12">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-6"><h1 className="letter text-[38px] sm:text-[46px] leading-none"><span className="tabular-nums">${n}</span> ${n === 1 ? 'player' : 'players'} here</h1><p className="text-lg text-white/90">${H.queue < queue.length ? 'Tap a player to remove them.' : 'That\u2019s everyone!'}</p></div>
-        <${QI.LobbyScene} players=${H.players} ask=${ask} setAsk=${setAsk} onKick=${kick} waiting=${H.queue < queue.length} />
-        <p className="text-white/90 mt-10 text-center">These players are pretend, so you can see how a full lobby looks.</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-6"><h1 className="letter text-[38px] sm:text-[46px] leading-none"><span className="tabular-nums">${n}</span> ${n === 1 ? 'player' : 'players'} here</h1><p className="text-lg text-white/90">${n ? 'Tap a player to remove them.' : 'They show up here as they join.'}</p></div>
+        <${QI.LobbyScene} players=${everyone} ask=${ask} setAsk=${setAsk} onKick=${kick} waiting />
+        <div className="mt-10 grid justify-items-center gap-3 text-center">${H.players.length ? html`<p className="text-white">${H.players.length} of these players ${H.players.length === 1 ? 'is' : 'are'} pretend, for trying the game out.</p><${QI.Btn} kind="white" size="sm" onClick=${() => { sfx('pop'); up(s => { Object.assign(s.ctx.host, { pretend: false, players: [], queue: 0 }); }); }}>Remove the pretend players</${QI.Btn}>` : html`<p className="text-white">Just trying it out? Fill the lobby with pretend players.</p><${QI.Btn} kind="white" size="sm" onClick=${() => { sfx('pop'); up(s => { s.ctx.host.pretend = true; }); }}>Add pretend players</${QI.Btn}>`}<p className="text-white">Keep this page open while you play. Closing it ends the game.</p></div>
       </main>
     </div>`;
   };
@@ -119,36 +125,58 @@
     treasure: (p, o) => pick([[`${p.n} opened a chest`, rand(40, 160)], [`${p.n} doubled their gold`, 'x2'], [`${p.n} took gold from ${o.n}`, 'steal'], [`${p.n} found a big chest`, rand(150, 300)]]),
     race: p => [`${p.n} sailed ahead`, 1], hack: (p, o) => pick([[`${p.n} earned some bits`, rand(60, 180)], [`${p.n} hacked ${o.n}`, 'steal'], [`${p.n} guessed a password`, 'steal']]), tower: p => pick([[`${p.n}\u2019s ninja stopped a bot`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} stayed on the rocks`, 1], boss: p => [`${p.n} hit the storm`, rand(10, 25)], classic: p => [`${p.n} got one right`, rand(600, 1000)]
   };
+  // what a player's page needs to know about the game
+  QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set, opt: { ns: !!(H.cls && S.cls.noSteal), rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal) } }; };
   QI.LiveHost = function LiveHost() {
     const { S, up, go, sfx } = QI.useApp();
     const H = S.ctx.host, m = QI.modeOf(H && H.mode), set = QI.findSet(S, H && H.setId);
     const timed = S.host.end === 'time', goal = S.host.goal && S.host.goalMode === m.id ? S.host.goal : m.goal;
-    const [ps, setPs] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0 }; }));
+    // bots: pretend players the teacher added. Real players live in QI.Net and are read fresh each time.
+    const [bots, setBots] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0, x: 1, pw: ['PICKLE', 'TACO', 'ROCKET', 'COOKIE', 'NOODLE', 'COMET'][rand(0, 5)] + rand(10, 99) }; }));
+    const plays = useMemo(() => set.questions.map((q, i) => i).filter(i => QI.playable(set.questions[i])), []);
+    const N = QI.useNet(ev => {
+      if (ev.t === 'answer') { const i = plays[ev.i]; if (i !== undefined) { qStats[i].t++; if (ev.ok) qStats[i].r++; } if (ev.ok && (ev.p.streak >= 3 && ev.p.streak % 3 === 0 || Math.random() < 0.4)) news(ev.p.streak >= 3 && ev.p.streak % 3 === 0 ? `${ev.p.n} got ${ev.p.streak} in a row!` : `${ev.p.n} got one right`, ev.p.blook); }
+      if (ev.t === 'steal') news(ev.v ? `${ev.p.n} took ${fmt(ev.v)} ${m.id === 'hack' ? 'bits' : 'gold'} from ${ev.o.n}` : `${ev.p.n} swapped with ${ev.o.n}`, ev.p.blook);
+      if (ev.t === 'stealbot') setBots(l => l.map(b => b.id !== ev.to ? b : { ...b, score: ev.swap ? ev.v : Math.max(0, b.score - ev.v) }));
+      if (ev.t === 'join') news(ev.back ? `${ev.p.n} is back` : `${ev.p.n} joined`, ev.p.blook);
+    });
+    const news = (msg, blook) => setFeed(f => [{ id: Math.random(), msg, blook }].concat(f).slice(0, 7));
+    const size = useRef(0); if (!size.current) size.current = (H ? H.players.length : 0) + (QI.Net.role === 'host' ? QI.Net.here().length : 0);
     const [left, setLeft] = useState(S.host.minutes * 60);
     const [feed, setFeed] = useState([]);
     const [paused, setPaused] = useState(false);
     QI.useMusic(!paused);
     const [qStats] = useState(() => set.questions.map(q => ({ q: q.q, r: 0, t: 0 })));
+    const ps = (N.role === 'host' ? N.here() : []).concat(bots), latest = useRef(ps); latest.current = ps;
+    const boss = m.id === 'boss' ? (() => { const n0 = Math.max(1, size.current), hit = ps.reduce((a, p) => a + p.score, 0), miss = ps.reduce((a, p) => a + p.tries - p.right, 0), max = timed ? Math.max(240, 150 * n0) : goal; return { max, hp: Math.max(0, max - hit), shield: Math.max(0, Math.round(100 - miss * 100 / (8 * n0))) }; })() : null;
     const done = useRef(false), calm = !!(H && H.cls && S.cls.noSteal);
-    const finish = (list) => {
-      if (done.current) return; done.current = true; sfx('win');
+    const finish = (list, won) => {
+      if (done.current) return; done.current = true; sfx('win'); size.current = 0;
       const players = list.map(p => ({ id: p.id, n: p.n, blook: p.blook, right: p.right, tries: Math.max(p.tries, 1), score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
+      QI.Net.board(rows(list), timed ? 0 : null, boss); QI.Net.end(rows(list).map(r => ({ id: r.i, n: r.n })), !!won);
       const correct = players.reduce((a, p) => a + p.right, 0);
       const g = { id: 'g' + Date.now(), date: QI.localDate(new Date()), setId: set.id, title: set.title, mode: m.id, players, qs: qStats.map((x, i) => ({ q: x.q, right: x.right || (set.questions[i] && set.questions[i].q === x.q ? QI.rightOf(set.questions[i]) : undefined), pct: x.t ? Math.round(x.r / x.t * 100) : 0 })), live: true };
       up(s => { s.room = null; const hc = H && H.cls || null; g.cls = hc; s.history.push(g); if (hc) { QI.addBricks(s, hc, Math.round(correct / 2)); QI.classLearn(s, hc, set.subject, correct); if (s.cls.id === hc) s.roster.forEach(r => { const pl = players.find(x => x.id === r.id); if (pl) r.xp += pl.right * 10; }); } s.ctx.lastGameId = g.id; s.ctx.bricks = Math.round(correct / 2); });
       go('podium');
     };
+    const rows = list => list.slice().sort((a, b) => b.score - a.score).map(p => ({ i: p.id, n: p.n, b: p.blook, s: Math.round(p.score), x: p.x === 0 ? 0 : 1, p: m.id === 'hack' ? p.pw || undefined : undefined }));
+    // the class starts together, then hears the scores and the clock once a second
+    const clock = useRef(left); clock.current = left;
+    useEffect(() => { if (QI.Net.role === 'host') QI.Net.begin(timed ? left : null); }, []);
+    const bossNow = useRef(boss); bossNow.current = boss;
+    useEffect(() => { const t = setInterval(() => { if (!done.current && QI.Net.role === 'host') QI.Net.board(rows(latest.current), timed ? clock.current : null, bossNow.current); }, 1000); return () => clearInterval(t); }, []);
+    const hold = () => setPaused(p => { QI.Net.pause(!p); return !p; });
     useEffect(() => {
       if (paused) return;
       const t = setInterval(() => {
         if (timed) setLeft(l => l - 1);
-        setPs(prev => {
+        setBots(prev => { if (!prev.length) return prev;
           const next = prev.map(p => ({ ...p }));
           const ev = [];
           next.forEach(p => {
             if (Math.random() > 0.55) return;
             const qi = rand(0, qStats.length - 1), ok = Math.random() < p.acc;
-            p.tries++; qStats[qi].t++; if (!ok) return;
+            p.tries++; qStats[qi].t++; p.x = ok ? 1 : 0; if (!ok) return;
             p.right++; qStats[qi].r++;
             const other = pick(next.filter(o => o !== p)) || p;
             let [msg, val] = (EVT[m.id] || EVT.classic)(p, other); if (calm && val === 'steal') { msg = `${p.n} earned a bonus`; val = rand(40, 120); }
@@ -163,8 +191,8 @@
       }, 1000);
       return () => clearInterval(t);
     }, [paused]);
-    useEffect(() => { if (timed && left <= 0) finish(ps); }, [left]);
-    useEffect(() => { if (!timed && ps.some(p => p.score >= goal)) finish(ps); }, [ps]);
+    useEffect(() => { if (timed && left <= 0) finish(ps, false); }, [left]);
+    useEffect(() => { if (boss) { if (boss.hp <= 0) finish(ps, true); else if (boss.shield <= 0) finish(ps, false); } else if (!timed && ps.some(p => p.score >= goal)) finish(ps); });
     if (!H) return null;
     const sorted = ps.slice().sort((a, b) => b.score - a.score), top = Math.max(1, sorted[0] ? sorted[0].score : 1);
     const tries = ps.reduce((a, p) => a + p.tries, 0), right = ps.reduce((a, p) => a + p.right, 0);
@@ -174,7 +202,7 @@
         <${QI.Pic} n=${m.icon} size=${54} />
         <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-3xl sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg truncate mt-1">${set.title}, Game ID ${H.code.slice(0, 3)} ${H.code.slice(3)}</p></div>
         <div className="font-display font-bold text-2xl sm:text-4xl tabular-nums flex items-center gap-2 py-1  bg-white text-ink border-[3px] border-ink rounded-2xl px-4 sm:!py-1.5" aria-live="off">${timed ? html`<${QI.Icon} n="Timer" size=${32} />${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}` : html`<${QI.Icon} n="Target" size=${32} />${fmt(goal)} ${m.unit}`}</div>
-        <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${() => setPaused(p => !p)}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
+        <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${hold}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
         <${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
       </header></div>
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -184,16 +212,17 @@
             ${ps.map(p => { const r = sorted.indexOf(p); return html`<div key=${p.id} className="lb-row absolute inset-x-0 flex items-center gap-3 h-14 px-3 rounded-2xl" style=${{ transform: `translateY(${r * ROW}px)`, background: r === 0 ? '#FFE9A8' : '#EAF6F7' }}>
               <span className=${cx('w-9 h-9 rounded-xl grid place-items-center font-display font-bold shrink-0', r === 0 ? 'bg-sun text-ink' : r === 1 ? 'bg-slate-300 text-ink' : r === 2 ? 'bg-[#E0A26B] text-ink' : 'bg-white')}>${r + 1}</span>
               <${QI.Blook} id=${p.blook} className="w-11 h-11 shrink-0" />
-              <span className="font-display font-bold text-lg truncate flex-1 min-w-0 sm:flex-none sm:w-44">${p.n}</span>
+              <span className="font-display font-bold text-lg truncate flex-1 min-w-0 sm:flex-none sm:w-44">${p.n}${p.on === false ? html`<span className="text-slate-600"> (away)</span>` : ''}</span>
               <div className="flex-1 h-4 rounded-full bg-white border-2 border-ink overflow-hidden hidden sm:block"><div className="h-full rounded-full transition-[width] duration-700" style=${{ width: (p.score / top * 100) + '%', background: m.color }}></div></div>
               <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${m.unit.split(' ')[0]}</span></span>
             </div>`; })}
           </div>
         </section>
         <aside className="grid gap-4 content-start">
-          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', (tries ? Math.round(right / tries * 100) : 0) + '%'], ['Players', ps.length], ['Bricks for the class island', Math.round(right / 2)]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
+          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], ['Bricks for the class island', Math.round(right / 2)]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
           <div className="card text-ink p-5"><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
             <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Blook} id=${f.blook} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
+          ${boss && html`<div className="card text-ink p-5 grid gap-2">${[['Storm', boss.hp / boss.max * 100, '#D9513F', boss.hp], ['Class shield', boss.shield, '#2A86C2', boss.shield]].map(([l, v, c, t]) => html`<div key=${l} className="grid grid-cols-[96px_1fr_44px] items-center gap-3 text-lg"><span>${l}</span><${QI.Bar} pct=${v} color=${c} label=${l} /><span className="text-right tabular-nums">${fmt(t)}</span></div>`)}</div>`}
           ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
         </aside>
       </main>
@@ -242,7 +271,7 @@
           ${ps.length > 3 && html`<ol className="grid sm:grid-cols-2 gap-x-8 gap-y-1 stagger" start="4">${ps.slice(3).map((p, k) => html`<li key=${p.id} className="flex items-center gap-3 py-1.5"><span className="w-7 text-center font-display font-bold text-slate-600">${k + 4}</span><${QI.Blook} id=${p.blook} className="w-9 h-9" /><span className="font-bold flex-1 truncate">${p.n}</span><span className="font-display font-bold tabular-nums">${fmt(p.score)}</span></li>`)}</ol>`}
           <div className="flex flex-wrap gap-3 justify-center mt-5">
             <${QI.Btn} kind="purple" icon="BarChart3" onClick=${() => { up(s => { s.ctx.reportId = g.id; }); go('history'); }}>View report</${QI.Btn}>
-            <${QI.Btn} kind="teal" icon="RefreshCw" onClick=${() => { up(s => { const code = QI.code6(); s.ctx.host = { setId: g.setId, mode: g.mode, code, players: [], queue: 0, cls: g.cls || null }; QI.openRoom(s, g.setId, g.mode, code, s.ctx.host.cls); }); go('lobby'); }}>Play again</${QI.Btn}>
+            <${QI.Btn} kind="teal" icon="RefreshCw" onClick=${() => { const same = QI.Net.role === 'host' && QI.Net.code, code = same || QI.code6(), H = { setId: g.setId, mode: g.mode, code, players: [], queue: 0, cls: g.cls || null }; if (same) QI.Net.lobby(QI.netInfo(S, H)); up(s => { s.ctx.host = H; QI.openRoom(s, g.setId, g.mode, code, H.cls); }); go('lobby'); }}>Play again</${QI.Btn}>
             <${QI.Btn} kind="white" icon="LayoutGrid" onClick=${() => go('sets')}>Back to My Sets</${QI.Btn}>
           </div>
         </div>`}

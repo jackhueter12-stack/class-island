@@ -101,33 +101,39 @@
 
   /* ---------- join a hosted game ---------- */
   QI.JoinFlow = function JoinFlow() {
-    const { S, up, go, sfx, toast } = QI.useApp();
-    const step = S.ctx.joinStep || 'name';
-    const [name, setName] = useState(S.auth && !S.auth.guest ? S.me.name : '');
-    const owned = Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
-    const [pickB, setPickB] = useState(S.me.blook);
-    const Sref = React.useRef(S); Sref.current = S;
-    const room = QI.liveRoom(S, S.ctx.joinCode);
-    useEffect(() => { if (step !== 'wait' || !room) return; const t = setTimeout(() => { const r = QI.liveRoom(Sref.current, Sref.current.ctx.joinCode); if (!r) return; sfx('win'); up(s => { const set = QI.findSet(s, r.setId) || s.sets[0]; s.ctx.game = { setId: set.id, mode: r.mode, solo: false, code: r.code, back: s.auth && s.auth.guest ? 'home' : 'play' }; }); go('game'); }, 3500); return () => clearTimeout(t); }, [step, !!room]);
-    const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'blook'; }); };
-    const ready = () => { sfx('join'); up(s => { s.me.blook = pickB; s.ctx.joinStep = 'wait'; if (s.auth.guest) s.me.name = s.ctx.joinName; }); };
-    if (!room) return html`<div className="min-h-screen lobby-hero text-white grid place-items-center p-6"><div className="grid gap-4 justify-items-center text-center max-w-md pop-in">
-      <div className="w-20 h-20 rounded-3xl bg-white/15 grid place-items-center"><${QI.Icon} n="Lock" size=${40} /></div>
-      <h1 className="font-display font-bold text-4xl">This game isn\u2019t running</h1>
-      <p className="text-lg font-semibold text-white/85">Game ID ${S.ctx.joinCode ? S.ctx.joinCode.slice(0, 3) + ' ' + S.ctx.joinCode.slice(3) : ''} has ended or hasn\u2019t started yet. Ask your teacher for the Game ID on the board.</p>
-      <${QI.Btn} kind="yellow" size="lg" icon="ChevronLeft" onClick=${() => go(S.auth && !S.auth.guest ? 'play' : 'home')}>Back</${QI.Btn}>
+    const { S, up, go, sfx, toast } = QI.useApp(), guest = !S.auth || !!S.auth.guest, code = S.ctx.joinCode || '';
+    const step = S.ctx.joinStep || 'name', seat = QI.Net.seat(), back = seat.code === code ? seat : null;
+    const [name, setName] = useState(back ? back.n : !guest ? S.me.name : '');
+    // guests don't have a collection, so they pick from the common and uncommon animals
+    const owned = guest ? Object.keys(D.BLOOKS).filter(k => ['common', 'uncommon'].includes(D.BLOOKS[k].rarity)) : Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
+    const [pickB, setPickB] = useState(back && owned.includes(back.b) ? back.b : owned.includes(S.me.blook) ? S.me.blook : owned[0]);
+    const [why, setWhy] = useState(null);
+    const enter = () => { up(s => { s.ctx.joinStep = 'wait'; s.ctx.game = { setId: 'live', mode: QI.Net.mode, solo: false, live: true, code, back: guest ? 'home' : 'play' }; }); go('game'); };
+    const N = QI.useNet(ev => { if (ev.t === 'go') { sfx('win'); enter(); } if (ev.t === 'no') setWhy(ev.why); if (ev.t === 'hostgone') setWhy('none'); });
+    const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
+    useEffect(() => { if (N.role !== 'player' || N.code !== code || N.state === 'over') look(); }, []);
+    const quit = () => { QI.Net.close(); if (guest) up(s => { s.auth = null; s.route = 'home'; }); else go('play'); };
+    const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } if (QI.Net.rude(n)) { sfx('bad'); toast('Pick a different nickname, please.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'blook'; }); };
+    const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB); up(s => { if (!guest) s.me.blook = pickB; s.ctx.joinStep = 'wait'; }); };
+    const nice = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';
+    if (why) return html`<div className="min-h-[100dvh] text-white grid place-items-center p-6"><div className="grid gap-4 justify-items-center text-center max-w-md pop-in">
+      <${QI.Pic} n=${why === 'blocked' ? 'spyglass' : 'lock'} size=${96} />
+      <h1 className="letter text-[44px] leading-none">${{ blocked: 'Can\u2019t reach the game', full: 'That game is full', late: 'It already started', out: 'You\u2019re out of this game' }[why] || 'This game isn\u2019t open'}</h1>
+      <p className="text-xl">${QI.Net.WHY[why]}</p>
+      <div className="flex flex-wrap justify-center gap-3">${why !== 'out' && html`<${QI.Btn} kind="yellow" size="lg" icon="RefreshCw" onClick=${look}>Try again</${QI.Btn}>`}<${QI.Btn} kind="white" size="lg" onClick=${quit}>Back</${QI.Btn}></div>
     </div></div>`;
+    if (N.role !== 'player' || N.state === 'finding') return html`<div className="min-h-[100dvh] text-white grid place-items-center p-6"><div className="text-center grid gap-4 justify-items-center"><${QI.Pic} n="spyglass" size=${96} className="bob" /><h1 className="letter text-4xl dots">Looking for game ${nice}</h1><${QI.Btn} kind="white" onClick=${quit}>Cancel</${QI.Btn}></div></div>`;
     return html`<div className="min-h-[100dvh] hero-purple text-white grid place-items-center p-4 relative overflow-hidden">
-      <button type="button" onClick=${() => go(S.auth.guest ? 'home' : 'play')} className="absolute left-4 top-4 h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="ChevronLeft" />Leave</button>
+      <button type="button" onClick=${quit} className="absolute left-4 top-4 h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="ChevronLeft" />Leave</button>
       <div className="w-full max-w-xl text-center grid gap-6 py-16">
-        <p className="font-bold text-white/80">Game ID ${S.ctx.joinCode ? S.ctx.joinCode.slice(0, 3) + ' ' + S.ctx.joinCode.slice(3) : ''}</p>
+        <p className="text-xl text-white">Game ID ${nice}${N.info && N.info.title ? `, ${N.info.title}` : ''}</p>
         ${step === 'name' && html`<form onSubmit=${next} className="grid gap-5"><h1 className="font-display font-bold text-4xl sm:text-5xl">What's your nickname?</h1>
           <div className="flex gap-2 p-2 bg-white rounded-3xl shadow-lift"><label className="sr-only" htmlFor="nick">Nickname</label><input id="nick" autoFocus maxLength="16" autoComplete="off" value=${name} onInput=${e => setName(e.target.value)} placeholder="Nickname" className="w-0 flex-1 min-w-0 h-14 px-5 rounded-2xl bg-slate-50 font-display font-bold text-2xl text-ink outline-none focus:ring-4 focus:ring-brand/20" /><${QI.Btn} kind="yellow" size="lg" type="submit" icon="ArrowRight">Go</${QI.Btn}></div>
-          <button type="button" onClick=${() => setName(QI.funName())} className="mx-auto h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="Dices" size=${18} />Give me a random name</button></form>`}
+          <button type="button" onClick=${() => setName(QI.funName())} className="mx-auto h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="Dices" size=${18} />Give me a random name</button><p className="text-white text-lg">Use a nickname, not your full name. Everyone in the game can see it.</p></form>`}
         ${step === 'blook' && html`<div className="grid gap-5"><h1 className="font-display font-bold text-4xl">Pick your character</h1>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1">${owned.map(id => html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setPickB(id); }} aria-pressed=${pickB === id} className=${cx('rounded-2xl p-2 bg-white/10 hover:bg-white/20 focus-ring transition', pickB === id && '!bg-white ring-4 ring-sun')}><${QI.Blook} id=${id} className="w-full aspect-square" /><span className=${cx('block text-sm font-bold truncate', pickB === id ? 'text-ink' : '')}>${D.BLOOKS[id].n}</span></button>`)}</div>
           <${QI.Btn} kind="yellow" size="xl" icon="Check" onClick=${ready} className="mx-auto">I'm ready</${QI.Btn}></div>`}
-        ${step === 'wait' && html`<div className="grid gap-4 justify-items-center"><${QI.Blook} id=${S.me.blook} className="w-40 h-40 bounce-slow" /><h1 className="font-display font-bold text-4xl">You're in, ${S.ctx.joinName || S.me.name}!</h1><p className="text-xl font-bold text-white/85 dots">Waiting for your teacher to start</p><p className="text-white/70 text-sm">This demo starts the game by itself in a few seconds.</p></div>`}
+        ${step === 'wait' && html`<div className="grid gap-4 justify-items-center"><${QI.Float} blook=${(N.me && N.me.b) || pickB} className="w-56" /><h1 className="ink-text letter text-5xl sm:text-6xl leading-none">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-2xl text-white dots">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p></div>`}
       </div>
     </div>`;
   };
