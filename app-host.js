@@ -1,0 +1,252 @@
+/* Class Island prototype: picking a game mode, the lobby, hosting live, and the podium. */
+(function () {
+  const { useState, useEffect, useRef, useMemo } = React;
+  const { html, D, A, cx, fmt, rand, pick } = QI;
+
+  /* one card per game: its own scene, its own color, and the four things a teacher or a student wants to know */
+  function ModeCard({ m, on, onPick, action, actionLabel, count }) {
+    const fact = (pic, t) => html`<span className="inline-flex items-center gap-1.5 text-lg leading-none"><${QI.Pic} n=${pic} size=${24} />${t}</span>`;
+    return html`<article className=${cx('inked !border-4 overflow-hidden flex flex-col transition-transform duration-200 group', on ? '-translate-y-1 ring-4 ring-sun' : 'hover:-translate-y-1')} style=${{ background: m.color }}>
+      <button type="button" onClick=${onPick} aria-pressed=${on} className="block text-left focus-ring relative overflow-hidden border-b-4 border-ink" aria-label=${'Choose ' + m.n}>
+        <span className="block transition-transform duration-300 group-hover:scale-[1.05]"><${QI.Svg} svg=${A.modeArt(m.id)} className="w-full aspect-[368/202]" /></span>
+        <span className="absolute left-4 bottom-2.5 letter text-white ink-text text-[34px] sm:text-[40px] leading-none -rotate-2">${m.n}</span>
+      </button>
+      <div className="p-4 sm:p-5 flex flex-col gap-3 flex-1 text-white">
+        <p className="text-lg leading-snug">${m.d}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-auto bg-white !text-ink rounded-xl border-[3px] border-ink px-3 py-2">${fact('clock', `${m.mins} min`)}${fact('target', m.diff)}${fact('xp', m.skill)}${count ? fact('book', `${count} questions`) : ''}</div>
+        <${QI.Btn} kind="yellow" size="lg" icon="Play" className="w-full" onClick=${action}>${actionLabel}</${QI.Btn}>
+      </div>
+    </article>`;
+  }
+
+  QI.ModeSelect = function ModeSelect({ solo }) {
+    const { S, up, go, sfx } = QI.useApp();
+    const set = QI.findSet(S, solo ? S.ctx.soloSetId : S.ctx.hostSetId);
+    const [sel, setSel] = useState(S.ctx.lastMode || 'treasure');
+    const h = S.host, m = QI.modeOf(sel);
+    const goal = h.goal && h.goalMode === sel ? h.goal : m.goal;
+    const hwA = solo && S.auth.role === 'student' && S.ctx.soloHw && S.assign.find(a => a.id === S.ctx.soloHw);
+    const forCls = S.ctx.quick || !S.cls.id ? 'quick' : S.cls.id;
+    const host = id => { sfx('join'); up(s => { s.ctx.lastMode = id; const code = QI.code6(); s.ctx.host = { setId: set.id, mode: id, code, players: [], queue: 0, cls: forCls === 'quick' ? null : forCls }; QI.openRoom(s, set.id, id, code, s.ctx.host.cls); }); go('lobby'); };
+    const play = id => { up(s => { s.ctx.lastMode = id; s.ctx.game = { setId: set.id, mode: id, solo: true, back: hwA ? S.ctx.soloBack || 'class' : S.auth.role === 'teacher' ? 'sets' : 'practice', hw: hwA ? hwA.id : undefined }; }); go('game'); };
+    const isTeacher = S.auth.role === 'teacher';
+    return html`<div className="min-h-full">
+      <header className="bar bar-wave sticky top-0 z-30">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-3 flex items-center gap-3">
+          <${QI.Btn} kind="white" icon="ChevronLeft" onClick=${() => go(isTeacher ? 'sets' : hwA ? S.ctx.soloBack || 'class' : 'practice')}>Back</${QI.Btn}>
+          <div className="min-w-0 flex-1"><div className="text-sm font-bold text-slate-600">${hwA ? `Homework, ${QI.hwLeft(S, hwA)} questions to go` : solo ? 'Play solo' : 'Host a game'}</div><h1 className="font-display font-bold text-2xl text-ink truncate">${set.title}</h1></div>
+          <span className="hidden sm:inline-flex"><${QI.Pill} color=${set.color}>${set.questions.length} Questions</${QI.Pill}></span>
+        </div>
+      </header>
+      <div className=${cx('max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid gap-6 items-start', !solo && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
+        <section>
+          <h2 className="font-display font-bold text-3xl text-ink mb-1">Pick a game mode</h2>
+          <p className="text-slate-600 font-semibold mb-5">${solo ? 'Play against computer players to try the set out.' : 'Students play this on their own devices while you show the leaderboard.'}</p>
+          ${solo && html`<div className="grid gap-3 sm:grid-cols-2 mb-5">${[['calm', 'Leaf', 'Calm practice', 'No timer, no rivals. Missed questions come back at the end.', '#18808A', () => go('study', { study: { kind: 'calm', setId: set.id, hw: hwA ? hwA.id : null, back: hwA ? S.ctx.soloBack || 'class' : isTeacher ? 'sets' : 'practice' } })], ['cards', 'Layers', 'Flashcards', 'Flip through the questions before you play.', '#18808A', () => go('cards', { study: { setId: set.id } })]].filter(x => !(hwA && x[0] === 'cards')).map(([k, ic, n, t, col, f]) => html`<button key=${k} type="button" onClick=${f} className="card p-4 flex items-center gap-4 text-left lift focus-ring"><${QI.Pic} n=${ic} size=${52} /><span><span className="block font-display font-bold text-xl text-ink">${n}</span><span className="block text-slate-600 text-base">${t}</span></span></button>`)}</div>`}
+          ${!solo && html`<button type="button" onClick=${() => go('teams')} className="card p-4 mb-5 w-full flex items-center gap-4 text-left lift focus-ring"><${QI.Pic} n="team" size=${52} /><span><span className="block font-display font-bold text-xl text-ink">Team Islands</span><span className="block text-slate-600 text-base">One screen, no devices. Teams say their answers out loud and build an island each.</span></span></button>`}
+          <div className=${cx('grid gap-5 grid-cols-1 sm:grid-cols-2 stagger', solo ? 'xl:grid-cols-3' : '2xl:grid-cols-3')}>${D.MODES.map(md => html`<${ModeCard} key=${md.id} m=${md} count=${set.questions.length} on=${!solo && sel === md.id} onPick=${() => { sfx('pop'); setSel(md.id); }} action=${() => solo ? play(md.id) : host(md.id)} actionLabel=${solo ? 'Play solo' : 'Host Game'} />`)}</div>
+        </section>
+        ${!solo && html`<aside className="card p-6 xl:sticky xl:top-24 grid gap-2">
+          <label className="field pb-4 mb-2 border-b border-slate-100" htmlFor="hcls">Who is playing?<select id="hcls" value=${forCls} onChange=${e => { const v = e.target.value; up(s => { s.ctx.quick = v === 'quick'; if (v !== 'quick') QI.setClass(s, v); }); }}>${QI.myClasses(S).map(c => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}<option value="quick">Quick Play, no class</option></select><span className="text-sm font-semibold text-slate-600">${forCls === 'quick' ? 'Anyone with the Game ID can join. Nothing goes to a class island.' : 'Students see Join on their class page. Right answers build this class\u2019s island.'}</span></label>
+          <h2 className="font-display font-bold text-xl text-ink flex items-center gap-2"><${QI.Icon} n="Settings" />Host settings</h2>
+          <p className="text-sm text-slate-600 font-semibold -mt-1">For ${m.n}</p>
+          <div className="mt-3"><${QI.Seg} label="How the game ends" value=${h.end} onChange=${v => up(s => { s.host.end = v; })} options=${[['time', 'Time limit'], ['goal', 'Goal amount']]} /></div>
+          ${h.end === 'time' ? html`<label className="field mt-3" htmlFor="mins">Time limit: <b className="text-brand">${h.minutes} ${h.minutes === 1 ? 'minute' : 'minutes'}</b><input id="mins" type="range" min="1" max="15" value=${h.minutes} onInput=${e => up(s => { s.host.minutes = +e.target.value; })} className="range" /></label>`
+            : html`<label className="field mt-3" htmlFor="goal">First to <b className="text-brand">${fmt(goal)} ${m.unit}</b> wins<input id="goal" type="range" min=${Math.round(m.goal * 0.25)} max=${m.goal * 2} step=${Math.max(1, Math.round(m.goal / 20))} value=${goal} onInput=${e => up(s => { s.host.goal = +e.target.value; s.host.goalMode = sel; })} className="range" /></label>`}
+          <div className="divide-y divide-slate-100 mt-2">
+            <${QI.Toggle} id="t-rn" label="Random student names" hint="Students get a fun name like SpeedyTaco instead of typing one." on=${h.randomNames} onChange=${v => up(s => { s.host.randomNames = v; })} />
+            <${QI.Toggle} id="t-late" label="Allow late joiners" hint="Students can still join after you start." on=${h.late} onChange=${v => up(s => { s.host.late = v; })} />
+            <${QI.Toggle} id="t-show" label="Show answers" hint="Show the right answer after each question." on=${h.showAnswers} onChange=${v => up(s => { s.host.showAnswers = v; })} />
+            <${QI.Toggle} id="t-rw" label="Island rewards" hint="Students earn coins and XP for their islands." on=${h.rewards} onChange=${v => up(s => { s.host.rewards = v; })} />
+          </div>
+          <${QI.Btn} kind="teal" size="lg" icon="Play" className="w-full mt-3" onClick=${() => host(sel)}>Host ${m.n}</${QI.Btn}>
+        </aside>`}
+      </div>
+    </div>`;
+  };
+
+  /* ---------- lobby ---------- */
+  QI.Lobby = function Lobby() {
+    const { S, up, go, toast, sfx } = QI.useApp();
+    const H = S.ctx.host;
+    const [ask, setAsk] = useState(null);
+    const set = QI.findSet(S, H && H.setId), m = QI.modeOf(H && H.mode);
+    const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length ? S.roster.map(r => [r.n, r.blook, r.id]) : quick; }, []);
+    useEffect(() => { if (H && !QI.liveRoom(S, H.code)) up(s => QI.openRoom(s, H.setId, H.mode, H.code, H.cls)); }, [H && H.code]);
+    useEffect(() => {
+      if (!H) return;
+      const t = setInterval(() => {
+        up(s => {
+          const h = s.ctx.host; if (!h || h.queue >= queue.length) return;
+          const [n, b, id] = queue[h.queue]; h.queue++;
+          h.players.push({ id, n: s.host.randomNames ? QI.funName() : n, real: n, blook: b });
+        });
+        sfx('join');
+      }, 1100);
+      return () => clearInterval(t);
+    }, [H && H.code]);
+    if (!H) return html`<${QI.Empty} title="No game is open">Go back to My Sets to host one.</${QI.Empty}>`;
+    const copy = async () => { try { await navigator.clipboard.writeText(H.code); toast('Game ID copied.', 'good'); } catch (e) { toast('Copying didn\u2019t work here. The Game ID is ' + H.code + '.'); } };
+    const kick = id => { const p = H.players.find(x => x.id === id); up(s => { s.ctx.host.players = s.ctx.host.players.filter(x => x.id !== id); }); setAsk(null); sfx('pop'); toast(`${p.n} was removed.`); };
+    const start = () => { sfx('win'); up(s => { s.ctx.live = { startedAt: Date.now() }; if (s.room) { s.room.status = 'live'; s.room.at = Date.now(); } }); go('live'); };
+    const n = H.players.length;
+    return html`<div className="min-h-[100dvh] relative overflow-hidden">
+      <div className="absolute inset-x-0 top-0 h-[330px] sm:h-[300px] border-b-[5px] border-ink" style=${{ background: m.color }} aria-hidden="true"></div>
+      <div className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-5">
+        <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="text-white text-lg sm:text-xl text-right leading-tight truncate">${set.title}</span></div>
+        <div className="mt-4 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
+          <div className="hidden lg:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
+          <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center">
+            <p className="text-lg sm:text-xl text-slate-600 leading-tight">${H.cls ? 'Tap Join on your class page, or type this Game ID' : 'Open Class Island and type this Game ID'}</p>
+            <p className="letter leading-none text-[64px] sm:text-[104px] tabular-nums tracking-[0.05em]" aria-label=${'Game ID ' + H.code.split('').join(' ')}>${H.code.slice(0, 3)} ${H.code.slice(3)}</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button></div>
+          </div>
+          <${QI.Btn} kind="yellow" size="xl" icon="Play" disabled=${!n} onClick=${start} className=${cx('min-w-[220px]', n && 'pulse-big')}>Start game</${QI.Btn}>
+        </div>
+      </div>
+      <main className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-8 pb-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-6"><h1 className="letter text-[38px] sm:text-[46px] leading-none"><span className="tabular-nums">${n}</span> ${n === 1 ? 'player' : 'players'} here</h1><p className="text-lg text-white/90">${H.queue < queue.length ? 'Tap a player to remove them.' : 'That\u2019s everyone!'}</p></div>
+        <${QI.LobbyScene} players=${H.players} ask=${ask} setAsk=${setAsk} onKick=${kick} waiting=${H.queue < queue.length} />
+        <p className="text-white/90 mt-10 text-center">These players are pretend, so you can see how a full lobby looks.</p>
+      </main>
+    </div>`;
+  };
+
+  /* ---------- live game ---------- */
+  const EVT = {
+    trek: p => pick([[`${p.n} took the risky trail`, rand(12, 24)], [`${p.n} reached the next stop`, rand(6, 12)]]),
+    case: p => pick([[`${p.n} questioned the baker`, 0], [`${p.n} ruled out two suspects`, 0], [`${p.n} solved a case!`, rand(80, 120)]]), stack: p => pick([[`${p.n} added a floor`, 1], [`${p.n} dropped it perfectly`, 1]]),
+    treasure: (p, o) => pick([[`${p.n} opened a chest`, rand(40, 160)], [`${p.n} doubled their gold`, 'x2'], [`${p.n} took gold from ${o.n}`, 'steal'], [`${p.n} found a big chest`, rand(150, 300)]]),
+    race: p => [`${p.n} sailed ahead`, 1], hack: (p, o) => pick([[`${p.n} earned some bits`, rand(60, 180)], [`${p.n} hacked ${o.n}`, 'steal'], [`${p.n} guessed a password`, 'steal']]), tower: p => pick([[`${p.n}\u2019s ninja stopped a bot`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} stayed on the rocks`, 1], boss: p => [`${p.n} hit the storm`, rand(10, 25)], classic: p => [`${p.n} got one right`, rand(600, 1000)]
+  };
+  QI.LiveHost = function LiveHost() {
+    const { S, up, go, sfx } = QI.useApp();
+    const H = S.ctx.host, m = QI.modeOf(H && H.mode), set = QI.findSet(S, H && H.setId);
+    const timed = S.host.end === 'time', goal = S.host.goal && S.host.goalMode === m.id ? S.host.goal : m.goal;
+    const [ps, setPs] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0 }; }));
+    const [left, setLeft] = useState(S.host.minutes * 60);
+    const [feed, setFeed] = useState([]);
+    const [paused, setPaused] = useState(false);
+    QI.useMusic(!paused);
+    const [qStats] = useState(() => set.questions.map(q => ({ q: q.q, r: 0, t: 0 })));
+    const done = useRef(false), calm = !!(H && H.cls && S.cls.noSteal);
+    const finish = (list) => {
+      if (done.current) return; done.current = true; sfx('win');
+      const players = list.map(p => ({ id: p.id, n: p.n, blook: p.blook, right: p.right, tries: Math.max(p.tries, 1), score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
+      const correct = players.reduce((a, p) => a + p.right, 0);
+      const g = { id: 'g' + Date.now(), date: QI.localDate(new Date()), setId: set.id, title: set.title, mode: m.id, players, qs: qStats.map((x, i) => ({ q: x.q, right: x.right || (set.questions[i] && set.questions[i].q === x.q ? QI.rightOf(set.questions[i]) : undefined), pct: x.t ? Math.round(x.r / x.t * 100) : 0 })), live: true };
+      up(s => { s.room = null; const hc = H && H.cls || null; g.cls = hc; s.history.push(g); if (hc) { QI.addBricks(s, hc, Math.round(correct / 2)); QI.classLearn(s, hc, set.subject, correct); if (s.cls.id === hc) s.roster.forEach(r => { const pl = players.find(x => x.id === r.id); if (pl) r.xp += pl.right * 10; }); } s.ctx.lastGameId = g.id; s.ctx.bricks = Math.round(correct / 2); });
+      go('podium');
+    };
+    useEffect(() => {
+      if (paused) return;
+      const t = setInterval(() => {
+        if (timed) setLeft(l => l - 1);
+        setPs(prev => {
+          const next = prev.map(p => ({ ...p }));
+          const ev = [];
+          next.forEach(p => {
+            if (Math.random() > 0.55) return;
+            const qi = rand(0, qStats.length - 1), ok = Math.random() < p.acc;
+            p.tries++; qStats[qi].t++; if (!ok) return;
+            p.right++; qStats[qi].r++;
+            const other = pick(next.filter(o => o !== p)) || p;
+            let [msg, val] = (EVT[m.id] || EVT.classic)(p, other); if (calm && val === 'steal') { msg = `${p.n} earned a bonus`; val = rand(40, 120); }
+            if (val === 'x2') p.score = Math.max(p.score * 2, 50);
+            else if (val === 'steal') { const take = Math.round(other.score * 0.2); if (!calm) other.score -= take; p.score += take; }
+            else p.score += val;
+            if (Math.random() < 0.35) ev.push({ id: Math.random(), msg, blook: p.blook });
+          });
+          if (ev.length) setFeed(f => ev.concat(f).slice(0, 7));
+          return next;
+        });
+      }, 1000);
+      return () => clearInterval(t);
+    }, [paused]);
+    useEffect(() => { if (timed && left <= 0) finish(ps); }, [left]);
+    useEffect(() => { if (!timed && ps.some(p => p.score >= goal)) finish(ps); }, [ps]);
+    if (!H) return null;
+    const sorted = ps.slice().sort((a, b) => b.score - a.score), top = Math.max(1, sorted[0] ? sorted[0].score : 1);
+    const tries = ps.reduce((a, p) => a + p.tries, 0), right = ps.reduce((a, p) => a + p.right, 0);
+    const ROW = 64;
+    return html`<div className="min-h-[100dvh] text-white">
+      <div className="border-b-[5px] border-ink mb-6" style=${{ background: m.color }}><header className="max-w-[1400px] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center gap-3">
+        <${QI.Pic} n=${m.icon} size=${54} />
+        <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-3xl sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg truncate mt-1">${set.title}, Game ID ${H.code.slice(0, 3)} ${H.code.slice(3)}</p></div>
+        <div className="font-display font-bold text-2xl sm:text-4xl tabular-nums flex items-center gap-2 py-1  bg-white text-ink border-[3px] border-ink rounded-2xl px-4 sm:!py-1.5" aria-live="off">${timed ? html`<${QI.Icon} n="Timer" size=${32} />${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}` : html`<${QI.Icon} n="Target" size=${32} />${fmt(goal)} ${m.unit}`}</div>
+        <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${() => setPaused(p => !p)}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
+        <${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
+      </header></div>
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="card text-ink p-4 sm:p-6">
+          <h2 className="font-display font-bold text-xl mb-4 flex items-center gap-2"><${QI.Pic} n="cup" size=${32} />Leaderboard</h2>
+          <div className="relative" style=${{ height: sorted.length * ROW + 'px' }}>
+            ${ps.map(p => { const r = sorted.indexOf(p); return html`<div key=${p.id} className="lb-row absolute inset-x-0 flex items-center gap-3 h-14 px-3 rounded-2xl" style=${{ transform: `translateY(${r * ROW}px)`, background: r === 0 ? '#FFE9A8' : '#EAF6F7' }}>
+              <span className=${cx('w-9 h-9 rounded-xl grid place-items-center font-display font-bold shrink-0', r === 0 ? 'bg-sun text-ink' : r === 1 ? 'bg-slate-300 text-ink' : r === 2 ? 'bg-[#E0A26B] text-ink' : 'bg-white')}>${r + 1}</span>
+              <${QI.Blook} id=${p.blook} className="w-11 h-11 shrink-0" />
+              <span className="font-display font-bold text-lg truncate flex-1 min-w-0 sm:flex-none sm:w-44">${p.n}</span>
+              <div className="flex-1 h-4 rounded-full bg-white border-2 border-ink overflow-hidden hidden sm:block"><div className="h-full rounded-full transition-[width] duration-700" style=${{ width: (p.score / top * 100) + '%', background: m.color }}></div></div>
+              <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${m.unit.split(' ')[0]}</span></span>
+            </div>`; })}
+          </div>
+        </section>
+        <aside className="grid gap-4 content-start">
+          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', (tries ? Math.round(right / tries * 100) : 0) + '%'], ['Players', ps.length], ['Bricks for the class island', Math.round(right / 2)]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
+          <div className="card text-ink p-5"><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
+            <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Blook} id=${f.blook} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
+          ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
+        </aside>
+      </main>
+    </div>`;
+  };
+
+  QI.Podium = function Podium() {
+    const { S, up, go, sfx } = QI.useApp();
+    const g = S.history.find(x => x.id === S.ctx.lastGameId);
+    const ps = g ? g.players : [], places = Math.min(3, ps.length);
+    // Kahoot-style reveal: third, then second, then the winner, with a drumroll before each.
+    const [shown, setShown] = useState(QI.calm ? places : 0);
+    useEffect(() => {
+      if (!g || QI.calm) return; const ts = [];
+      const steps = [2, 1, 0].filter(i => ps[i]);
+      steps.forEach((_, k) => { ts.push(setTimeout(() => sfx('drum'), 300 + k * 1900)); ts.push(setTimeout(() => { setShown(v => Math.max(v, k + 1)); sfx(k === steps.length - 1 ? 'fanfare' : 'cymbal'); }, 1350 + k * 1900)); });
+      return () => ts.forEach(clearTimeout);
+    }, [g && g.id]);
+    if (!g) return html`<${QI.Empty} title="No game to show">Host a game to see the podium.</${QI.Empty}>`;
+    const m = QI.modeOf(g.mode), order = [1, 0, 2].filter(i => ps[i]);
+    const isShown = i => shown >= places - i; // third (i=2) shows first
+    const done = shown >= places;
+    const hgt = ['h-52 sm:h-60', 'h-40 sm:h-44', 'h-32 sm:h-32'], col = ['#FFD65C', '#C9D1DC', '#E0A26B'];
+    const caption = done ? 'Great game!' : shown === places - 1 ? 'And the winner is\u2026' : shown === 0 && places === 3 ? 'In third place\u2026' : 'In second place\u2026';
+    return html`<div className="min-h-[100dvh] podium-bg text-white overflow-hidden relative flex flex-col" style=${{ background: m.color }}>
+      <span className="burst-rays !opacity-10" style=${{ '--rc': '#fff' }} aria-hidden="true"></span>
+      ${done && html`<${QI.Confetti} />`}
+      <div className="relative max-w-5xl w-full mx-auto px-4 sm:px-8 pt-8 grid gap-8">
+        <div className="text-center min-h-[120px]"><p className="text-white text-xl">${m.n}, ${g.title}</p><h1 key=${caption} className="ink-text letter text-5xl sm:text-7xl leading-none mt-2 pop-in">${caption}</h1>${done && S.ctx.bricks ? html`<p className="mt-3 inline-flex items-center gap-2 px-4 max-w-full min-h-[44px] py-1.5 leading-tight rounded-xl border-[3px] border-ink bg-white text-ink text-lg fade-in"><${QI.Pic} n="hammer" size=${26} />The class added ${S.ctx.bricks} brick${S.ctx.bricks === 1 ? '' : 's'} to the ${S.cls.current || 'class island'}</p>` : ''}</div>
+        <div className="flex items-end justify-center gap-3 sm:gap-6 min-h-[300px]">
+          ${order.map(i => { const p = ps[i], on = isShown(i); return html`<div key=${p.id} className="flex flex-col items-center w-28 sm:w-40">
+            ${on ? html`<div className="flex flex-col items-center drop-in w-full">
+              ${i === 0 && html`<span className="-mb-3 bump relative z-10"><${QI.Pic} n="crown" size=${60} /></span>`}
+              <${QI.Blook} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
+              <span className=${cx('font-display font-bold truncate max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${p.n}</span>
+              <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${m.unit.split(' ')[0]}</span>
+            </div>` : html`<div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-ink/25 border-[3px] border-ink/40 grid place-items-center letter text-5xl text-white mb-8">?</div>`}
+            <div className=${cx('w-full rounded-t-[1.2rem] mt-2 grid place-items-start justify-center pt-3 letter text-5xl text-ink podium-rise border-4 border-b-0 border-ink relative', hgt[i])} style=${{ background: col[i], animationDelay: (2 - i) * 0.12 + 's' }}><span className="absolute inset-x-0 top-0 h-3 bg-green border-b-4 border-ink rounded-t-[.9rem]" aria-hidden="true"></span><span className="mt-2" style=${{ color: '#2B2A3A', WebkitTextFillColor: '#2B2A3A' }}>${i + 1}</span></div>
+          </div>`; })}
+        </div>
+      </div>
+        <${QI.Svg} svg='<svg viewBox="0 0 900 60" preserveAspectRatio="xMidYMin slice"><path d="M0 16Q38 0 75 16T150 16T225 16T300 16T375 16T450 16T525 16T600 16T675 16T750 16T825 16T900 16V60H0Z" fill="#2CA7B5" stroke="#2B2A3A" stroke-width="4"/><path d="M60 38q14 -8 28 0t28 0M420 42q14 -8 28 0t28 0M740 36q14 -8 28 0t28 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></svg>' className="block w-full relative shrink-0 h-14 -mt-8 z-10" />
+      <div className="relative z-10 flex-1 bg-[#2CA7B5] -mt-[6px] pb-10"><div className="max-w-5xl mx-auto px-4 sm:px-8 pt-3">
+        ${!done && html`<div className="text-center pt-3"><${QI.Btn} kind="white" onClick=${() => { setShown(places); sfx('fanfare'); }}>Skip to the winner</${QI.Btn}></div>`}
+        ${done && html`<div className="card p-4 sm:p-6 text-ink rise-in">
+          ${ps.length > 3 && html`<ol className="grid sm:grid-cols-2 gap-x-8 gap-y-1 stagger" start="4">${ps.slice(3).map((p, k) => html`<li key=${p.id} className="flex items-center gap-3 py-1.5"><span className="w-7 text-center font-display font-bold text-slate-600">${k + 4}</span><${QI.Blook} id=${p.blook} className="w-9 h-9" /><span className="font-bold flex-1 truncate">${p.n}</span><span className="font-display font-bold tabular-nums">${fmt(p.score)}</span></li>`)}</ol>`}
+          <div className="flex flex-wrap gap-3 justify-center mt-5">
+            <${QI.Btn} kind="purple" icon="BarChart3" onClick=${() => { up(s => { s.ctx.reportId = g.id; }); go('history'); }}>View report</${QI.Btn}>
+            <${QI.Btn} kind="teal" icon="RefreshCw" onClick=${() => { up(s => { const code = QI.code6(); s.ctx.host = { setId: g.setId, mode: g.mode, code, players: [], queue: 0, cls: g.cls || null }; QI.openRoom(s, g.setId, g.mode, code, s.ctx.host.cls); }); go('lobby'); }}>Play again</${QI.Btn}>
+            <${QI.Btn} kind="white" icon="LayoutGrid" onClick=${() => go('sets')}>Back to My Sets</${QI.Btn}>
+          </div>
+        </div>`}
+      </div></div>
+    </div>`;
+  };
+})();

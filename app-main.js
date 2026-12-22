@@ -1,0 +1,44 @@
+/* Class Island prototype: routing and start-up. */
+(function () {
+  const { useEffect, useLayoutEffect, useRef } = React;
+  const { html } = QI;
+  const TEACHER = { classes: 'Classes', sets: 'MySets', discover: 'Discover', favorites: 'Favorites', history: 'History', stats: 'Stats', class: 'ClassIsland', edit: 'Editor', hostSelect: 'ModeSelect', soloSelect: 'ModeSelectSolo', lobby: 'Lobby', live: 'LiveHost', podium: 'Podium', game: 'GameScreen', study: 'Study', cards: 'Cards', teams: 'TeamGame' };
+  const STUDENT = { play: 'PlayHome', class: 'StudentClass', island: 'MyIsland', market: 'Market', blooks: 'Blooks', practice: 'Practice', profile: 'Profile', join: 'JoinFlow', soloSelect: 'ModeSelectSolo', game: 'GameScreen', study: 'Study', cards: 'Cards' };
+  QI.ModeSelectSolo = () => html`<${QI.ModeSelect} solo=${true} />`;
+
+  function App() {
+    const { S, go } = QI.useApp();
+    const role = S.auth && S.auth.role, map = role === 'teacher' ? TEACHER : role === 'student' ? STUDENT : null;
+    const route = map && map[S.route] ? S.route : role === 'teacher' ? 'classes' : role === 'student' ? 'play' : 'home';
+    useEffect(() => { const h = '#' + route; if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { } }, [route]);
+    useEffect(() => {
+      const onHash = () => { const r = location.hash.slice(1); if (map && map[r] && r !== S.route && !['live', 'lobby', 'game', 'podium', 'join', 'study', 'cards', 'teams'].includes(r)) go(r); };
+      addEventListener('hashchange', onHash); return () => removeEventListener('hashchange', onHash);
+    }, [S.route, role]);
+    const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);
+    useEffect(() => { document.title = route === 'home' ? 'Class Island' : 'Class Island: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', blooks: 'Characters', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
+    if (!map) return html`<${QI.Landing} />`;
+    const C = QI[map[route]];
+    return html`<${C} key=${route} />`;
+  }
+
+  // If a screen ever fails, show a way back instead of a blank page.
+  class Guard extends React.Component {
+    constructor(p) { super(p); this.state = { err: null }; }
+    static getDerivedStateFromError(err) { return { err }; }
+    componentDidCatch(err) { try { console.error('Class Island screen error', err); } catch (e) { } }
+    render() {
+      if (!this.state.err) return this.props.children;
+      const home = () => { try { location.hash = ''; } catch (e) { } this.setState({ err: null }); };
+      const reset = () => { try { localStorage.removeItem('quest-island-proto-v1'); } catch (e) { } try { if (window.claude && window.claude.hot && window.claude.hot.data) window.claude.hot.data = null; } catch (e) { } try { location.hash = ''; } catch (e) { } location.reload(); };
+      return html`<div className="min-h-screen grid place-items-center p-6 bg-bg"><div className="card p-8 max-w-md text-center grid gap-4">
+        <h1 className="font-display font-bold text-3xl text-ink">Oops, that screen tripped</h1>
+        <p className="text-slate-600 font-semibold">Something didn\u2019t load. Try going back, or start the demo fresh.</p>
+        <div className="flex flex-wrap gap-3 justify-center"><${QI.Btn} kind="purple" onClick=${home}>Go back</${QI.Btn}><${QI.Btn} kind="white" onClick=${reset}>Start fresh</${QI.Btn}></div>
+      </div></div>`;
+    }
+  }
+
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  root.render(html`<${QI.Provider}><${Guard}><${App} /></${Guard}></${QI.Provider}>`);
+})();
