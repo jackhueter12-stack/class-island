@@ -26,7 +26,10 @@
   const cleanSet = s => ({ id: 'live', title: str(s.title, 80) || 'Question set', subject: D.SUBJECTS[s.subject] ? s.subject : 'Math', color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#18808A', icon: str(s.icon, 24), questions: (Array.isArray(s.questions) ? s.questions : []).slice(0, 300).map(q => ({ q: txt(q.q, 400), a: (Array.isArray(q.a) ? q.a : []).slice(0, 8).map(a => txt(a, 200)), c: num(q.c, 7), t: Math.max(5, num(q.t, 300)) || 20, type: ['tf', 'short', 'order'].includes(q.type) ? q.type : undefined, x: txt(q.x, 400) || undefined, lv: num(q.lv, 3) || 1, img: typeof q.img === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(q.img) ? q.img : null })).filter(QI.playable) });
 
   const drop = () => { epoch++; clearInterval(beat); clearTimeout(again); beat = again = null; const p = peer; peer = null; conn = null; if (p) try { p.destroy(); } catch (e) { } };
-  const opts = () => Object.assign({ debug: 0 }, window.QI_PEER || {});
+  // How devices find a path to each other. STUN covers most home and phone networks. A network that blocks direct
+  // connections needs a relay (TURN) server: add one here as { urls, username, credential } from a relay provider.
+  const RELAY = [];
+  const opts = () => Object.assign({ debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }].concat(RELAY), sdpSemantics: 'unified-plan' } }, window.QI_PEER || {});
   const make = id => id ? new Peer(id, opts()) : new Peer(opts());
 
   /* ---------- the teacher's side ---------- */
@@ -157,6 +160,6 @@
   // closing or reloading the teacher's page ends the game for everyone, so ask first
   addEventListener('beforeunload', e => { if (N.role === 'host' && N.phase !== 'end' && [...N.players.values()].some(p => p.on)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('pagehide', () => { if (peer) try { peer.destroy(); } catch (e) { } });
-  N.WHY = { none: 'No game with that ID is open right now. Check the number on your teacher\u2019s screen.', blocked: 'Couldn\u2019t connect. Check your internet. Some school networks block games like this.', full: 'That game is full.', late: 'That game has already started.', out: 'Your teacher took you out of this game.' };
+  N.WHY = { none: 'No game with that ID is open right now. Check the number on your teacher\u2019s screen.', blocked: 'Couldn\u2019t reach the game. Check your internet, or try another Wi-Fi. Some school networks block it.', full: 'That game is full.', late: 'That game has already started.', out: 'Your teacher took you out of this game.' };
   N.link = code => location.origin + location.pathname + '?game=' + code;
 })();

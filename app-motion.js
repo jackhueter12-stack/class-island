@@ -45,3 +45,20 @@
     }
   };
 })();
+
+/* Hover boil: point at a button and it plays three slightly different drawings of itself, on a loop, like a cartoon.
+   The words, size and place stay the same. The three drawings are in app.src.css (and app-home.js for the hand-drawn buttons). */
+(function () {
+  const FRAME = 230;
+  let el = null, t = 0, k = 0;
+  const still = () => QI.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const off = () => { clearInterval(t); t = 0; if (el) { el.removeAttribute('data-boil'); el.removeAttribute('data-wide'); } el = null; };
+  const step = () => { if (!el || !el.isConnected || el.disabled) { off(); return; } k = k % 3 + 1; el.setAttribute('data-boil', k); };
+  const on = b => { if (b === el) return; off(); if (!b || still()) return; el = b; k = 1; if (b.offsetWidth > 260) b.setAttribute('data-wide', ''); step(); t = setInterval(step, FRAME); };
+  const find = e => { const b = e.target.closest && e.target.closest('button, a[href], [role="button"], summary'); return b && !b.disabled ? b : null; };
+  addEventListener('pointerover', e => { if (e.pointerType !== 'touch') on(find(e)); });
+  document.documentElement.addEventListener('pointerleave', off);
+  // the same for someone moving through the page with the keyboard
+  addEventListener('focusin', e => { const b = find(e); if (b && b.matches(':focus-visible')) on(b); });
+  addEventListener('focusout', e => { if (el && e.target === el && !el.matches(':hover')) off(); });
+})();

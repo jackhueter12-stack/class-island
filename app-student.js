@@ -112,7 +112,7 @@
     const N = QI.useNet(ev => { if (ev.t === 'go') { sfx('win'); enter(); } if (ev.t === 'no') setWhy(ev.why); if (ev.t === 'hostgone') setWhy('none'); });
     const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
     useEffect(() => { if (N.role !== 'player' || N.code !== code || N.state === 'over') look(); }, []);
-    const quit = () => { QI.Net.close(); if (guest) up(s => { s.auth = null; s.route = 'home'; }); else go('play'); };
+    const quit = () => { QI.Net.close(); try { sessionStorage.removeItem('class-island-guest'); } catch (e) { } if (guest) up(s => { s.auth = null; s.route = 'home'; }); else go('play'); };
     const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } if (QI.Net.rude(n)) { sfx('bad'); toast('Pick a different nickname, please.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'blook'; }); };
     const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB); up(s => { if (!guest) s.me.blook = pickB; s.ctx.joinStep = 'wait'; }); };
     const nice = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';

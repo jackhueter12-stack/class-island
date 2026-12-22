@@ -7,7 +7,7 @@
   QI.ModeSelectSolo = () => html`<${QI.ModeSelect} solo=${true} />`;
 
   function App() {
-    const { S, go } = QI.useApp();
+    const { S, go, up } = QI.useApp();
     const role = S.auth && S.auth.role, map = role === 'teacher' ? TEACHER : role === 'student' ? STUDENT : null;
     const route = map && map[S.route] ? S.route : role === 'teacher' ? 'classes' : role === 'student' ? 'play' : 'home';
     useEffect(() => { const h = '#' + route; if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { } }, [route]);
@@ -15,6 +15,14 @@
       const onHash = () => { const r = location.hash.slice(1); if (map && map[r] && r !== S.route && !['live', 'lobby', 'game', 'podium', 'join', 'study', 'cards', 'teams'].includes(r)) go(r); };
       addEventListener('hashchange', onHash); return () => removeEventListener('hashchange', onHash);
     }, [S.route, role]);
+    // A shared link while this browser is signed in as a teacher: this tab becomes a guest player, and saves nothing.
+    // That lets a teacher try their own game in a second tab.
+    useEffect(() => {
+      let g = new URLSearchParams(location.search).get('game'); try { g = g || sessionStorage.getItem('class-island-guest'); } catch (e) { }
+      if (!/^\d{6}$/.test(g || '') || role !== 'teacher') return;
+      QI.guestTab = true; try { sessionStorage.setItem('class-island-guest', g); history.replaceState(null, '', location.pathname); } catch (e) { }
+      up(s => { s.auth = { role: 'student', user: 'Guest', guest: true }; }); go('join', { joinCode: g, joinStep: 'name' });
+    }, []);
     // walking away from a live game closes the room, or gives up your seat in it
     useEffect(() => { const N = QI.Net, G = S.ctx.game; if (route === 'game' && G && G.live && N.role !== 'player') { go('join', { joinCode: G.code, joinStep: 'wait' }); return; } if (N.state === 'finding' && ['home', 'play'].includes(route)) return; if ((N.role === 'host' && !['lobby', 'live', 'podium'].includes(route)) || (N.role === 'player' && !['join', 'game'].includes(route))) N.close(); }, [route]);
     const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);

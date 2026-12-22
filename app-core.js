@@ -173,6 +173,7 @@
     }
   };
   function save(s) {
+    if (QI.guestTab) return; // a tab that only joined a game by link never touches the teacher's saved work
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { if (!save.told) { save.told = true; setTimeout(() => QI._toast && QI._toast('This browser isn\u2019t letting Class Island save. Your progress may be gone when you close the page.', 'bad'), 600); } }
     const k = s && s.auth && s.auth.acct; if (k) { const a = readAccounts(); if (a[k]) { a[k].me = s.me; writeAccounts(a); } }
   }

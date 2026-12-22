@@ -121,7 +121,7 @@
       if (ev.t === 'setto') { me.gold = ev.v; toast(`${ev.by} swapped gold with you! You have ${fmt(ev.v)} now.`); share(); }
       if (ev.t === 'end') { const r = ev.rank || g.all.length, of = Math.max(ev.of, 1); if (M === 'boss') finish(ev.won, ev.won ? 'Storm defeated!' : g.shield <= 0 ? 'The shield broke' : 'Time\u2019s up', ev.won ? 'The class blew the storm cloud away.' : 'The storm got through this time.'); else finish(r <= 3, placeTitle(r), `You came ${nth(r)} of ${of} with ${fmt(mine())} ${mode.unit}.`); }
       if (ev.t === 'hostgone') finish(false, 'The game ended', 'Your teacher\u2019s page closed or lost its connection. Your answers still count.');
-      if (ev.t === 'no') { settle(false); toast(QI.Net.WHY[ev.why], 'bad'); g.over = true; go(G0.back); }
+      if (ev.t === 'no') { settle(false); toast(QI.Net.WHY[ev.why], 'bad'); g.over = true; out(); }
       if (ev.t === 'lobby') { settle(false); g.over = true; up(s => { s.ctx.joinStep = 'wait'; }); go('join'); }
     };
     const nth = r => r + (r % 100 > 10 && r % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][r % 10] || 'th');
@@ -298,7 +298,9 @@
 
     const again = () => { setRes(null); st.current = null; setRun(r => r + 1); };
     useEffect(() => { if (run) { setQ(deck()); setPhase(M === 'trek' ? 'path' : 'q'); setMsg(null); } }, [run]);
-    const leave = () => { if (!g.over) { const pay = settle(false); if (pay && pay.right) toast(`Saved: ${pay.right} right, +${pay.xp} XP.`, 'good'); } go(G0.back || (isStudent ? 'play' : 'sets')); };
+    // someone who only typed a Game ID goes back to the front page, not into another student's home
+    const out = () => { if (LV && S.auth && S.auth.guest) { try { sessionStorage.removeItem('class-island-guest'); } catch (e) { } up(s => { s.auth = null; s.route = 'home'; }); } else go(G0.back || (isStudent ? 'play' : 'sets')); };
+    const leave = () => { if (!g.over) { const pay = settle(false); if (pay && pay.right) toast(`Saved: ${pay.right} right, +${pay.xp} XP.`, 'good'); } out(); };
 
     // Ninja Defense in a real game: when the lanterns go out you start a new garden, and the bots you stopped still count
     const again2 = (won) => { if (Date.now() - (g.re || 0) < 1500) return; g.re = Date.now(); g.bank += g.nd.kills; g.nd = Object.assign(QI.ninjaState(), { chi: 200 }); g.nr++; toast(won ? 'The lanterns held! Here comes a new garden.' : `The lanterns went dark. New garden!${g.bank ? ' The bots you stopped still count.' : ''}`, won ? 'good' : undefined); refresh(); };
