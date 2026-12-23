@@ -16,7 +16,7 @@
   };
   const KEYS = Object.keys(TRAIT), LOOT = [['the harbor lantern', 'lamp'], ['the golden shell', 'chest'], ['the mayor\u2019s cake', 'cocoa'], ['the ship\u2019s bell', 'bell'], ['the treasure map', 'chest'], ['the festival flag', 'pennant']];
   function newCase(n) {
-    const ids = shuffle(Object.keys(D.BLOOKS).filter(b => !b.startsWith('ninja') && !['sheep', 'mouse', 'penguin', 'pig', 'goldchick'].includes(b))).slice(0, 8), used = new Set(), sus = [];
+    const ids = shuffle(Object.keys(D.BLOOKS).filter(b => !b.startsWith('ninja') && D.BLOOKS[b].pack !== 'arcade' && !['sheep', 'mouse', 'penguin', 'pig', 'goldchick'].includes(b))).slice(0, 8), used = new Set(), sus = [];
     ids.forEach(id => { let t; do { t = {}; KEYS.forEach(k => { t[k] = pick(Object.keys(TRAIT[k].vals)); }); } while (used.has(Object.values(t).join())); used.add(Object.values(t).join()); sus.push({ id, t, out: false }); });
     return { n, sus, thief: pick(sus).id, clues: [], loot: LOOT[n % LOOT.length], wrong: 0, done: false };
   }

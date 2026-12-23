@@ -90,7 +90,7 @@
   }
   /* everybody lined up, tall ones at the back */
   function photo(per) {
-    const back = ['slime', 'dragon', 'cow', 'bear', 'wizard', 'glitch', 'ninjapanda', 'knight', 'wolf', 'panda', 'pad', 'deer', 'tiger', 'ninjawolf'], ids = back.concat(Object.keys(D.BLOOKS).filter(k => !back.includes(k))), rows = Math.ceil(ids.length / per), W = per * 98 + 60, gap = 92, top = 130, Ht = top + rows * gap + 50, R = H.rng(12); let s = `<path d="M-900 ${top - 20}Q${W * 0.3} ${top - 74} ${W * 0.6} ${top - 38}T${W + 900} ${top - 20}V${Ht + 400}H-900Z" fill="${GRASS}"/>` + H.stroke(`M-900 ${top - 20}Q${W * 0.3} ${top - 74} ${W * 0.6} ${top - 38}T${W + 900} ${top - 20}`, INK, 4);
+    const back = ['ship', 'cabinet', 'cow', 'bear', 'bug', 'claw', 'ninjapanda', 'slime', 'wolf', 'panda', 'pad', 'deer', 'tiger', 'ninjawolf'], ids = back.concat(Object.keys(D.BLOOKS).filter(k => !back.includes(k))), rows = Math.ceil(ids.length / per), W = per * 98 + 60, gap = 92, top = 130, Ht = top + rows * gap + 50, R = H.rng(12); let s = `<path d="M-900 ${top - 20}Q${W * 0.3} ${top - 74} ${W * 0.6} ${top - 38}T${W + 900} ${top - 20}V${Ht + 400}H-900Z" fill="${GRASS}"/>` + H.stroke(`M-900 ${top - 20}Q${W * 0.3} ${top - 74} ${W * 0.6} ${top - 38}T${W + 900} ${top - 20}`, INK, 4);
     for (let r = 0; r < rows; r++) { const y = top + r * gap + 40; if (r < rows - 1) s += H.B(24, y - 8, W - 48, 20, '#C98B4E', { seed: r + 3 }); ids.slice(r * per, r * per + per).forEach((id, i) => { s += who(78 + i * 98 + (r % 2 ? 14 : -8) + (R() - 0.5) * 16, y + (R() - 0.5) * 10, 116 + R() * 12, id); }); }
     return `<svg viewBox="0 0 ${W} ${Ht}" class="w-full overflow-visible" aria-hidden="true">${s}</svg>`;
   }

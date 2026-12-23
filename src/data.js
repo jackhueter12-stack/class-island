@@ -284,7 +284,7 @@
     { id: 'ocean', n: 'Ocean Pack', gear: 'Dive masks', price: 25, color: '#45BACD', dark: '#1D6F9C', items: [['crab', 'common'], ['turtle', 'common'], ['seal', 'uncommon'], ['penguin', 'uncommon'], ['shark', 'rare'], ['octopus', 'epic'], ['whale', 'legendary']] },
     { id: 'wild', n: 'Forest Pack', gear: 'Acorn caps', price: 25, color: '#E08E4B', dark: '#2F7A45', items: [['fox', 'common'], ['bear', 'common'], ['mouse', 'uncommon'], ['raccoon', 'uncommon'], ['owl', 'rare'], ['deer', 'epic'], ['wolf', 'legendary']] },
     { id: 'jungle', n: 'Jungle Pack', gear: 'Flower crowns', price: 30, color: '#62B957', dark: '#1F6B3C', items: [['frog', 'common'], ['monkey', 'common'], ['koala', 'uncommon'], ['parrot', 'uncommon'], ['snake', 'rare'], ['panda', 'epic'], ['tiger', 'legendary']] },
-    { id: 'arcade', n: 'Arcade Pack', gear: 'Pixel gear', price: 30, color: '#4B3FA8', dark: '#E0418C', items: [['slime', 'common'], ['pad', 'uncommon'], ['knight', 'rare'], ['wizard', 'epic'], ['dragon', 'legendary'], ['glitch', 'chroma']] },
+    { id: 'arcade', n: 'Arcade Pack', gear: 'Straight from the arcade', price: 30, color: '#4B3FA8', dark: '#E0418C', items: [['slime', 'common'], ['pad', 'uncommon'], ['ship', 'rare'], ['bug', 'epic'], ['cabinet', 'legendary'], ['claw', 'chroma']] },
     { id: 'ninja', n: 'Ninja Pack', gear: 'Headbands', price: 40, color: '#5A6588', dark: '#2B2A3A', items: [['ninjafrog', 'common'], ['ninjacat', 'common'], ['ninjafox', 'uncommon'], ['ninjapanda', 'rare'], ['ninjamonkey', 'epic'], ['ninjawolf', 'legendary'], ['ninjagold', 'chroma']] }
   ];
   const NAMES = {
@@ -292,11 +292,11 @@
     crab: 'Crab', turtle: 'Turtle', seal: 'Seal', penguin: 'Penguin', shark: 'Shark', octopus: 'Octopus', whale: 'Whale',
     fox: 'Fox', bear: 'Bear', mouse: 'Mouse', raccoon: 'Raccoon', owl: 'Owl', deer: 'Deer', wolf: 'Wolf',
     frog: 'Frog', monkey: 'Monkey', koala: 'Koala', parrot: 'Parrot', snake: 'Snake', panda: 'Panda', tiger: 'Tiger',
-    slime: 'Slime', pad: 'Player One', knight: 'Knight', wizard: 'Wizard', dragon: 'Boss Dragon', glitch: 'Glitch',
+    slime: 'Slime', pad: 'Controller', ship: 'Starship', bug: 'Space Bug', cabinet: 'Arcade Machine', claw: 'Claw Machine',
     ninjafrog: 'Ninja Frog', ninjacat: 'Ninja Cat', ninjafox: 'Ninja Fox', ninjapanda: 'Ninja Panda', ninjamonkey: 'Ninja Monkey', ninjawolf: 'Shadow Wolf', ninjagold: 'Golden Ninja Cat'
   };
   // Characters from older versions turn into one of the same rarity, so nobody loses one they had.
-  const RENAMED = { elephant: 'slime', hippo: 'pad', zebra: 'knight', giraffe: 'wizard', lion: 'dragon', whitelion: 'glitch', alien: 'slime', robot: 'pad', moonbunny: 'knight', astrocat: 'wizard', unicorn: 'dragon', ninja: 'ninjamonkey', shadowninja: 'ninjawolf', goldninja: 'ninjagold', px_slime: 'frog', px_mushroom: 'monkey', px_cat: 'raccoon', px_ghost: 'seal', px_robot: 'snake', px_knight: 'deer', px_dragon: 'wolf' };
+  const RENAMED = { knight: 'ship', wizard: 'bug', dragon: 'cabinet', glitch: 'claw', elephant: 'slime', hippo: 'pad', zebra: 'ship', giraffe: 'bug', lion: 'cabinet', whitelion: 'claw', alien: 'slime', robot: 'pad', moonbunny: 'ship', astrocat: 'bug', unicorn: 'cabinet', ninja: 'ninjamonkey', shadowninja: 'ninjawolf', goldninja: 'ninjagold', px_slime: 'frog', px_mushroom: 'monkey', px_cat: 'raccoon', px_ghost: 'seal', px_robot: 'snake', px_knight: 'deer', px_dragon: 'wolf' };
   const BLOOKS = {};
   PACKS.forEach(p => p.items.forEach(([id, r]) => { BLOOKS[id] = { id, n: NAMES[id], pack: p.id, rarity: r }; }));
 
@@ -342,7 +342,7 @@
   const ROSTER = [
     ['Maya', 'bunny', 2, 640, 0.84], ['Jordan', 'pig', 1, 410, 0.92], ['Priya', 'ninjacat', 3, 1180, 0.88], ['Leo', 'chick', 2, 150, 0.46],
     ['Sofia', 'frog', 1, 720, 0.8], ['Marcus', 'deer', 3, 390, 0.57], ['Emma', 'panda', 2, 860, 0.83], ['Aiden', 'crab', 1, 210, 0.75],
-    ['Zoe', 'owl', 2, 530, 0.79], ['Mateo', 'pad', 2, 470, 0.71], ['Ava', 'dragon', 3, 990, 0.9], ['Noah', 'fox', 1, 280, 0.62]
+    ['Zoe', 'owl', 2, 530, 0.79], ['Mateo', 'pad', 2, 470, 0.71], ['Ava', 'cabinet', 3, 990, 0.9], ['Noah', 'fox', 1, 280, 0.62]
   ].map(([n, blook, lv, xp, acc], i) => ({ id: 'st' + i, n, blook, lv, xp, acc }));
   const ISLAND_SAMPLES = { Maya: ['palm', 'tent', 'flowers'], Jordan: ['campfire', 'rock'], Priya: ['hut', 'palm', 'pond', 'statue', 'boat', 'flowers'], Leo: [], Sofia: ['tent', 'flowers', 'umbrella', 'palm'], Marcus: ['chest'], Emma: ['treehouse', 'pond', 'flowers', 'palm'], Aiden: ['rock'], Zoe: ['hut', 'flowers'], Mateo: ['campfire', 'tent'], Ava: ['statue', 'treehouse', 'boat', 'pond', 'palm'], Noah: ['umbrella'] };
   ROSTER.forEach(s => { s.items = ISLAND_SAMPLES[s.n] || []; });
@@ -380,7 +380,7 @@
     ['gamer', 'Game on', 'Play 5 games', 'pad', 5, 'games', 'wood', '#FFD65C'], ['gamer25', 'Game expert', 'Play 25 games', 'pad', 25, 'games', 'silver', '#8A63C7'], ['winner', 'Champion', 'Win a game', 'cup', 1, 'wins', 'wood', '#EF6A4C'], ['winner10', 'Grand champion', 'Win 10 games', 'cup', 10, 'wins', 'gold', '#18808A'],
     ['cases', 'Detective', 'Solve 3 cases in Detective Cove', 'lens', 3, 'cases', 'silver', '#3B4A7A'], ['stack', 'Sky high', 'Stack 12 floors in Tower Up', 'tower', 12, 'stack', 'silver', '#4A9BD6'],
     ['builder', 'Island builder', 'Place 5 things on your island', 'hammer', 5, 'items', 'wood', '#55B551'], ['builder12', 'Town planner', 'Place 12 things on your island', 'hut', 12, 'items', 'silver', '#2C9FA9'], ['level5', 'Rising star', 'Reach level 5', 'xp', 5, 'level', 'wood', '#2A74B0'], ['level15', 'Island legend', 'Reach level 15', 'isle', 15, 'level', 'gold', '#EF6A4C'],
-    ['collector', 'Collector', 'Own 10 different characters', 'paw', 10, 'unique', 'wood', '#4A9BD6'], ['collector25', 'Big family', 'Own 25 different characters', 'crew', 25, 'unique', 'gold', '#2F8A4B'], ['packrat', 'Pack opener', 'Open 5 packs', 'gift', 5, 'packs', 'wood', '#F595AB'], ['ninja', 'Way of the ninja', 'Own a ninja character', 'swords', 1, 'ninjas', 'silver', '#5A6588'], ['retro', 'Game on', 'Own an Arcade character', 'pad', 1, 'arcade', 'silver', '#2F8A4B'], ['rare', 'Lucky find', 'Own a legendary or chroma character', 'gem', 1, 'legend', 'gold', '#6B45AD']
+    ['collector', 'Collector', 'Own 10 different characters', 'paw', 10, 'unique', 'wood', '#4A9BD6'], ['collector25', 'Big family', 'Own 25 different characters', 'crew', 25, 'unique', 'gold', '#2F8A4B'], ['packrat', 'Pack opener', 'Open 5 packs', 'gift', 5, 'packs', 'wood', '#F595AB'], ['ninja', 'Way of the ninja', 'Own a ninja character', 'swords', 1, 'ninjas', 'silver', '#5A6588'], ['retro', 'Insert coin', 'Own an Arcade character', 'pad', 1, 'arcade', 'silver', '#2F8A4B'], ['rare', 'Lucky find', 'Own a legendary or chroma character', 'gem', 1, 'legend', 'gold', '#6B45AD']
   ].map(([id, n, d, icon, need, stat, tier, bg]) => ({ id, n, d, icon, need, stat, tier, bg }));
 
   window.QI_DATA = { RENAMED, MATS, SUBMAT, DPACKS, DECOR, thing, ISLES, BUILDS, SUBJECTS, MY_SETS, DISCOVER, RARITY, PACKS, BLOOKS, ITEMS, MODES, ROSTER, CLASSES, EXTRA_JOINERS, ADJ, NOUN, ACH };

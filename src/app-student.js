@@ -97,7 +97,7 @@
         </section>
         <div className="grid gap-8">
           <section><h2 className="font-display font-bold text-2xl text-ink mb-3">Stats</h2>
-            <dl className="card grid grid-cols-2 sm:grid-cols-3 gap-px bg-slate-200 overflow-hidden">${rows.map(([ic, l, v, c]) => html`<div key=${l} className="bg-white p-4 sm:p-5"><dt className="text-sm font-bold text-slate-600 flex items-center gap-2"><${QI.Pic} n=${ic} size=${26} />${l}</dt><dd className="font-display font-bold text-2xl sm:text-3xl text-ink mt-1 tabular-nums">${v}</dd></div>`)}</dl></section>
+            <dl className="card grid grid-cols-2 sm:grid-cols-3 gap-px bg-slate-200 overflow-hidden">${rows.map(([ic, l, v, c]) => html`<div key=${l} className="bg-white p-4 sm:p-5 max-sm:last:col-span-2"><dt className="text-sm font-bold text-slate-600 flex items-center gap-2"><${QI.Pic} n=${ic} size=${26} />${l}</dt><dd className="font-display font-bold text-2xl sm:text-3xl text-ink mt-1 tabular-nums">${v}</dd></div>`)}</dl></section>
           <${QI.PastWork} />
           <section><h2 className="font-display font-bold text-2xl text-ink mb-3">Badges <span className="text-slate-600 text-lg">${got.length} of ${D.ACH.length}</span></h2><div className="card p-5 sm:p-6"><${QI.BadgeShelf} some=${allB ? 0 : 8} />${html`<div className="text-center mt-6"><${QI.Btn} kind="white" onClick=${() => setAllB(!allB)}>${allB ? 'Show fewer' : `Show all ${D.ACH.length}`}</${QI.Btn}></div>`}</div></section>
         </div>
