@@ -163,18 +163,24 @@
     } catch (e) { let h = 2166136261; for (const ch of salt + ':' + pw) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return 'f1:' + h.toString(16); }
   }
   const acctKey = u => u.trim().toLowerCase().replace(/\s+/g, ' ');
+  /* The username (or email) is what you log in with, and only one account can have it. First and last names are what
+     people see, and any number of people can share one. Students show a last initial only. */
+  const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[A-Za-z]{2,}$/;
+  QI.badUser = u => u.includes('@') ? EMAIL.test(u) && u.length <= 80 ? '' : 'That email doesn\u2019t look right. Check it, or use a username.' : u.length < 3 ? 'Your username needs at least 3 characters.' : u.length > 24 ? 'Keep your username under 25 characters.' : !/^[A-Za-z0-9_.-]+$/.test(u) ? 'Usernames can use letters, numbers, dots, dashes and underscores. No spaces.' : QI.Net.rude(u) ? 'Pick a kinder username.' : '';
+  QI.badName = (first, last, role) => { const ok = n => /^[\p{L}\p{M}][\p{L}\p{M}'\u2019 .-]*$/u.test(n); if (!first) return 'Type your first name.'; if (!last && role === 'teacher') return 'Type your last name.'; if (!ok(first) || last && !ok(last)) return 'Names can use letters, spaces, dashes and apostrophes.'; return QI.Net.rude(first + last) ? 'Please use your real name.' : ''; };
+  QI.showName = a => !a.first ? a.user : !a.last ? a.first : a.role === 'student' ? `${a.first} ${[...a.last][0].toUpperCase()}.` : `${a.first} ${a.last}`;
   QI.accounts = {
     exists: u => !!readAccounts()[acctKey(u)],
-    async create(u, pw, role) {
+    async create(u, pw, role, { first = '', last = '' } = {}) {
       const a = readAccounts(), k = acctKey(u); if (a[k]) return { err: 'taken' };
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-      a[k] = { user: u.trim(), role, salt, hash: await pwHash(pw, salt), made: Date.now(), terms: QI.TERMS_DATE }; writeAccounts(a); return { ok: a[k], key: k };
+      a[k] = { user: u.trim(), first, last, role, salt, hash: await pwHash(pw, salt), made: Date.now(), terms: QI.TERMS_DATE }; writeAccounts(a); return { ok: a[k], key: k };
     },
-    async change(k, { user, pw }) {
+    async change(k, { user, pw, first, last }) {
       const n = acctKey(user), salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await pwHash(pw, salt), a = readAccounts(); if (!a[k]) return { err: 'none' }; if (n !== k && a[n]) return { err: 'taken' };
-      const acc = { ...a[k], user: user.trim(), salt, hash }; delete a[k]; a[n] = acc; writeAccounts(a); return { key: n };
+      const acc = { ...a[k], user: user.trim(), first, last, salt, hash }; delete a[k]; a[n] = acc; writeAccounts(a); return { key: n, ok: acc };
     },
-    nameOf: k => (readAccounts()[k] || {}).user || '',
+    get: k => readAccounts()[k] || { user: '' },
     remove(k) { const a = readAccounts(); delete a[k]; writeAccounts(a); },
     async check(u, pw) {
       const a = readAccounts(), k = acctKey(u), acc = a[k]; if (!acc) return { err: 'none' };

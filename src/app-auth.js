@@ -3,32 +3,37 @@
   const { useState, useMemo, useEffect } = React;
   const { html, D, A, cx } = QI;
 
+  // what's going on while a player waits, so nobody stares at a button
+  function JoinWait() {
+    const [s, setS] = useState(0); useEffect(() => { const a = setTimeout(() => setS(1), 2500), b = setTimeout(() => setS(2), 9000); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
+    return html`<p role="status" className="flex gap-3 items-center bg-white rounded-2xl px-4 py-3 text-ink font-bold text-base pop-in"><span className="w-4 h-4 rounded-full border-[3px] border-ink border-t-transparent animate-spin shrink-0" aria-hidden="true"></span>${['Looking for the game\u2026', 'Connecting to the teacher\u2026', 'Still trying. Some Wi-Fi makes this slow.'][s]}</p>`;
+  }
   function JoinBox({ big, hand }) {
     const { S, go, up, sfx } = QI.useApp();
     const [code, setCode] = useState('');
-    const [err, setErr] = useState('');
+    const [err, setErr] = useState(''), [why, setWhy] = useState(false);
     const [busy, setBusy] = useState(false);
     const enter = async raw => {
       const c = String(raw).replace(/\D/g, '');
       if (c.length !== 6) { sfx('bad'); setErr('Game IDs have 6 numbers.'); return; }
-      if (busy) return; setErr(''); setBusy(true); const why = await QI.Net.find(c); setBusy(false);
-      if (why) { sfx('bad'); setErr(QI.Net.WHY[why]); return; }
+      if (busy) return; setErr(''); setWhy(false); setBusy(true); const no = await QI.Net.find(c); setBusy(false);
+      if (no) { sfx('bad'); setErr(QI.Net.WHY[no]); setWhy(no === 'path' || no === 'blocked'); return; }
       up(s => { if (!s.auth) s.auth = { role: 'student', user: 'Guest', guest: true }; });
       go('join', { joinCode: c, joinStep: QI.Net.info.rn ? 'blook' : 'name' });
     };
     const join = e => { e.preventDefault(); enter(code); };
     // a shared link opens the site with the Game ID already filled in
     useEffect(() => { const g = new URLSearchParams(location.search).get('game'); if (g && /^\d{6}$/.test(g) && !QI._linked) { QI._linked = true; try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } setCode(g.slice(0, 3) + ' ' + g.slice(3)); enter(g); } }, []);
-    const said = err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 text-[#B02E22] font-bold text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" />${err}</p>`;
+    const said = err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 text-[#B02E22] font-bold text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" /><span>${err}${why && html` <a href="#check" className="underline underline-offset-2 whitespace-nowrap">Check this device</a>`}</span></p>`;
     if (hand) return html`<div className="grid gap-3"><form onSubmit=${join} className="flex gap-3 items-stretch">
       <label className="sr-only" htmlFor="gid">Game ID</label>
       <${QI.Hand} draw=${(w, h) => A.hand.paper(w, h, '#FFFFFF', 7)} className="flex-1 min-w-0"><input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\d ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="letter w-full h-16 px-4 sm:px-5 bg-transparent text-[29px] sm:text-[34px] tracking-[0.06em] text-ink placeholder:text-[#6B6A7A] placeholder:tracking-normal outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#2B2A3A]/25" /></${QI.Hand}>
-      <${QI.HBtn} type="submit" c="#18808A" big>${busy ? 'Wait' : 'Join'}</${QI.HBtn}></form>${said}</div>`;
+      <${QI.HBtn} type="submit" c="#18808A" big>${busy ? 'Joining' : 'Join'}</${QI.HBtn}></form>${busy ? html`<${JoinWait} />` : said}</div>`;
     return html`<div className=${cx('grid gap-2', big ? 'max-w-md' : '')}><form onSubmit=${join} className="flex gap-2 p-2 bg-white rounded-2xl border-2 border-slate-300">
       <label className="sr-only" htmlFor="gid">Game ID</label>
       <input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\d ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="w-0 flex-1 min-w-0 h-14 px-4 sm:px-5 rounded-xl bg-white font-display font-bold text-2xl sm:text-3xl tracking-[0.12em] text-ink placeholder:tracking-normal placeholder:text-slate-500 outline-none focus:bg-slate-50" />
-      <${QI.Btn} kind="yellow" size="lg" type="submit" className="!mb-1">${busy ? 'Wait' : 'Join'}</${QI.Btn}>
-    </form>${err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 shadow-soft text-[#C43D3D] font-bold text-sm sm:text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" />${err}</p>`}</div>`;
+      <${QI.Btn} kind="yellow" size="lg" type="submit" className="!mb-1">${busy ? 'Joining' : 'Join'}</${QI.Btn}>
+    </form>${busy && html`<${JoinWait} />`}${!busy && err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 shadow-soft text-[#C43D3D] font-bold text-sm sm:text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" /><span>${err}${why && html` <a href="#check" className="underline underline-offset-2 whitespace-nowrap">Check this device</a>`}</span></p>`}</div>`;
   }
   QI.JoinBox = JoinBox;
 
@@ -36,7 +41,7 @@
     const { up, go, sfx } = QI.useApp();
     const [mode, setMode] = useState(startMode);
     const [role, setRole] = useState('teacher');
-    const [user, setUser] = useState('');
+    const [user, setUser] = useState(''), [first, setFirst] = useState(''), [last, setLast] = useState('');
     const [pw, setPw] = useState('');
     const [pw2, setPw2] = useState('');
     const [show, setShow] = useState(false);
@@ -48,22 +53,23 @@
     const submit = async e => {
       e.preventDefault(); if (busy) return;
       const u = user.trim();
-      if (u.length < 3) return fail('Your username needs at least 3 characters.');
-      if (!/^[A-Za-z0-9_. -]+$/.test(u)) return fail('Use letters, numbers, spaces, dots or underscores.');
+      const fn = first.trim().replace(/\s+/g, ' '), ln = last.trim().replace(/\s+/g, ' ');
+      if (!u) return fail('Type your username or email.');
+      if (mode === 'signup') { const no = QI.badName(fn, ln, role) || QI.badUser(u); if (no) return fail(no); }
       if (pw.length < 4) return fail('Your password needs at least 4 characters.');
       if (mode === 'signup' && pw !== pw2) return fail('The two passwords don\u2019t match.');
       if (mode === 'signup' && !agree) return fail('Check the box about the Terms and Privacy page first.');
       setBusy(true);
       try {
         if (mode === 'signup') {
-          const r = await QI.accounts.create(u, pw, role);
-          if (r.err) return fail('That username is taken. Pick another one, or log in instead.');
-          setPw(''); setPw2(''); enter(role, r.ok.user, r.key, null, true);
+          const r = await QI.accounts.create(u, pw, role, { first: fn, last: ln });
+          if (r.err) return fail('That ' + (u.includes('@') ? 'email already has an account. Log in instead, or use a different one.' : 'username is taken. Pick another one, or log in instead.'));
+          setPw(''); setPw2(''); enter(role, QI.showName(r.ok), r.key, null, true);
         } else {
           const r = await QI.accounts.check(u, pw);
           if (r.err === 'none') return fail(`There\u2019s no account called \u201c${u}\u201d yet. Check the spelling, or sign up first.`);
           if (r.err) { setPw(''); return fail('That password isn\u2019t right. Try again.'); }
-          setPw(''); enter(r.ok.role, r.ok.user, r.key, r.ok.me, false);
+          setPw(''); enter(r.ok.role, QI.showName(r.ok), r.key, r.ok.me, false);
         }
       } finally { setBusy(false); }
     };
@@ -80,7 +86,7 @@
       go(r === 'teacher' ? 'classes' : 'play'); onClose();
     };
     const [peek, setPeek] = useState(false), box = React.useRef(null);
-    React.useEffect(() => { if (!open) return; const prev = document.activeElement, esc = e => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', esc); const t = setTimeout(() => { const el = document.getElementById('au'); if (el && matchMedia('(min-width: 640px)').matches) el.focus(); }, 350); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', esc); clearTimeout(t); document.body.style.overflow = ''; prev && prev.focus && prev.focus(); }; }, [open]);
+    React.useEffect(() => { if (!open) return; const prev = document.activeElement, esc = e => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', esc); const t = setTimeout(() => { const el = document.getElementById('afn') || document.getElementById('au'); if (el && matchMedia('(min-width: 640px)').matches) el.focus(); }, 350); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', esc); clearTimeout(t); document.body.style.overflow = ''; prev && prev.focus && prev.focus(); }; }, [open]);
     if (!open) return null;
     const H = A.hand, SEA = '#18808A', INK = '#2B2A3A', up2 = mode === 'signup', shut = peek && !show;
     const paper = (w, h, c, seed) => H.paper(w, h, c, seed);
@@ -100,7 +106,9 @@
           <${QI.Hand} draw=${(w, h) => H.plank(w, h, '#D29A5B', 4, { board: 92, grain: [[0.68, 0.03], [0.1, 0.985], [0.6, 0.975]] })}><form onSubmit=${submit} noValidate className="px-6 sm:px-10 pt-8 pb-9 grid gap-4 text-ink">
             <h2 className="letter text-[42px] leading-none text-center">${up2 ? 'Make an account' : 'Welcome back!'}</h2>
             ${up2 && html`<div className="flex flex-col sm:flex-row gap-3">${roleCard('teacher', 'owl', 'I\u2019m a teacher', 'Make sets and run classes')}${roleCard('student', 'fox', 'I\u2019m a student', 'Play and build an island')}</div>`}
-            ${inp('au', 'Username', { autoComplete: 'username', value: user, onInput: e => setUser(e.target.value), placeholder: up2 ? (role === 'teacher' ? 'ms_rivera' : 'maya.plays') : 'Your username', maxLength: 24 })}
+            ${up2 && html`<div className="grid grid-cols-2 gap-3">${inp('afn', 'First name', { autoComplete: 'given-name', value: first, onInput: e => setFirst(e.target.value), placeholder: role === 'teacher' ? 'Ana' : 'Maya', maxLength: 30 })}${inp('aln', 'Last name', { autoComplete: 'family-name', value: last, onInput: e => setLast(e.target.value), placeholder: role === 'teacher' ? 'Rivera' : 'R', maxLength: 30, 'aria-describedby': role === 'student' ? 'aln-t' : undefined })}</div>${role === 'student' && html`<p id="aln-t" className="text-base leading-snug -mt-2">Your last initial is enough. Classmates only see your first name and last initial.</p>`}`}
+            ${inp('au', 'Username or email', { autoComplete: 'username', autoCapitalize: 'none', spellCheck: false, value: user, onInput: e => setUser(e.target.value), placeholder: up2 ? (role === 'teacher' ? 'ms_rivera' : 'maya.plays') : 'What you signed up with', maxLength: 80, 'aria-describedby': up2 ? 'au-t' : undefined })}
+            ${up2 && html`<p id="au-t" className="text-base leading-snug -mt-2">${role === 'student' ? 'This is how you log in. If you\u2019re under 13, pick a username, not an email.' : 'This is how you log in. Nobody else can have the same one.'}</p>`}
             ${inp('ap', 'Password', { type: show ? 'text' : 'password', autoComplete: up2 ? 'new-password' : 'current-password', value: pw, onInput: e => setPw(e.target.value), onFocus: () => setPeek(true), onBlur: () => setPeek(false), style: { paddingRight: 56 } }, html`<button type="button" onClick=${() => setShow(v => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center text-ink hfocus" aria-label=${show ? 'Hide password' : 'Show password'}><${QI.Icon} n=${show ? 'EyeOff' : 'Eye'} size=${24} /></button>`)}
             ${up2 && inp('ap2', 'Password again', { type: show ? 'text' : 'password', autoComplete: 'new-password', value: pw2, onInput: e => setPw2(e.target.value), onFocus: () => setPeek(true), onBlur: () => setPeek(false) })}
             ${up2 && html`<label className="flex items-start gap-3 text-lg leading-snug cursor-pointer" htmlFor="ag"><input id="ag" type="checkbox" checked=${agree} onChange=${e => { setAgree(e.target.checked); setErr(''); }} className="w-7 h-7 accent-[#18808A] shrink-0" /><span>I agree to the <a href="#terms" target="_blank" className="font-bold underline underline-offset-4 hfocus">Terms</a> and <a href="#privacy" target="_blank" className="font-bold underline underline-offset-4 hfocus">Privacy page</a>. If I\u2019m under 13, a parent or teacher said it\u2019s OK.</span></label>`}

@@ -9,7 +9,7 @@
   const subs = new Set(), tell = ev => subs.forEach(f => { try { f(ev || { t: 'change' }); } catch (e) { console.error(e); } });
   N.on = f => { subs.add(f); return () => subs.delete(f); };
   QI.useNet = onEvent => { const [, r] = useState(0), ref = React.useRef(); ref.current = onEvent; useEffect(() => N.on(ev => { if (ref.current) ref.current(ev); r(x => x + 1); }), []); return N; };
-  let second = false, peer = null, conn = null, beat = null, again = null, tries = 0, last = '', epoch = 0;
+  let side = null, roads = {}, peer = null, conn = null, beat = null, again = null, tries = 0, last = '', epoch = 0;
 
   /* ---------- checking what comes in ---------- */
   const num = (v, hi = 1e7) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(0, Math.min(hi, v)) : 0; };
@@ -28,7 +28,7 @@
   N.cleanSet = cleanSet;
   // the connection library is only fetched when someone hosts or joins
   const VER = ((document.currentScript || {}).src || '').split('?')[1], need = f => { if (typeof Peer !== 'undefined') { f(); return; } const e = document.createElement('script'); e.src = 'vendor/peerjs.min.js' + (VER ? '?' + VER : ''); e.onload = e.onerror = () => f(); document.head.appendChild(e); };
-  const drop = () => { epoch++; clearInterval(beat); clearTimeout(again); beat = again = null; const p = peer; peer = null; conn = null; if (p) try { p.destroy(); } catch (e) { } };
+  const drop = () => { epoch++; clearInterval(beat); clearTimeout(again); beat = again = null; const p = peer, x = side; peer = side = null; roads = {}; conn = null; if (p) try { p.destroy(); } catch (e) { } if (x) x.close(); };
   // How devices find a path to each other. STUN covers most home and phone networks. A network that blocks direct
   // connections needs a relay (TURN) server: add one here as { urls, username, credential } from a relay provider.
   const RELAY = [];
@@ -41,11 +41,16 @@
     const keep = N.role === 'host' && N.code === code ? N.players : new Map();
     drop(); Object.assign(N, { role: 'host', state: 'opening', code, info, players: keep, phase: 'lobby', rows: [], paused: false, why: '' }); tries = 0; tell(); need(() => { if (N.role === 'host' && N.code === code) open(fresh); });
   };
+  // open as soon as either road is up: the direct one, or the backup
+  const road = (k, v) => { roads[k] = v; if (N.role !== 'host') return; const on = roads.direct === 'up' || roads.relay === 'up', s = on ? 'open' : roads.direct === 'down' && roads.relay !== 'wait' ? 'offline' : 'opening'; if (s !== N.state) { N.state = s; tell(); } };
   function open(fresh) {
-    if (typeof Peer === 'undefined') { N.state = 'offline'; tell(); return; }
-    const me = ++epoch; let p; try { p = peer = make(PRE + N.code); } catch (e) { N.state = 'offline'; tell(); return; }
-    const late = setTimeout(() => { if (me === epoch && N.state === 'opening') { N.state = 'offline'; tell(); } }, 15000);
-    p.on('open', () => { if (me !== epoch) return; clearTimeout(late); tries = 0; N.state = 'open'; tell(); });
+    if (!side && QI.Relay.on) { roads.relay = 'wait'; const code = N.code; side = QI.Relay.host(code, c => { if (N.role === 'host' && N.code === code) greet(c); else c.close(); }, up => road('relay', up ? 'up' : 'down')); }
+    clearInterval(beat); beat = setInterval(() => { const t = Date.now(); N.players.forEach(q => { if (q.on && t - q.seen > 25000) { q.on = false; tell(); } if (!q.on && N.phase === 'lobby' && t - q.seen > 32000) { N.players.delete(q.id); tell(); } }); }, 4000);
+    const retry = () => { road('direct', 'down'); again = setTimeout(() => { if (N.role === 'host') { if (roads.relay !== 'up') road('direct', 'wait'); open(false); } }, 8000); };
+    if (typeof Peer === 'undefined') { road('direct', 'down'); return; }
+    const me = ++epoch; let p; try { p = peer = make(PRE + N.code); } catch (e) { road('direct', 'down'); return; }
+    const late = setTimeout(() => { if (me === epoch && roads.direct !== 'up') road('direct', 'down'); }, 15000);
+    p.on('open', () => { if (me !== epoch) return; clearTimeout(late); tries = 0; road('direct', 'up'); });
     p.on('connection', c => { if (me === epoch) greet(c); });
     p.on('disconnected', () => { if (me !== epoch || p.destroyed) return; setTimeout(() => { if (me === epoch && !p.destroyed && p.disconnected) try { p.reconnect(); } catch (e) { } }, 1500); });
     p.on('error', e => {
@@ -53,10 +58,9 @@
       clearTimeout(late);
       // the ID is still held, either by this same page a moment ago or by someone else's game
       if (e.type === 'unavailable-id') { try { p.destroy(); } catch (x) { } if (fresh || ++tries > 5) { tell({ t: 'newcode' }); return; } again = setTimeout(() => open(false), 2500); return; }
-      if (N.state === 'open' && !p.destroyed) return;
-      N.state = 'offline'; tell(); try { p.destroy(); } catch (x) { } again = setTimeout(() => { if (N.role === 'host') { N.state = 'opening'; tell(); open(false); } }, 8000);
+      if (roads.direct === 'up' && !p.destroyed) return;
+      try { p.destroy(); } catch (x) { } retry();
     });
-    clearInterval(beat); beat = setInterval(() => { const t = Date.now(); N.players.forEach(q => { if (q.on && t - q.seen > 25000) { q.on = false; tell(); } if (!q.on && N.phase === 'lobby' && t - q.seen > 32000) { N.players.delete(q.id); tell(); } }); }, 4000);
   }
   const uniq = n => { const has = x => [...N.players.values()].some(p => p.n.toLowerCase() === x.toLowerCase()); if (!has(n)) return n; for (let i = 2; i < 99; i++) if (!has(n + i)) return n + i; return QI.funName(); };
   const about = () => ({ t: 'info', mode: N.info.mode, title: N.info.title, live: N.phase === 'live', late: N.info.opt.late, rn: N.info.opt.rn });
@@ -97,7 +101,7 @@
   N.here = () => [...N.players.values()].filter(p => !p.out && (p.on || N.phase === 'live'));
   N.begin = left => { N.phase = 'live'; N.left = left; N.paused = false; N.players.forEach(p => Object.assign(p, { score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1, fix: 0 })); all({ t: 'go', left }); };
   N.pause = on => { N.paused = on; all({ t: 'pause', on }); };
-  N.board = (rows, left, boss) => { N.left = left; all({ t: 'board', rows: rows.slice(0, MAX + 10), left, boss }); };
+  let turn = 0; N.board = (rows, left, boss) => { N.left = left; const m = { t: 'board', rows: rows.slice(0, MAX + 10), left, boss }, full = turn++ % 3 === 0 || left === 0; N.players.forEach(p => p.on && (full || !(p.conn && p.conn.relay)) && send(p.conn, m)); };   // the backup road gets every third update
   N.end = (rows, won) => { N.phase = 'end'; N.players.forEach(p => p.on && send(p.conn, { t: 'end', rank: rows.findIndex(r => r.id === p.id) + 1, of: rows.length, won, top: rows.slice(0, 3).map(r => r.n) })); };
   N.lobby = info => { N.info = info; N.phase = 'lobby'; N.players.forEach((p, k) => { if (!p.on) N.players.delete(k); else Object.assign(p, { score: 0, right: 0, tries: 0 }); }); all({ t: 'lobby', mode: info.mode, title: info.title }); tell(); };
 
@@ -106,32 +110,45 @@
   N.seat = seat;
   // look for a game: resolves with null when it's found, or the reason it wasn't
   N.find = code => new Promise(done => {
-    drop(); Object.assign(N, { role: 'player', state: 'finding', code, info: null, me: null, rows: [], left: null, paused: false, phase: 'lobby', why: '', start: 0 }); last = ''; second = false; tell();
+    drop(); Object.assign(N, { role: 'player', state: 'finding', code, info: null, me: null, rows: [], left: null, paused: false, phase: 'lobby', why: '', start: 0 }); last = ''; tell();
     let over = false; const end = why => { if (over) return; over = true; clearTimeout(slow); if (why) { drop(); N.role = null; N.state = 'off'; N.why = why; } tell(); done(why); };
-    const slow = setTimeout(() => end('blocked'), 16000);
+    const slow = setTimeout(() => end(seen ? 'path' : 'blocked'), 24000); seen = false;
     need(() => { if (!over) link(end); });
   });
+  /* Two roads to the teacher's page. The direct one starts right away; the backup joins in if that takes more than a
+     moment, or at once if it fails. Whichever answers first is used and the other is dropped. */
+  let seen = false;                        // the introducer knows this game, so only the road between the devices is blocked
   function link(end) {
-    if (typeof Peer === 'undefined') { if (end) end('blocked'); return; }
-    const me = ++epoch; let p, heard = false; try { p = peer = make(); } catch (e) { if (end) end('blocked'); return; }
-    p.on('error', e => { if (me !== epoch) return; if (e.type === 'peer-unavailable') lostOr(end, 'none'); else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible', 'webrtc'].includes(e.type) && !(conn && conn.open)) lostOr(end, 'blocked'); });
-    p.on('open', () => {
-      if (me !== epoch) return; const c = conn = p.connect(PRE + N.code, { reliable: true });
-      c.on('data', d => { if (me === epoch) { const m = read(d); if (m && m.t === 'info') { if (heard) return; heard = true; } hear(m, end); } });
-      c.on('close', () => { if (me === epoch) lostOr(end, 'none'); });
+    const me = ++epoch, fails = {}; let heard = false, onSide = false; const now = () => me === epoch;
+    const fail = (k, why) => { if (!now() || heard || fails[k]) return; fails[k] = why; if (k === 'direct' && QI.Relay.on) relay(); if (fails.direct && (fails.relay || !QI.Relay.on)) { const w = [fails.direct, fails.relay]; lostOr(end, w.includes('path') || seen ? 'path' : w.includes('none') ? 'none' : 'blocked'); } };
+    const use = (c, k) => {
+      c.on('data', d => { if (!now()) return; const m = read(d); if (heard && conn !== c) { try { c.close(); } catch (e) { } return; } if (m && m.t === 'info') { if (heard) return; heard = true; conn = c; N.via = k; if (k === 'direct' && side) { const x = side; side = null; x.close(); } if (k === 'relay' && peer) { const x = peer; peer = null; try { x.destroy(); } catch (e) { } } clearInterval(beat); beat = setInterval(() => send(c, { t: 'beat' }), 6000); } if (heard) hear(m, end); });
+      c.on('close', () => { if (!now()) return; if (heard) { if (conn === c) lostOr(end, 'none'); } else fail(k, 'path'); });
       c.on('error', () => { });
-      c.on('open', () => { if (me !== epoch) return; clearInterval(beat); beat = setInterval(() => send(c, { t: 'beat' }), 6000);
-        // the first hello can get lost while the two pages are still connecting, so ask until there's an answer
-        const ask = () => { if (me !== epoch || heard || !c.open) return; send(c, { t: 'who' }); setTimeout(ask, 900); }; ask(); });
-      // a connection that never opens gets a second try
-      setTimeout(() => { if (me === epoch && !heard && N.state === 'finding' && !second) { second = true; epoch++; try { p.destroy(); } catch (e) { } link(end); } }, 7000);
-    });
+      // the first hello can get lost while the two pages are still connecting, so ask until there's an answer
+      c.on('open', () => { const ask = () => { if (!now() || heard || !c.open) return; send(c, { t: 'who' }); setTimeout(ask, 900); }; ask(); });
+    };
+    const relay = () => { if (onSide || !QI.Relay.on || !now() || heard) return; onSide = true; side = QI.Relay.join(N.code, c => { if (now()) use(c, 'relay'); }, why => fail('relay', why)); };
+    setTimeout(relay, 2500);
+    const direct = turn => {
+      if (typeof Peer === 'undefined') { fail('direct', 'blocked'); return; }
+      let p; try { p = peer = make(); } catch (e) { fail('direct', 'blocked'); return; }
+      const live = () => now() && peer === p;
+      p.on('error', e => { if (!live() || heard) return; if (e.type === 'peer-unavailable') { seen = false; fail('direct', 'none'); } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible', 'webrtc'].includes(e.type)) fail('direct', 'blocked'); });
+      p.on('open', () => {
+        if (!live()) return; use(p.connect(PRE + N.code, { reliable: true }), 'direct');
+        setTimeout(() => { if (live() && !heard && !fails.direct) seen = true; }, 3500);
+        // a connection that never opens gets a second try
+        setTimeout(() => { if (!live() || heard) return; peer = null; try { p.destroy(); } catch (e) { } if (turn) fail('direct', 'path'); else if (!fails.direct) direct(1); }, 10000);
+      });
+    };
+    direct(0);
   }
   const lostOr = (end, why) => { if (end && N.state === 'finding') { end(why); return; } if (N.role === 'player' && ['in', 'lost'].includes(N.state) && N.phase !== 'end') retry(); };
   let lostAt = 0;
   function retry() {
     if (N.state !== 'lost') { N.state = 'lost'; lostAt = Date.now(); tell(); }
-    clearTimeout(again); const p = peer; peer = null; conn = null; epoch++; if (p) try { p.destroy(); } catch (e) { }
+    clearTimeout(again); clearInterval(beat); const p = peer, x = side; peer = side = null; conn = null; epoch++; if (p) try { p.destroy(); } catch (e) { } if (x) x.close();
     if (Date.now() - lostAt > 28000) { N.state = 'over'; tell({ t: 'hostgone' }); return; }
     again = setTimeout(() => link(null), 2200);
   }
@@ -154,10 +171,11 @@
   N.tell = m => { if (N.role === 'player') send(conn, m); };
 
   // leave, or close the room
-  N.close = () => { if (N.role === 'host') all({ t: 'bye' }); if (N.role === 'player') saveSeat(null); const p = peer, r = N.role; peer = null; epoch++; clearInterval(beat); clearTimeout(again); conn = null; if (p) setTimeout(() => { try { p.destroy(); } catch (e) { } }, r === 'host' ? 500 : 50); Object.assign(N, { role: null, state: 'off', code: null, players: new Map(), info: null, set: null, me: null, phase: 'lobby', rows: [] }); tell(); };
+  N.close = () => { if (N.role === 'host') all({ t: 'bye' }); if (N.role === 'player') saveSeat(null); const p = peer, x = side, r = N.role; peer = side = null; roads = {}; epoch++; if (x) setTimeout(() => x.close(), r === 'host' ? 500 : 50); clearInterval(beat); clearTimeout(again); conn = null; if (p) setTimeout(() => { try { p.destroy(); } catch (e) { } }, r === 'host' ? 500 : 50); Object.assign(N, { role: null, state: 'off', code: null, players: new Map(), info: null, set: null, me: null, phase: 'lobby', rows: [] }); tell(); };
   // closing or reloading the teacher's page ends the game for everyone, so ask first
   addEventListener('beforeunload', e => { if (N.role === 'host' && N.phase !== 'end' && [...N.players.values()].some(p => p.on)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('pagehide', () => { if (peer) try { peer.destroy(); } catch (e) { } });
-  N.WHY = { none: 'No game with that ID is open right now. Check the number on your teacher\u2019s screen.', blocked: 'Couldn\u2019t reach the game. Check your internet, or try another Wi-Fi. Some school networks block it.', full: 'That game is full.', late: 'That game has already started.', out: 'Your teacher took you out of this game.' };
+  N.WHY = { path: 'We found your game, but this device can\u2019t connect to the teacher\u2019s on this Wi-Fi. Try a phone hotspot or another Wi-Fi.', none: 'No game with that ID is open right now. Check the number on your teacher\u2019s screen.', blocked: 'Couldn\u2019t reach the game. Check your internet, or try another Wi-Fi. Some school networks block it.', full: 'That game is full.', late: 'That game has already started.', out: 'Your teacher took you out of this game.' };
+  N.introduce = () => make(); N.library = need; N.servers = () => opts().config.iceServers;
   N.link = code => location.origin + location.pathname + '?game=' + code;
 })();
