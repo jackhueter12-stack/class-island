@@ -343,3 +343,18 @@ body.ground { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .ans-kid.ans-kid .ans-shape { display: none; }
 .ans-kid.ans-kid .ans > span.flex-1 { text-align: center; }
 @media (min-width: 640px) { .ans-kid.ans-kid .ans { min-height: 128px; font-size: 2.7rem; } }
+
+/* printing a set: only the worksheet goes on paper */
+#paper { display: none; }
+@media print {
+  @page { margin: 16mm; }
+  body:has(#paper) { background: #fff !important; }
+  body:has(#paper) > *:not(#paper) { display: none !important; }
+  #paper { display: block; color: #000; font: 400 13pt/1.45 Nunito, Arial, sans-serif; }
+  #paper h1 { font-size: 20pt; font-weight: 700; line-height: 1.2; }
+  #paper header p { margin: 10pt 0 16pt; } #paper header i { display: inline-block; width: 210pt; border-bottom: 1pt solid #000; margin: 0 14pt 0 4pt; } #paper header i.s { width: 100pt; }
+  #paper ol { list-style: decimal; padding-left: 24pt; } #paper li { break-inside: avoid; margin-bottom: 14pt; padding-left: 4pt; } #paper li b { font-weight: 700; }
+  #paper .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 18pt; margin-top: 5pt; } #paper .opts em { grid-column: 1 / -1; font-style: normal; } #paper .opts u { display: inline-block; width: 22pt; height: 14pt; border: 1pt solid #000; margin-right: 7pt; vertical-align: -2pt; }
+  #paper .line { display: block; border-bottom: 1pt solid #000; height: 24pt; width: 70%; } #paper img { max-height: 130pt; max-width: 60%; margin: 6pt 0; }
+  #paper .key { break-before: page; } #paper .key h1 { margin-bottom: 12pt; } #paper .key li { margin-bottom: 6pt; } #paper small { display: block; font-size: 10.5pt; } #paper footer { margin-top: 18pt; font-size: 9pt; }
+}

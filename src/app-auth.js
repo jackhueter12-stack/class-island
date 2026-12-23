@@ -40,6 +40,7 @@
     const [pw, setPw] = useState('');
     const [pw2, setPw2] = useState('');
     const [show, setShow] = useState(false);
+    const [agree, setAgree] = useState(false);
     const [err, setErr] = useState('');
     React.useEffect(() => { if (open) { setMode(startMode); setErr(''); setPw(''); setPw2(''); } }, [open, startMode]);
     const [busy, setBusy] = useState(false);
@@ -51,6 +52,7 @@
       if (!/^[A-Za-z0-9_. -]+$/.test(u)) return fail('Use letters, numbers, spaces, dots or underscores.');
       if (pw.length < 4) return fail('Your password needs at least 4 characters.');
       if (mode === 'signup' && pw !== pw2) return fail('The two passwords don\u2019t match.');
+      if (mode === 'signup' && !agree) return fail('Check the box about the Terms and Privacy page first.');
       setBusy(true);
       try {
         if (mode === 'signup') {
@@ -92,15 +94,16 @@
         <svg viewBox="-100 -70 200 90" className="hidden md:block absolute right-[8%] top-[12%] w-52 bob" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.cloud(1) }}></svg>
         <svg viewBox="-230 -330 460 460" className="hidden xl:block absolute left-[1%] bottom-[5%] w-[400px] overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(0, 0, 1, H.isle(190, 58, { seed: 6 })) + H.at(-60, -8, 1.3, H.palm(4)) + H.at(78, -14, 1.05, H.hut()) }}></svg>
         <svg viewBox="-160 -240 320 330" className="hidden xl:block absolute right-[4%] bottom-[8%] w-[290px] overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(0, 0, 1, H.isle(118, 34, { seed: 9 })) + H.at(6, -8, 1.35, H.lighthouse()) }}></svg>
-        <div className="relative flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto"><button type="button" onClick=${onClose} aria-label="Back to the front page" className="hfocus"><${QI.Logo} /></button><${QI.HBtn} c="#FFFFFF" onClick=${onClose} label="Close">Back</${QI.HBtn}></div>
+        <div className="relative flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto"><button type="button" onClick=${onClose} aria-label="Class Island, back to the front page" className="hfocus"><${QI.Logo} /></button><${QI.HBtn} c="#FFFFFF" onClick=${onClose}>Back</${QI.HBtn}></div>
         <div className="relative flex-1 grid place-items-center px-4 pt-16 pb-12"><div className="w-full max-w-[500px] board-in">
-          <div className=${cx('absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[70px] flex', shut && 'eyes-shut')} aria-hidden="true">${crew.map(([id, i]) => html`<span key=${id} className="peek" style=${{ animationDelay: 0.15 + i * 0.07 + 's' }}><${QI.Blook} id=${id} className="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px]" /></span>`)}</div>
+          <div className=${cx('absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[70px] flex', shut && 'eyes-shut')} aria-hidden="true">${crew.map(([id, i]) => html`<span key=${id} className="peek" style=${{ animationDelay: 0.15 + i * 0.07 + 's' }}><${QI.Blook} bare=${1} id=${id} className="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px]" /></span>`)}</div>
           <${QI.Hand} draw=${(w, h) => H.plank(w, h, '#D29A5B', 4, { board: 92, grain: [[0.68, 0.03], [0.1, 0.985], [0.6, 0.975]] })}><form onSubmit=${submit} noValidate className="px-6 sm:px-10 pt-8 pb-9 grid gap-4 text-ink">
             <h2 className="letter text-[42px] leading-none text-center">${up2 ? 'Make an account' : 'Welcome back!'}</h2>
             ${up2 && html`<div className="flex flex-col sm:flex-row gap-3">${roleCard('teacher', 'owl', 'I\u2019m a teacher', 'Make sets and run classes')}${roleCard('student', 'fox', 'I\u2019m a student', 'Play and build an island')}</div>`}
             ${inp('au', 'Username', { autoComplete: 'username', value: user, onInput: e => setUser(e.target.value), placeholder: up2 ? (role === 'teacher' ? 'ms_rivera' : 'maya.plays') : 'Your username', maxLength: 24 })}
             ${inp('ap', 'Password', { type: show ? 'text' : 'password', autoComplete: up2 ? 'new-password' : 'current-password', value: pw, onInput: e => setPw(e.target.value), onFocus: () => setPeek(true), onBlur: () => setPeek(false), style: { paddingRight: 56 } }, html`<button type="button" onClick=${() => setShow(v => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center text-ink hfocus" aria-label=${show ? 'Hide password' : 'Show password'}><${QI.Icon} n=${show ? 'EyeOff' : 'Eye'} size=${24} /></button>`)}
             ${up2 && inp('ap2', 'Password again', { type: show ? 'text' : 'password', autoComplete: 'new-password', value: pw2, onInput: e => setPw2(e.target.value), onFocus: () => setPeek(true), onBlur: () => setPeek(false) })}
+            ${up2 && html`<label className="flex items-start gap-3 text-lg leading-snug cursor-pointer" htmlFor="ag"><input id="ag" type="checkbox" checked=${agree} onChange=${e => { setAgree(e.target.checked); setErr(''); }} className="w-7 h-7 accent-[#18808A] shrink-0" /><span>I agree to the <a href="#terms" target="_blank" className="font-bold underline underline-offset-4 hfocus">Terms</a> and <a href="#privacy" target="_blank" className="font-bold underline underline-offset-4 hfocus">Privacy page</a>. If I\u2019m under 13, a parent or teacher said it\u2019s OK.</span></label>`}
             ${err && html`<p key=${err} className="shake-x bg-white border-[3px] border-ink rounded-xl px-4 py-2.5 text-[#B02E22] font-bold text-lg leading-snug flex items-start gap-2" role="alert"><${QI.Icon} n="Info" size=${20} className="mt-0.5 shrink-0" />${err}</p>`}
             <${QI.HBtn} type="submit" big c=${SEA} className="w-full mt-1">${busy ? 'One moment\u2026' : up2 ? 'Create account' : 'Log in'}</${QI.HBtn}>
             <p className="text-center text-lg">${up2 ? 'Already have one? ' : 'New here? '}<button type="button" className="letter py-2 px-1 underline underline-offset-4 decoration-[3px] hfocus" onClick=${() => { sfx('pop'); setMode(up2 ? 'login' : 'signup'); setErr(''); setPw2(''); }}>${up2 ? 'Log in' : 'Make an account'}</button></p>

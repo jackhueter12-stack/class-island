@@ -1,5 +1,5 @@
 /* Class Island: things that leave the browser on purpose. A question set as a link, a backup file, a report as a
-   spreadsheet file. Also the Privacy and Help pages. No server is involved: the link itself holds the questions. */
+   spreadsheet file. No server is involved: the link itself holds the questions. */
 (function () {
   const { useState, useEffect, useRef } = React, { html, D, A, cx } = QI;
 
@@ -37,13 +37,14 @@
     return html`<div className="min-h-[100dvh] grid place-items-center p-5"><main className="card max-w-xl w-full overflow-hidden pop-in"><div className="h-44 relative border-b-[3px] border-ink" style=${{ background: set.color }}><${QI.Cover} set=${set} className="absolute inset-0" /></div>
       <div className="p-6 sm:p-7 grid gap-4 text-center"><div><h1 className="letter text-[40px] sm:text-[50px] leading-none text-ink [text-wrap:balance]">${set.title}</h1><p className="text-xl text-slate-600 mt-2">${set.questions.length} questions, ${set.subject}</p></div>
         <div className="flex flex-wrap justify-center gap-3">${teacher ? html`<${QI.Btn} kind="yellow" size="lg" icon="Plus" onClick=${() => keep()}>Save to My Sets</${QI.Btn}><${QI.Btn} kind="white" size="lg" icon="Play" onClick=${() => keep('hostSelect')}>Host it</${QI.Btn}>` : html`<${QI.Btn} kind="yellow" size="xl" icon="Play" onClick=${() => { sfx('join'); go('soloSelect', { soloSetId: 'shared', soloHw: null }); }}>Pick a game</${QI.Btn}>`}</div>
-        <button type="button" onClick=${leave} className="text-lg text-slate-600 underline underline-offset-4 focus-ring rounded w-fit mx-auto px-2 py-1">${teacher ? 'Not now' : 'Go to Class Island'}</button></div></main></div>`;
+        <button type="button" onClick=${leave} className="text-lg text-slate-600 underline underline-offset-4 focus-ring rounded w-fit mx-auto px-2 py-1">${teacher ? 'Not now' : 'Go to Class Island'}</button><a href="#contact" onClick=${() => { QI._contact = { topic: 'report', msg: `Set: ${set.title}\n\nWhat\u2019s wrong with it: ` }; }} className="text-slate-600 underline underline-offset-4 focus-ring rounded w-fit mx-auto px-2 py-1">Report this set</a></div></main></div>`;
   };
 
   /* ---------- files ---------- */
   const save = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   const cell = v => { let s = String(v === undefined || v === null ? '' : v); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = '\u2019' + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const slug = t => (t || 'game').replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'game';
+  QI.saveFile = save; QI.csvSlug = slug; QI.csvText = rows => rows.map(r => r.map(cell).join(',')).join('\r\n');
   QI.reportCSV = g => [['Class Island report'], ['Set', g.title], ['Game', QI.modeOf(g.mode).n], ['Date', g.date], [], ['Place', 'Player', 'Score', 'Right', 'Answered', 'Percent right']].concat(g.players.slice().sort((a, b) => b.score - a.score).map((p, i) => [i + 1, p.n, Math.round(p.score), p.right, p.tries, p.tries ? Math.round(p.right / p.tries * 100) : 0]), [[], ['Question', 'Right answer', 'Percent right']], g.qs.map(q => [q.q, q.right || '', q.pct])).map(r => r.map(cell).join(',')).join('\r\n');
   QI.saveReport = g => save(`${slug(g.title)}-${g.date}.csv`, '\ufeff' + QI.reportCSV(g), 'text/csv');
 
@@ -67,32 +68,4 @@
         <${Row} pic="lock" h="Erase everything" btn=${html`<${QI.Btn} kind="white" onClick=${() => setWipe(true)}>Erase</${QI.Btn}>`}>For a shared computer, or to start over.</${Row}></div>`}</${QI.Modal}>`;
   };
 
-  /* ---------- Privacy and Help: plain pages with their own address, so a school can be sent straight to them ---------- */
-  const H2 = ({ children }) => html`<h2 className="letter text-[30px] sm:text-[36px] leading-none text-ink mt-9 mb-2">${children}</h2>`;
-  const PRIV = () => html`<h1 className="letter text-[46px] sm:text-[64px] leading-none text-ink">Privacy</h1><p className="mt-3">Last changed December 22, 2026. This is what Class Island does today, in plain words.</p>
-    <${H2}>What we collect</${H2}><p>Nothing is sent to us. Class Island has no database of students, no ads, no trackers and nothing for sale. We don\u2019t see your classes, names, answers or scores.</p>
-    <${H2}>What\u2019s saved, and where</${H2}><p>Your work is saved in the browser you\u2019re using, on your own device: a username, a scrambled password, the classes and names a teacher types in, question sets, answers, scores and islands. It stays there until you erase it. To erase it, open the menu under your name, pick Your saved work, then Erase everything.</p>
-    <${H2}>Playing live with a Game ID</${H2}><ul className="list-disc pl-6 grid gap-1.5"><li>A player\u2019s nickname, character, answers and score go straight from their device to the teacher\u2019s device. The connection is encrypted.</li><li>The game\u2019s report is saved in the teacher\u2019s browser.</li><li>PeerJS introduces the two devices, and Google and Cloudflare help them find a path to each other. They handle internet addresses, but not names or answers.</li><li>Because devices connect directly, a technical person on either end could see the other\u2019s internet address.</li></ul>
-    <${H2}>Links you share</${H2}><p>A shared set link holds the questions inside the link itself. Don\u2019t put private information in your questions.</p>
-    <${H2}>The website itself</${H2}><p>The pages are hosted by GitHub, which keeps visitor addresses in its security logs, the way most web hosts do.</p>
-    <${H2}>Children and schools</${H2}><p>Players can use a nickname and don\u2019t need an account or an email address. Please don\u2019t enter students\u2019 full names or private details. Class Island is an early version. No school district has reviewed or approved it, and we aren\u2019t claiming that it meets COPPA, FERPA or your state\u2019s rules, so check with your school before you use it with students.</p>`;
-  const FAQ = [
-    ['How do I play with my class?', 'Pick a set, pick a game and press Host. Your screen shows a Game ID. Students open this website on their own devices, type the ID and pick a nickname. When everyone is in, press Start game.'],
-    ['Do students need an account?', 'No. They only need the Game ID.'],
-    ['What do students need?', 'Any device with a recent browser: a Chromebook, laptop, tablet or phone. There\u2019s nothing to install.'],
-    ['A student can\u2019t connect. What now?', 'Check the ID, then have them refresh and try again. If everyone at school has trouble but it works at home, the school network is probably blocking direct connections. Another Wi-Fi or a phone hotspot usually works.'],
-    ['Can I close my page during a game?', 'No, your page runs the game. Keep it open until you see the winners.'],
-    ['How do I give practice for home?', 'Open My Sets, press Share on a set and send the link. Students can play it on any device. Their scores stay with them.'],
-    ['Do class codes and homework work on other devices?', 'Not yet. Class codes, homework and class islands only work inside one browser for now. Live games and shared links work everywhere.'],
-    ['I got a new computer. Can I bring my work?', 'Yes. On the old one, open the menu under your name, pick Your saved work and save a copy. On the new one, make an account and open that copy.'],
-    ['Can I make it calmer or easier to read?', 'Yes. Settings has an easier font, bigger text, reading questions out loud and less motion. There\u2019s an extra time setting too.'],
-    ['How much does it cost?', 'Nothing right now. Coins in the game can\u2019t be bought with money.']
-  ];
-  const HELP = () => html`<h1 className="letter text-[46px] sm:text-[64px] leading-none text-ink">Help</h1><div className="mt-6 grid gap-3">${FAQ.map(([a, b], i) => html`<details key=${a} open=${i === 0} className="inked bg-foam px-5 py-1"><summary className="cursor-pointer font-bold text-xl sm:text-2xl text-ink py-3 focus-ring rounded">${a}</summary><p className="pb-4">${b}</p></details>`)}</div>`;
-  QI.INFO = { privacy: ['Privacy', PRIV], help: ['Help', HELP] };
-  QI.InfoPage = function InfoPage({ id, onBack }) {
-    const [t, Body] = QI.INFO[id]; useEffect(() => { document.title = 'Class Island: ' + t; window.scrollTo({ top: 0 }); }, [id]);
-    return html`<div className="home min-h-[100dvh]" style=${{ background: '#CDEBF0' }}><header className="bar bar-wave relative"><div className="max-w-4xl mx-auto px-3 sm:px-5 h-[76px] flex items-center justify-between gap-3"><button type="button" onClick=${onBack} aria-label="Class Island home" className="hfocus shrink min-w-0 overflow-hidden"><${QI.Logo} small=${matchMedia('(max-width: 640px)').matches} /></button><nav aria-label="Pages" className="flex items-center gap-1 sm:gap-2 shrink-0">${Object.keys(QI.INFO).filter(k => k !== id).map(k => html`<a key=${k} href=${'#' + k} className="letter text-xl px-2 py-2 hover:underline underline-offset-4 hfocus">${QI.INFO[k][0]}</a>`)}<${QI.HBtn} c="#FFFFFF" onClick=${onBack}>Back</${QI.HBtn}></nav></div></header>
-      <main className="max-w-4xl mx-auto px-5 py-12 text-xl leading-relaxed text-ink"><div className="bg-white inked !border-4 p-6 sm:p-10"><${Body} /></div></main></div>`;
-  };
 })();

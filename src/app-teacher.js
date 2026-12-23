@@ -15,7 +15,7 @@
   function ProfileMenu() {
     const { S, up, go, toast } = QI.useApp();
     const [open, setOpen] = useState(false);
-    const [prefs, setPrefs] = useState(false), [files, setFiles] = useState(false);
+    const [prefs, setPrefs] = useState(false), [files, setFiles] = useState(false), [acc, setAcc] = useState(false);
     const name = S.auth.user;
     return html`<div className="relative">
       <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + name}><${QI.Blook} id="owl" className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[160px] truncate">${name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
@@ -23,10 +23,12 @@
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { s.auth = { role: 'student', user: s.me.name, acct: s.auth.acct }; QI.homeClass(s); }); go('play'); toast('Now looking at the student side.'); }}><${QI.Icon} n="Smile" size=${18} />Switch to student view</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setPrefs(true); }}><${QI.Icon} n="Settings" size=${18} />Settings</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setFiles(true); }}><${QI.Icon} n="Download" size=${18} />Your saved work</button>
+        ${S.auth.acct && !S.auth.demo && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setAcc(true); }}><${QI.Icon} n="User" size=${18} />Account</button>`}
         <a href="#help" className="menu-item" onClick=${() => setOpen(false)}><${QI.Icon} n="CircleHelp" size=${18} />Help</a>
         <button type="button" className="menu-item text-[#C43D3D]" onClick=${() => { setOpen(false); up(s => { s.auth = null; s.room = null; s.route = 'home'; }); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
       </div>`}
       <${QI.SettingsModal} open=${prefs} onClose=${() => setPrefs(false)} />
+      ${acc && S.auth && html`<${QI.AccountModal} onClose=${() => setAcc(false)} />`}
       ${files && html`<${QI.DataModal} onClose=${() => setFiles(false)} />`}
     </div>`;
   }
@@ -58,7 +60,7 @@
           ${showSearch ? html`<label className="relative flex-1 max-w-xl"><span className="sr-only">Search</span><${QI.Icon} n="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600" /><input type="search" value=${S.ctx.q || ''} onInput=${e => up(s => { s.ctx.q = e.target.value; })} placeholder=${S.route === 'discover' ? 'Search ready-made sets...' : 'Search my question sets...'} className="w-full h-12 pl-12 pr-4 rounded-2xl bg-white border border-slate-200 font-semibold text-ink placeholder:text-slate-500 outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" /></label>` : html`<span className="flex-1 font-display font-bold text-xl text-ink truncate lg:invisible" aria-hidden="true">${title}</span>`}
           <div className="ml-auto flex items-center gap-2"><${ProfileMenu} /></div>
         </div>
-        ${showSearch && html`<div className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-3 flex gap-2 overflow-x-auto no-bar" role="group" aria-label="Folders">
+        ${showSearch && html`<div className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-3 flex gap-2 overflow-x-auto no-bar" role="group" aria-label="Subjects">
           ${FOLDERS.map(f => html`<button key=${f} type="button" aria-pressed=${(S.ctx.folder || 'All') === f} onClick=${() => up(s => { s.ctx.folder = f; })} className=${cx('chip', (S.ctx.folder || 'All') === f && 'chip-on')}>${f !== 'All' && html`<${QI.Icon} n=${D.SUBJECTS[f].icon} size=${16} />`}${f}</button>`)}
         </div>`}
       </header>
@@ -124,7 +126,7 @@
 
   function SetCard({ set, kind }) {
     const { up, go, toast, sfx } = QI.useApp();
-    const [assign, setAssign] = useState(false), [menu, setMenu] = useState(false), [share, setShare] = useState(false), [del, setDel] = useState(false);
+    const [assign, setAssign] = useState(false), [menu, setMenu] = useState(false), [share, setShare] = useState(false), [del, setDel] = useState(false), [tool, setTool] = useState(null), pick = t => () => { setMenu(false); setTool(t); };
     const dup = () => { setMenu(false); up(s => { const c = QI.clone(set); c.id = 's' + Date.now(); c.title = (c.title + ' copy').slice(0, 60); c.fav = false; c.edited = 0; c.plays = 0; s.sets.splice(s.sets.findIndex(x => x.id === set.id) + 1, 0, c); }); sfx('pop'); toast('Copy made.', 'good'); };
     const remove = () => { up(s => { s.sets = s.sets.filter(x => x.id !== set.id); s.assign = s.assign.filter(a => a.setId !== set.id); }); toast(`\u201c${set.title}\u201d was deleted.`); };
     const sub = D.SUBJECTS[set.subject] || D.SUBJECTS.Math;
@@ -136,7 +138,7 @@
         <button type="button" onClick=${fav} aria-pressed=${!!set.fav} aria-label=${set.fav ? 'Remove from favorites' : 'Add to favorites'} className="absolute right-3 top-3 w-10 h-10 rounded-xl bg-white border-[3px] border-ink hover:bg-foam grid place-items-center text-ink focus-ring">${set.fav ? html`<${QI.Pic} n="star" size=${26} />` : html`<${QI.Icon} n="Star" size=${19} />`}</button>
         <span className="absolute left-4 bottom-3 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-white text-ink text-[15px] font-bold border-2 border-ink">${set.questions.length} questions</span>
       </div>
-      ${kind !== 'discover' && html`<div className="absolute right-3 top-14 z-10"><button type="button" aria-label=${'More for ' + set.title} aria-expanded=${menu} onClick=${() => setMenu(m => !m)} className="w-10 h-10 rounded-xl bg-white border-[3px] border-ink hover:bg-foam grid place-items-center text-ink focus-ring"><${QI.Icon} n="Menu" size=${20} /></button>${menu && html`<div className="absolute right-0 mt-1 w-48 card p-2 pop-in" onMouseLeave=${() => setMenu(false)}><button type="button" className="menu-item" onClick=${dup}><${QI.Icon} n="Copy" size=${18} />Make a copy</button><button type="button" className="menu-item" onClick=${() => go('cards', { study: { setId: set.id } })}><${QI.Icon} n="Layers" size=${18} />Flashcards</button><button type="button" className="menu-item !text-[#C43D3D]" onClick=${() => { setMenu(false); setDel(true); }}><${QI.Icon} n="Trash2" size=${18} />Delete</button></div>`}</div>
+      ${kind !== 'discover' && html`<div className="absolute right-3 top-14 z-10"><button type="button" aria-label=${'More for ' + set.title} aria-expanded=${menu} onClick=${() => setMenu(m => !m)} className="w-10 h-10 rounded-xl bg-white border-[3px] border-ink hover:bg-foam grid place-items-center text-ink focus-ring"><${QI.Icon} n="Menu" size=${20} /></button>${menu && html`<div className="absolute right-0 mt-1 w-56 card p-2 pop-in" onMouseLeave=${() => setMenu(false)}><button type="button" className="menu-item" onClick=${dup}><${QI.Icon} n="Copy" size=${18} />Make a copy</button><button type="button" className="menu-item" onClick=${pick('folder')}><${QI.Icon} n="Folder" size=${18} />Put in a folder</button><button type="button" className="menu-item" onClick=${pick('merge')}><${QI.Icon} n="Combine" size=${18} />Combine sets</button><button type="button" className="menu-item" onClick=${pick('print')}><${QI.Icon} n="Printer" size=${18} />Print</button><button type="button" className="menu-item" onClick=${() => { setMenu(false); QI.saveFile(QI.csvSlug(set.title) + '.csv', '\ufeff' + QI.setCSV(set), 'text/csv'); toast('Saved. Look in your Downloads.', 'good'); }}><${QI.Icon} n="Download" size=${18} />Save as spreadsheet</button><button type="button" className="menu-item" onClick=${() => go('cards', { study: { setId: set.id } })}><${QI.Icon} n="Layers" size=${18} />Flashcards</button><button type="button" className="menu-item !text-[#C43D3D]" onClick=${() => { setMenu(false); setDel(true); }}><${QI.Icon} n="Trash2" size=${18} />Delete</button></div>`}</div>
       <${QI.Modal} open=${del} onClose=${() => setDel(false)} title="Delete this set?" footer=${html`<${QI.Btn} kind="white" onClick=${() => setDel(false)}>Keep it</${QI.Btn}><${QI.Btn} kind="coral" onClick=${remove}>Delete</${QI.Btn}>`}><p className="text-slate-600 font-semibold">\u201c${set.title}\u201d and any homework that uses it will be gone. Past reports stay.</p></${QI.Modal}>`}
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div className="min-w-0"><h2 className="font-display font-bold text-lg text-ink leading-snug truncate" title=${set.title}>${set.title}</h2>
@@ -150,6 +152,7 @@
           ${kind === 'discover' ? html`<${QI.Btn} kind="white" icon="Copy" onClick=${copy} label=${'Add ' + set.title + ' to My Sets'} className="!px-2.5" />` : html`<${QI.Btn} kind="white" icon="Pencil" onClick=${() => go('edit', { editId: set.id })} label=${'Edit ' + set.title} className="!px-2.5" />`}
         </div></div>
       </div>
+      ${tool === 'folder' && html`<${QI.FolderModal} set=${set} onClose=${() => setTool(null)} />`}${tool === 'merge' && html`<${QI.MergeModal} set=${set} onClose=${() => setTool(null)} />`}${tool === 'print' && html`<${QI.PrintModal} set=${set} onClose=${() => setTool(null)} />`}
       ${share && html`<${QI.ShareSet} set=${set} onClose=${() => setShare(false)} />`}
       ${assign && html`<${AssignModal} set=${set} onClose=${() => setAssign(false)} />`}
     </article>`;
@@ -162,13 +165,14 @@
   const Bands = () => { const { S, up } = QI.useApp(), band = S.ctx.band || 'any'; return html`<div className="flex gap-2 overflow-x-auto no-bar mb-5" role="group" aria-label="Grades">${D.BANDS.map(([id, n]) => html`<button key=${id} type="button" aria-pressed=${band === id} onClick=${() => up(s => { s.ctx.band = id; })} className=${cx('chip', band === id && 'chip-on')}>${n}</button>`)}</div>`; };
   QI.MySets = function MySets() {
     const { S, up, go } = QI.useApp();
-    const sort = S.ctx.sort || 'recent', list = filterSets({ ...S, ctx: { ...S.ctx, band: 'any' } }, S.sets).slice().sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'most' ? b.questions.length - a.questions.length : 0);
+    const sort = S.ctx.sort || 'recent', list = filterSets({ ...S, ctx: { ...S.ctx, band: 'any' } }, S.ctx.dir ? S.sets.filter(s => s.folder === S.ctx.dir) : S.sets).slice().sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'most' ? b.questions.length - a.questions.length : 0);
     return html`<${QI.TeacherShell} showSearch>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div><h1 className="font-display font-bold text-3xl text-ink">My Sets</h1><p className="text-slate-600 font-semibold mt-1">${S.sets.length} question sets, ${S.sets.reduce((a, s) => a + s.questions.length, 0)} questions</p></div>
         <div className="flex items-center gap-2"><label className="sr-only" htmlFor="sortby">Sort sets</label><select id="sortby" value=${sort} onChange=${e => { const v = e.target.value; up(s => { s.ctx.sort = v; }); }} className="h-12 px-3 rounded-xl bg-white border-2 border-slate-200 font-bold text-ink focus-ring"><option value="recent">Newest first</option><option value="az">A to Z</option><option value="most">Most questions</option></select><${QI.Btn} kind="purple" icon="Plus" onClick=${() => QI._newSet()}>New set</${QI.Btn}></div>
       </div>
-      ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind="mine" />`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, or pick All in the folders above.</${QI.Empty}>`}
+      <${QI.FolderRow} />
+      ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind="mine" />`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, or pick All above.</${QI.Empty}>`}
     </${QI.TeacherShell}>`;
   };
   QI.Discover = function Discover() {
@@ -177,7 +181,7 @@
     return html`<${QI.TeacherShell} showSearch>
       <div className="mb-6"><h1 className="font-display font-bold text-3xl text-ink">Discover</h1><p className="text-slate-600 font-semibold mt-1">${S.discover.length} ready-made sets. Host them as they are, or add a copy to My Sets and change it.</p></div>
       <${Bands} />
-      ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind="discover" />`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, or pick All in the folders above.</${QI.Empty}>`}
+      ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind="discover" />`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, or pick All above.</${QI.Empty}>`}
     </${QI.TeacherShell}>`;
   };
   QI.Favorites = function Favorites() {

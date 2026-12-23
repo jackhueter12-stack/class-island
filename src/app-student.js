@@ -7,19 +7,20 @@
   function StudentMenu() {
     const { S, up, go, toast } = QI.useApp();
     const [open, setOpen] = useState(false);
-    const [prefs, setPrefs] = useState(false), [files, setFiles] = useState(false);
+    const [prefs, setPrefs] = useState(false), [files, setFiles] = useState(false), [acc, setAcc] = useState(false);
     return html`<div className="relative">
       <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + S.me.name}><${QI.Blook} id=${S.me.blook} className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[140px] truncate">${S.me.name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
       ${open && html`<div className="absolute right-0 mt-2 w-60 card p-2 z-40 pop-in" onMouseLeave=${() => setOpen(false)}>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); go('profile'); }}><${QI.Icon} n="User" size=${18} />Profile</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setPrefs(true); }}><${QI.Icon} n="Settings" size=${18} />Settings</button>
         ${!S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setFiles(true); }}><${QI.Icon} n="Download" size=${18} />Your saved work</button>`}
+        ${S.auth.acct && !S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setAcc(true); }}><${QI.Icon} n="KeyRound" size=${18} />Account</button>`}
         <a href="#help" className="menu-item" onClick=${() => setOpen(false)}><${QI.Icon} n="CircleHelp" size=${18} />Help</a>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { s.auth = { role: 'teacher', user: 'Ms. Rivera', acct: s.auth.acct, demo: true }; QI.homeClass(s); }); go('classes'); toast('Now looking at the teacher side.'); }}><${QI.Icon} n="GraduationCap" size=${18} />Switch to teacher view</button>
         <button type="button" className="menu-item !text-[#C43D3D]" onClick=${() => { setOpen(false); up(s => { s.auth = null; s.route = 'home'; }); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
       </div>`}
       <${QI.SettingsModal} open=${prefs} onClose=${() => setPrefs(false)} />
-      ${files && html`<${QI.DataModal} onClose=${() => setFiles(false)} />`}
+      ${acc && S.auth && html`<${QI.AccountModal} onClose=${() => setAcc(false)} />`}${files && html`<${QI.DataModal} onClose=${() => setFiles(false)} />`}
     </div>`;
   }
 
@@ -203,7 +204,7 @@
       <${QI.PlaceTop} place="market" title="Market" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_220px] xl:grid-cols-[minmax(0,1fr)_280px] items-start">
         <div className="grid gap-9 min-w-0">
-          <section><h2 className="font-display font-bold text-2xl text-ink">Character packs</h2><p className="text-slate-600 font-semibold mb-3">One random animal in each.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.PACKS.map(packCard)}</div></section>
+          <section><h2 className="font-display font-bold text-2xl text-ink">Character packs</h2><p className="text-slate-600 font-semibold mb-3">One random animal in each. Every pack has its own look.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.PACKS.map(packCard)}</div></section>
           <section><h2 className="font-display font-bold text-2xl text-ink">Decoration packs</h2><p className="text-slate-600 font-semibold mb-3">One decoration for your island in each.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.DPACKS.filter(k => !k.months || k.months.includes(new Date().getMonth())).map(packCard)}</div>${D.DPACKS.some(k => k.months && k.months.includes(new Date().getMonth())) && html`<p className="text-sm font-semibold text-slate-600 mt-3">The Winter Pack is here until the end of February, and comes back every December.</p>`}</section>
           <section><h2 className="font-display font-bold text-2xl text-ink">Island themes</h2><p className="text-slate-600 font-semibold mb-3">Buy one once and keep it.</p><${QI.ThemeShop} wide /></section>
         </div>
@@ -243,7 +244,7 @@
       <${QI.PlaceTop} place="blooks" title="Characters" /><div className="flex flex-wrap items-end justify-between gap-4 mb-6"><div><p className="text-xl">${have} of ${total} found. Open packs in the Market to find more.</p></div>
         <div className="flex flex-wrap items-center gap-3"><div className="w-48 sm:w-64"><div className="flex justify-between text-sm font-bold text-slate-600 mb-1"><span>Collection</span><span className="tabular-nums">${Math.round(have / total * 100)}%</span></div><${QI.Bar} pct=${have / total * 100} color="#F2B632" h="h-4" label="Collection" /></div>${extras > 0 && html`<${QI.Btn} kind="yellow" icon="Coins" onClick=${sellExtras}>Sell ${extras} ${extras === 1 ? 'extra' : 'extras'} for ${extraValue}</${QI.Btn}>`}</div></div>
       <div className="grid gap-8 stagger">${D.PACKS.map(pk => { const got = pk.items.filter(([id]) => S.me.owned[id] > 0).length; return html`<section key=${pk.id} className="inked light p-3 sm:p-5" style=${{ background: `color-mix(in srgb, ${pk.color} 34%, #fff)` }}>
-        <h2 className="letter text-[28px] sm:text-[34px] leading-none text-ink mb-3 flex items-center justify-between gap-3"><span>${pk.n}</span><span className="text-xl sm:text-2xl flex items-center gap-1.5">${got === pk.items.length ? html`<${QI.Pic} n="cup" size=${30} />All found` : `${got} of ${pk.items.length}`}</span></h2>
+        <h2 className="letter text-[28px] sm:text-[34px] leading-none text-ink mb-3 flex items-center justify-between gap-3"><span>${pk.n}${pk.gear && html`<span className="block text-lg sm:text-xl font-normal mt-1">${pk.gear}</span>`}</span><span className="text-xl sm:text-2xl flex items-center gap-1.5">${got === pk.items.length ? html`<${QI.Pic} n="cup" size=${30} />All found` : `${got} of ${pk.items.length}`}</span></h2>
         <div className="grid gap-3 grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">${pk.items.map(([id, rr]) => { const n = S.me.owned[id] || 0, rc = D.RARITY[rr].color; return n > 0 ? html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setSel(id); }} className=${cx('group card p-2 relative text-center hover:-translate-y-1 active:scale-95 transition focus-ring', S.me.blook === id && 'ring-4 ring-brand', rr === 'chroma' && 'chroma-ring')} style=${{ boxShadow: `inset 0 -5px 0 ${rc}` }}>
             ${n > 1 && html`<span className="absolute right-1.5 top-1.5 min-w-6 h-6 px-1.5 rounded-full bg-ink text-white text-xs font-bold grid place-items-center">x${n}</span>`}
             <span className="block qi-hop"><${QI.Blook} id=${id} className="w-full aspect-square" /></span><span className="block text-sm font-bold text-ink truncate">${D.BLOOKS[id].n}</span><span className="block text-[15px] leading-tight pb-1" style=${{ color: `color-mix(in srgb, ${D.RARITY[rr].ink} 55%, #17202C)` }}>${D.RARITY[rr].n}</span></button>`

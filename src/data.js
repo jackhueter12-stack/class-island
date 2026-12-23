@@ -280,12 +280,12 @@
     chroma: { ink: '#B8452C', n: 'Chroma', color: '#D9513F', sell: 300, w: 0.5 }
   };
   const PACKS = [
-    { id: 'farm', n: 'Farm Pack', price: 20, color: '#F2B63C', dark: '#C9472F', items: [['chick', 'common'], ['pig', 'common'], ['cow', 'common'], ['sheep', 'uncommon'], ['dog', 'uncommon'], ['bunny', 'rare'], ['duck', 'epic'], ['goldchick', 'legendary']] },
-    { id: 'ocean', n: 'Ocean Pack', price: 25, color: '#45BACD', dark: '#1D6F9C', items: [['crab', 'common'], ['turtle', 'common'], ['seal', 'uncommon'], ['penguin', 'uncommon'], ['shark', 'rare'], ['octopus', 'epic'], ['whale', 'legendary']] },
-    { id: 'wild', n: 'Forest Pack', price: 25, color: '#E08E4B', dark: '#2F7A45', items: [['fox', 'common'], ['bear', 'common'], ['mouse', 'uncommon'], ['raccoon', 'uncommon'], ['owl', 'rare'], ['deer', 'epic'], ['wolf', 'legendary']] },
-    { id: 'jungle', n: 'Jungle Pack', price: 30, color: '#62B957', dark: '#1F6B3C', items: [['frog', 'common'], ['monkey', 'common'], ['koala', 'uncommon'], ['parrot', 'uncommon'], ['snake', 'rare'], ['panda', 'epic'], ['tiger', 'legendary']] },
-    { id: 'safari', n: 'Safari Pack', price: 30, color: '#FFD65C', dark: '#A9622B', items: [['elephant', 'common'], ['hippo', 'uncommon'], ['zebra', 'rare'], ['giraffe', 'epic'], ['lion', 'legendary'], ['whitelion', 'chroma']] },
-    { id: 'ninja', n: 'Ninja Pack', price: 40, color: '#5A6588', dark: '#2B2A3A', items: [['ninjafrog', 'common'], ['ninjacat', 'common'], ['ninjafox', 'uncommon'], ['ninjapanda', 'rare'], ['ninjamonkey', 'epic'], ['ninjawolf', 'legendary'], ['ninjagold', 'chroma']] }
+    { id: 'farm', n: 'Farm Pack', gear: 'Straw hats', price: 20, color: '#F2B63C', dark: '#C9472F', items: [['chick', 'common'], ['pig', 'common'], ['cow', 'common'], ['sheep', 'uncommon'], ['dog', 'uncommon'], ['bunny', 'rare'], ['duck', 'epic'], ['goldchick', 'legendary']] },
+    { id: 'ocean', n: 'Ocean Pack', gear: 'Dive masks', price: 25, color: '#45BACD', dark: '#1D6F9C', items: [['crab', 'common'], ['turtle', 'common'], ['seal', 'uncommon'], ['penguin', 'uncommon'], ['shark', 'rare'], ['octopus', 'epic'], ['whale', 'legendary']] },
+    { id: 'wild', n: 'Forest Pack', gear: 'Acorn caps', price: 25, color: '#E08E4B', dark: '#2F7A45', items: [['fox', 'common'], ['bear', 'common'], ['mouse', 'uncommon'], ['raccoon', 'uncommon'], ['owl', 'rare'], ['deer', 'epic'], ['wolf', 'legendary']] },
+    { id: 'jungle', n: 'Jungle Pack', gear: 'Flower crowns', price: 30, color: '#62B957', dark: '#1F6B3C', items: [['frog', 'common'], ['monkey', 'common'], ['koala', 'uncommon'], ['parrot', 'uncommon'], ['snake', 'rare'], ['panda', 'epic'], ['tiger', 'legendary']] },
+    { id: 'safari', n: 'Safari Pack', gear: 'Royal crowns', price: 30, color: '#FFD65C', dark: '#A9622B', items: [['elephant', 'common'], ['hippo', 'uncommon'], ['zebra', 'rare'], ['giraffe', 'epic'], ['lion', 'legendary'], ['whitelion', 'chroma']] },
+    { id: 'ninja', n: 'Ninja Pack', gear: 'Headbands', price: 40, color: '#5A6588', dark: '#2B2A3A', items: [['ninjafrog', 'common'], ['ninjacat', 'common'], ['ninjafox', 'uncommon'], ['ninjapanda', 'rare'], ['ninjamonkey', 'epic'], ['ninjawolf', 'legendary'], ['ninjagold', 'chroma']] }
   ];
   const NAMES = {
     chick: 'Chick', pig: 'Pig', cow: 'Cow', sheep: 'Sheep', dog: 'Pup', bunny: 'Bunny', duck: 'Duck', goldchick: 'Golden Chick',

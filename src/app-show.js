@@ -8,7 +8,7 @@
   const PAD = [0, 1, 2, 3].map(i => i % 2 ? `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="30" rx="58" ry="12" fill="#5CC6D0"/><g stroke="${K}" stroke-width="3" stroke-linejoin="round"><path d="M10 14H110L116 27H4Z" fill="#C98B4E"/><path d="M4 27H116V34H4Z" fill="#9A6433"/></g><path d="M34 15L30 27M60 15V27M86 15L90 27" stroke="${K}" stroke-width="2.4"/></svg>`
     : `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="29" rx="59" ry="14" fill="#5CC6D0"/><path d="M8 25Q12 10 60 10T112 25Q108 38 60 38T8 25Z" fill="#F7DA94" stroke="${K}" stroke-width="3"/><path d="M20 21Q28 11 60 11T100 21Q92 30 60 30T20 21Z" fill="${i ? '#8BCB5E' : '#55B551'}" stroke="${K}" stroke-width="3"/></svg>`);
   QI.Float = function Float({ blook, i = 0, className, children }) {
-    return html`<span className=${cx('block relative pb-[9%]', className)}><span className="block bob-slow" style=${{ animationDelay: -(i % 5) * 0.55 + 's' }}><${QI.Blook} id=${blook} className="relative z-10 w-[72%] mx-auto aspect-square" /><${QI.Svg} svg=${PAD[i % 4]} className="absolute left-0 right-0 top-[63%] w-full" /></span>${children}</span>`;
+    return html`<span className=${cx('block relative pb-[9%]', className)}><span className="block bob-slow" style=${{ animationDelay: -(i % 5) * 0.55 + 's' }}><${QI.Blook} bare=${1} id=${blook} className="relative z-10 w-[72%] mx-auto aspect-square" /><${QI.Svg} svg=${PAD[i % 4]} className="absolute left-0 right-0 top-[63%] w-full" /></span>${children}</span>`;
   };
 
   QI.LobbyScene = function LobbyScene({ players, onKick, ask, setAsk, waiting }) {
@@ -48,7 +48,7 @@
         <div className="relative overflow-hidden border-b-4 border-ink h-[176px] sm:h-[214px]" style=${{ background: scene.sea }}>
           <span className="absolute inset-x-0 top-1/2 -translate-y-[38%]"><${QI.Svg} svg=${scene.svg} className="w-full" /></span>
           ${res.win && html`<span className="burst-rays !opacity-20" style=${{ '--rc': '#fff' }} aria-hidden="true"></span>`}
-          <${QI.Blook} id=${res.blook} className=${cx('absolute left-1/2 bottom-3 -translate-x-1/2 w-[104px] h-[104px] sm:w-[128px] sm:h-[128px]', res.win && 'bounce-slow')} />
+          <${QI.Blook} bare=${1} id=${res.blook} className=${cx('absolute left-1/2 bottom-3 -translate-x-1/2 w-[104px] h-[104px] sm:w-[128px] sm:h-[128px]', res.win && 'bounce-slow')} />
           <h2 className="ink-text letter absolute inset-x-3 top-3 text-center text-[38px] sm:text-[52px] leading-none">${res.title}</h2>
         </div>
         <div className="p-4 sm:p-6 grid gap-4">

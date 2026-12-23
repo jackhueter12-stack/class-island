@@ -70,7 +70,7 @@
   QI.Lobby = function Lobby() {
     const { S, up, go, toast, sfx } = QI.useApp();
     const H = S.ctx.host;
-    const [ask, setAsk] = useState(null);
+    const [ask, setAsk] = useState(null), [qr, setQr] = useState(false);
     const set = QI.findSet(S, H && H.setId), m = QI.modeOf(H && H.mode);
     const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length ? S.roster.map(r => [r.n, r.blook, r.id]) : quick; }, []);
     const N = QI.useNet(ev => { if (ev.t === 'join' && !ev.back) sfx('join'); if (ev.t === 'newcode') up(s => { if (!s.ctx.host) return; const code = QI.code6(); s.ctx.host.code = code; QI.openRoom(s, s.ctx.host.setId, s.ctx.host.mode, code, s.ctx.host.cls); }); });
@@ -99,15 +99,15 @@
     return html`<div className="min-h-[100dvh] relative overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-[330px] sm:h-[300px] border-b-[5px] border-ink" style=${{ background: m.color }} aria-hidden="true"></div>
       <header className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-5">
-        <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="bg-white !text-ink border-[3px] border-ink rounded-xl px-3 py-1 text-lg sm:text-xl leading-tight truncate">${set.title}</span></div>
+        <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="flex items-center gap-3 min-w-0"><${QI.FullBtn} /><span className="bg-white !text-ink border-[3px] border-ink rounded-xl px-3 py-1 text-lg sm:text-xl leading-tight truncate">${set.title}</span></span></div>
         <div className="mt-4 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
           <div className="hidden lg:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
-          <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center">
+          <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center xl:flex xl:items-center xl:gap-5 xl:text-left"><button type="button" onClick=${() => setQr(true)} aria-label="Show the QR code bigger" className="hidden xl:block shrink-0 -ml-3 rounded-xl focus-ring"><${QI.QR} text=${QI.Net.link(H.code)} label="QR code that opens this game" className="w-[178px] h-[178px]" /></button><div className="flex-1 min-w-0 text-center">
             <p className="text-lg sm:text-xl text-slate-600 leading-tight">Go to <b className="text-ink break-words">${site}</b> and type this Game ID</p>
             <p className="letter leading-none text-[64px] sm:text-[104px] tabular-nums tracking-[0.05em]" aria-label=${'Game ID ' + H.code.split('').join(' ')}>${H.code.slice(0, 3)} ${H.code.slice(3)}</p>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button><button type="button" onClick=${copyLink} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy link</button></div>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button><button type="button" onClick=${copyLink} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy link</button><button type="button" onClick=${() => setQr(true)} className="xl:hidden underline underline-offset-4 focus-ring rounded px-1 py-1">Show QR code</button></div>
             <p className="mt-1 text-lg flex items-center justify-center gap-2" role="status"><span className=${cx('w-3.5 h-3.5 rounded-full border-2 border-ink', N.state === 'open' ? 'bg-[#5DBB4B]' : N.state === 'offline' ? 'bg-coral' : 'bg-sun')}></span>${N.state === 'open' ? 'Open. Players can join from any device.' : N.state === 'offline' ? 'Can\u2019t get online. Trying again.' : 'Opening the game'}</p>
-          </div>
+          </div></div>
           <${QI.Btn} kind="yellow" size="xl" icon="Play" disabled=${!n} onClick=${start} className=${cx('min-w-[220px]', n && 'pulse-big')}>Start game</${QI.Btn}>
         </div>
       </header>
@@ -115,7 +115,7 @@
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-6"><h1 className="letter text-[38px] sm:text-[46px] leading-none"><span className="tabular-nums">${n}</span> ${n === 1 ? 'player' : 'players'} here</h1><p className="text-lg text-white/90">${n ? 'Tap a player to remove them.' : 'They show up here as they join.'}</p></div>
         <${QI.LobbyScene} players=${everyone} ask=${ask} setAsk=${setAsk} onKick=${kick} waiting />
         <div className="mt-10 grid justify-items-center gap-3 text-center">${H.players.length ? html`<p className="text-white">${H.players.length} of these players ${H.players.length === 1 ? 'is' : 'are'} pretend, for trying the game out.</p><${QI.Btn} kind="white" size="sm" onClick=${() => { sfx('pop'); up(s => { Object.assign(s.ctx.host, { pretend: false, players: [], queue: 0 }); }); }}>Remove the pretend players</${QI.Btn}>` : html`<p className="text-white">Just trying it out? Fill the lobby with pretend players.</p><${QI.Btn} kind="white" size="sm" onClick=${() => { sfx('pop'); up(s => { s.ctx.host.pretend = true; }); }}>Add pretend players</${QI.Btn}>`}<p className="text-white">Keep this page open while you play. Closing it ends the game.</p></div>
-      </main>
+      </main>${qr && html`<${QI.QRModal} code=${H.code} onClose=${() => setQr(false)} />`}
     </div>`;
   };
 
@@ -201,7 +201,7 @@
         <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-3xl sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg truncate mt-1">${set.title}, Game ID ${H.code.slice(0, 3)} ${H.code.slice(3)}</p></div>
         <div className="font-display font-bold text-2xl sm:text-4xl tabular-nums flex items-center gap-2 py-1  bg-white text-ink border-[3px] border-ink rounded-2xl px-4 sm:!py-1.5" aria-live="off">${timed ? html`<${QI.Icon} n="Timer" size=${32} />${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}` : html`<${QI.Icon} n="Target" size=${32} />${fmt(goal)} ${m.unit}`}</div>
         <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${hold}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
-        <${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
+        <${QI.FullBtn} size="md" /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
       </header></div>
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="card text-ink p-4 sm:p-6">
@@ -256,7 +256,7 @@
           ${order.map(i => { const p = ps[i], on = isShown(i); return html`<div key=${p.id} className="flex flex-col items-center w-28 sm:w-40">
             ${on ? html`<div className="flex flex-col items-center drop-in w-full">
               ${i === 0 && html`<span className="-mb-3 bump relative z-10"><${QI.Pic} n="crown" size=${60} /></span>`}
-              <${QI.Blook} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
+              <${QI.Blook} bare=${1} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
               <span className=${cx('font-display font-bold truncate max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${p.n}</span>
               <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${m.unit.split(' ')[0]}</span>
             </div>` : html`<div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-ink/25 border-[3px] border-ink/40 grid place-items-center letter text-5xl text-white mb-8">?</div>`}

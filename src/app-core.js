@@ -166,8 +166,14 @@
     async create(u, pw, role) {
       const a = readAccounts(), k = acctKey(u); if (a[k]) return { err: 'taken' };
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-      a[k] = { user: u.trim(), role, salt, hash: await pwHash(pw, salt), made: Date.now() }; writeAccounts(a); return { ok: a[k], key: k };
+      a[k] = { user: u.trim(), role, salt, hash: await pwHash(pw, salt), made: Date.now(), terms: QI.TERMS_DATE }; writeAccounts(a); return { ok: a[k], key: k };
     },
+    async change(k, { user, pw }) {
+      const n = acctKey(user), salt = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await pwHash(pw, salt), a = readAccounts(); if (!a[k]) return { err: 'none' }; if (n !== k && a[n]) return { err: 'taken' };
+      const acc = { ...a[k], user: user.trim(), salt, hash }; delete a[k]; a[n] = acc; writeAccounts(a); return { key: n };
+    },
+    nameOf: k => (readAccounts()[k] || {}).user || '',
+    remove(k) { const a = readAccounts(); delete a[k]; writeAccounts(a); },
     async check(u, pw) {
       const a = readAccounts(), k = acctKey(u), acc = a[k]; if (!acc) return { err: 'none' };
       if ((await pwHash(pw, acc.salt)) !== acc.hash) return { err: 'wrong' };
@@ -249,9 +255,9 @@
     return html`<span className=${cx('block [&>svg]:w-full [&>svg]:h-full', className)} style=${style} role=${label ? 'img' : undefined} aria-label=${label} aria-hidden=${label ? undefined : 'true'} dangerouslySetInnerHTML=${{ __html: svg }}></span>`;
   };
   // Characters blink on their own, each at its own moment so a crowd never blinks together.
-  QI.Blook = function Blook({ id, className = 'w-16 h-16', label, still }) {
+  QI.Blook = function Blook({ id, className = 'w-16 h-16', label, still, bare }) {   // bare: no wave, for boats, rocks and land
     const delay = useMemo(() => (Math.random() * -6).toFixed(2) + 's', []);
-    return html`<${QI.Svg} svg=${A.blook(id)} className=${cx(!still && 'blink', className)} style=${still ? undefined : { '--bd': delay }} label=${label} />`;
+    return html`<${QI.Svg} svg=${A.blook(id, false, bare)} className=${cx(!still && 'blink', className)} style=${still ? undefined : { '--bd': delay }} label=${label} />`;
   };
 
   QI.Logo = function Logo({ small, light }) {

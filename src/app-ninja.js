@@ -64,7 +64,7 @@
     if (id in heads) return heads[id];
     heads[id] = null;
     const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 216; c.getContext('2d').drawImage(im, 0, 0, 216, 216); heads[id] = c; waiting.forEach(f => f()); };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(QI.A.blook(id).replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 112" width="216" height="216">'));
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(QI.A.blook(id, false, 1).replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 112" width="216" height="216">'));
     return null;
   }
   function drawNinja(g, k, t, atk, flash) {
@@ -480,9 +480,9 @@
       </div>
       <div className="relative rounded-2xl overflow-hidden border-[3px] border-ink bg-[#18808A]">
         <canvas ref=${cvRef} tabIndex="0" onPointerDown=${onDown} onPointerMove=${e => { S2.hov = cell(...pos(e)); }} onPointerLeave=${() => { S2.hov = null; }} onKeyDown=${onKey} className="block w-full aspect-[720/420] touch-none cursor-pointer focus-ring" aria-label="Ninja Defense board, five lanes. Arrow keys move, Enter places, G rings the gong."></canvas>
-        ${!S2.started && html`<div className="absolute inset-0 grid place-items-center p-3 bg-ink/40 fade-in"><div className="bg-white rounded-3xl p-5 sm:p-6 max-w-sm text-center grid gap-3 shadow-lift pop-in">
-          <h2 className="font-display font-bold text-2xl sm:text-3xl text-ink">Ninja Defense</h2>
-          <p className="text-slate-600 font-semibold text-sm sm:text-base">Wind-up bots are marching on the temple! Answer questions to earn <b className="text-lagoon">chi</b>, then post ninjas in the lanes. Keep the 3 lanterns lit.</p>
+        ${!S2.started && html`<div className="absolute inset-0 grid place-items-center p-3 bg-ink/40 fade-in"><div className="bg-white rounded-3xl p-3 sm:p-6 max-w-sm text-center grid gap-2 sm:gap-3 shadow-lift pop-in">
+          <h2 className="hidden sm:block font-display font-bold text-3xl text-ink">Ninja Defense</h2>
+          <p className="text-slate-600 font-semibold text-base leading-tight sm:leading-normal"><span className="hidden sm:inline">Wind-up bots are marching on the temple! </span>Answer questions to earn <b className="text-lagoon">chi</b>, then post ninjas in the lanes. Keep the 3 lanterns lit.</p>
           <${QI.Btn} kind="purple" size="lg" icon="Swords" onClick=${() => { QI.audioCtx(); S2.started = true; force(x => x + 1); cvRef.current && cvRef.current.focus({ preventScroll: true }); }}>Let's go!</${QI.Btn}>
         </div></div>`}
         ${S2.started && S2.paused && !g.over && html`<div className="absolute inset-0 grid place-items-center bg-ink/45"><${QI.Btn} kind="yellow" size="lg" icon="Play" onClick=${() => pause(false)}>Resume</${QI.Btn}></div>`}

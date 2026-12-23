@@ -33,7 +33,7 @@
 
   const HAT = `<path d="M12 12Q20 -6 50 -8Q80 -6 88 12Q100 16 112 23Q50 38 -12 23Q0 16 12 12Z" fill="#F3CF86" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M13 13Q50 24 87 13L88 20Q50 31 12 20Z" fill="#D9513F"/>`;
   const scarf = c => `<path d="M14 86Q50 104 86 86L90 98Q50 118 10 98Z" fill="${c}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M66 98L82 92L88 122L70 124Z" fill="${c}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/>`;
-  const suspect = s => A.blook(s.id).replace(/^<svg[^>]*>/, '<svg viewBox="-16 -26 132 156" aria-hidden="true">').replace('</svg>', scarf(TRAIT.scarf.vals[s.t.scarf][1]) + (s.t.hat === 'straw' ? `<g transform="translate(9 6) scale(.82)">${HAT}</g>` : '') + '</svg>');
+  const suspect = s => A.blook(s.id, false, 'plain').replace(/^<svg[^>]*>/, '<svg viewBox="-16 -26 132 156" aria-hidden="true">').replace('</svg>', scarf(TRAIT.scarf.vals[s.t.scarf][1]) + (s.t.hat === 'straw' ? `<g transform="translate(9 6) scale(.82)">${HAT}</g>` : '') + '</svg>');
   const PLACE = { pier: 'sail', market: 'stall', hill: 'tree' }, SNACK = { fish: `<svg viewBox="0 0 32 32"><path d="M3 16Q11 5 22 13L29 7V25L22 19Q11 27 3 16Z" fill="#4A9BD6" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.7" fill="${K}"/></svg>`, mango: `<svg viewBox="0 0 32 32"><path d="M8 9Q18 3 25 12Q30 22 20 27Q8 30 5 20Q4 13 8 9Z" fill="#F2A93B" stroke="${K}" stroke-width="2"/><path d="M13 7Q15 2 22 4Q19 8 13 7Z" fill="#55B551" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/></svg>` };
   const label = s => `${D.BLOOKS[s.id].n}: ${TRAIT.scarf.vals[s.t.scarf][0]}, ${TRAIT.hat.vals[s.t.hat][0]}, seen at ${TRAIT.place.vals[s.t.place][0]}, eating ${TRAIT.snack.vals[s.t.snack][0]}`;
 

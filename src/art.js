@@ -49,10 +49,10 @@
   const two = s => s + `<g transform="translate(100 0) scale(-1 1)">${s}</g>`;
   const CH = window.QI_CHARS({ el, inn, two, puff, shade });
   const UID = {}; let uidN = 0;
-  function blook(id, sil) {
-    const key = id + (sil ? '_s' : ''); UID[key] = UID[key] || ++uidN;
+  function blook(id, sil, bare) {
+    const key = id + (sil ? '_s' : '') + (bare ? '_' + bare : ''); UID[key] = UID[key] || ++uidN;
     const k = pen(!!sil, UID[key]);
-    (CH[id] || CH.chick)(k);
+    (CH[id] || CH.chick)(k, bare);
     return `<svg viewBox="-6 -16 112 114" overflow="visible" aria-hidden="true">${k.done()}</svg>`;
   }
   const silhouette = id => blook(id, true).replace('</svg>', `<text x="50" y="68" text-anchor="middle" font-size="34" font-family="Londrina Solid, sans-serif" font-weight="700" fill="#fff">?</text></svg>`);
@@ -159,7 +159,7 @@
   Object.keys(ITEM).forEach(id => { if (id !== 'scaffold' && id !== 'pond') setItem(id, ITEM[id], BIG.includes(id) ? 1.5 : 1.35); });
   const nest = (x, y, w, h, vb, body, extra = '') => `<svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="${vb}" overflow="visible" ${extra}>${body}</svg>`;
   const itemAt = (x, y, w, id, extra) => { const big = BIG.includes(id); const vb = big ? '-30 -90 60 94' : '-20 -52 40 56'; const h = big ? w * 94 / 60 : w * 56 / 40; const top = big ? w * 90 / 60 : w * 52 / 40; return nest(x - w / 2, y - top, w, h, vb, ITEM[id], extra); };
-  const inner = id => blook(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const inner = id => blook(id, false, true).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   const blookAt = (x, y, w, id, extra = '') => nest(x - w / 2, y - w * 0.98, w, w, '-6 -16 112 114', inner(id), extra);
   const SLOTS = [[-0.55, -0.4], [0.05, -0.68], [0.62, -0.35], [-0.8, 0.08], [0.82, 0.05], [-0.3, -0.05], [0.33, -0.1], [-0.55, 0.48], [0.55, 0.5], [0, -0.32], [-0.15, 0.4], [0.2, 0.45], [0.75, -0.6], [-0.28, -0.72], [-0.85, -0.3], [0.38, -0.62], [0.9, 0.38], [-0.88, 0.4], [-0.02, 0.1], [0.62, 0.14], [-0.58, 0.02], [0.34, 0.72]];
   // island sizes, by level: the first few come quickly, the last ones take most of a school year
@@ -267,13 +267,22 @@
     if (id === 'hack') return `<svg viewBox="0 0 200 110" aria-hidden="true">${bg('#17202E')}${Array.from({ length: 9 }, (_, i) => `<text x="${8 + i * 22}" y="${14 + (i * 37) % 90}" font-family="monospace" font-size="10" fill="#2ECC71" opacity=".55">${['1011', '0110', '1101', '0010', '1110', '0101', '1001', '0111', '1100'][i]}</text>`).join('')}<rect x="70" y="44" width="60" height="46" rx="10" fill="#2ECC71"/><path d="M82 46 V34 A18 18 0 0 1 118 34 V46" stroke="#2ECC71" stroke-width="8" fill="none"/><circle cx="100" cy="62" r="7" fill="#17202E"/><rect x="97" y="64" width="6" height="14" rx="3" fill="#17202E"/><rect x="40" y="94" width="120" height="10" rx="5" fill="#2ECC71" opacity=".3"/><text x="100" y="102.5" text-anchor="middle" font-family="monospace" font-size="8" fill="#B8F5CF">PASSWORD: ******</text></svg>`;
     return `<svg viewBox="0 0 200 110" aria-hidden="true">${bg('#D6E7FF')}<rect x="44" y="18" width="112" height="74" rx="12" fill="#FFFFFF"/><rect x="58" y="30" width="84" height="9" rx="4.5" fill="#2B2A3A" opacity=".85"/>${[['#FF6B6B', 56, 48], ['#4D96FF', 102, 48], ['#FFD166', 56, 68], ['#2ECC71', 102, 68]].map(([c, x, y]) => `<rect x="${x}" y="${y}" width="42" height="15" rx="5" fill="${c}"/>`).join('')}<circle cx="150" cy="22" r="13" fill="#2ECC71"/><path d="M144 22 L148.5 26.5 L156 18" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
+  // each pack's bag has its own print: gingham, waves, leaves, vines, spots, throwing stars
+  const PRINT = {
+    farm: () => { let s = ''; for (let i = 0; i < 9; i++) s += `<path d="M${i * 14 + 3} 0V152" stroke="#D9513F" stroke-width="7" opacity=".5"/>`; for (let i = 0; i < 11; i++) s += `<path d="M0 ${i * 14 + 6}H120" stroke="#D9513F" stroke-width="7" opacity=".5"/>`; return s; },
+    ocean: () => { let s = ''; for (let i = 0; i < 10; i++) s += `<path d="M${-10 - (i % 2) * 9} ${26 + i * 12}${'q4.5 -7 9 0t9 0'.repeat(8)}" fill="none" stroke="#BDEFF7" stroke-width="3" opacity=".75"/>`; return s; },
+    wild: () => { let s = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const X = x * 22 + (y % 2) * 11 + 4, Y = y * 15 + 34, r = (x * 47 + y * 73) % 360; s += `<g transform="translate(${X} ${Y}) rotate(${r})"><path d="M0 -7C6 -4 6 4 0 7C-6 4 -6 -4 0 -7Z" fill="${(x + y) % 2 ? '#2F7A45' : '#A5481F'}"/><path d="M0 -4V9" stroke="#5A2E12" stroke-width="1.3"/></g>`; } return s; },
+    jungle: () => { let s = ''; for (let i = 0; i < 7; i++) { const X = i * 19 + 3; s += `<path d="M${X} 20q8 14 0 28t0 28t0 28t0 28" fill="none" stroke="#1F6B3C" stroke-width="3"/>`; for (let j = 0; j < 8; j++) s += `<ellipse cx="${X + (j % 2 ? 8 : -3)}" cy="${30 + j * 13}" rx="6" ry="3" fill="#2F8F45" transform="rotate(${j % 2 ? -30 : 30} ${X + (j % 2 ? 8 : -3)} ${30 + j * 13})"/>`; } return s; },
+    safari: () => { let s = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const X = x * 21 + (y % 2) * 10, Y = y * 14 + 36, k = (x * 7 + y * 5) % 4; s += `<path d="M${X - 6 + k} ${Y - 5}L${X + 5} ${Y - 6 + k}L${X + 8 - k} ${Y + 2}L${X + 1} ${Y + 6}L${X - 7} ${Y + 3 - k}Z" fill="#C98A2E" stroke="#C98A2E" stroke-width="2.4" stroke-linejoin="round"/>`; } return s; },
+    ninja: () => { let s = ''; for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++) s += `<path transform="translate(${x * 26 + (y % 2) * 13 + 4} ${y * 17 + 36}) rotate(${(x * 31 + y * 17) % 90})" d="M0 -8L2.4 -2.4L8 0L2.4 2.4L0 8L-2.4 2.4L-8 0L-2.4 -2.4Z" fill="#8D99BF"/>`; return s; }
+  };
   function pack(p) {
     const feat = p.items.slice(-2).map(([id]) => id).concat(p.items[0][0]);
     const ch = (id, x, y, w, op) => p.deco ? nest(x, y, w, w, '-28 -54 56 60', ITEM[id], op ? `opacity="${op}"` : '') : nest(x, y, w, w, '-6 -16 112 114', blook(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), (op ? `opacity="${op}"` : ''));
     const K = '#2B2A3A', zig = y => Array.from({ length: 9 }, (_, i) => `L${14 + (i + 0.5) * 10.4} ${i % 2 ? y : y - 7}`).join(' '), light = ['#0F5F69', '#2B2A3A', '#18808A'].includes(p.dark);
     // a snack bag: crimped at both ends, one round window, inked like everything else
     return `<svg viewBox="0 0 120 152" aria-hidden="true"><g stroke="${K}" stroke-width="3.2" stroke-linejoin="round">
-      <path d="M12 14 ${zig(12)} L108 14 L106 38 Q112 76 106 116 L109 140 ${Array.from({ length: 9 }, (_, i) => `L${106 - (i + 0.5) * 10.4} ${i % 2 ? 140 : 147}`).join(' ')} L11 140 L14 116 Q8 76 14 38Z" fill="${p.color}"/>
+      <path d="M12 14 ${zig(12)} L108 14 L106 38 Q112 76 106 116 L109 140 ${Array.from({ length: 9 }, (_, i) => `L${106 - (i + 0.5) * 10.4} ${i % 2 ? 140 : 147}`).join(' ')} L11 140 L14 116 Q8 76 14 38Z" fill="${p.color}"/>${PRINT[p.id] ? `<g stroke="none"><clipPath id="pk_${p.id}"><path d="M14 32 L106 32 Q112 76 106 116 L107 124 L13 124 L14 116 Q8 76 14 32Z"/></clipPath><g clip-path="url(#pk_${p.id})">${PRINT[p.id]()}</g><path d="M14 38 Q8 76 14 116 M106 38 Q112 76 106 116" fill="none" stroke="${K}" stroke-width="3.2"/></g>` : ''}
       <path d="M12 14 ${zig(12)} L108 14 L106.6 31 Q60 36 13.4 31Z" fill="${p.dark}"/><path d="M13 123 Q60 128 107 123 L109 140 ${Array.from({ length: 9 }, (_, i) => `L${106 - (i + 0.5) * 10.4} ${i % 2 ? 140 : 147}`).join(' ')} L11 140Z" fill="${p.dark}"/>
       <ellipse cx="60" cy="72" rx="39" ry="33" fill="#E4F4F4"/></g>
       ${ch(feat[1], 13, 62, 30)}${ch(feat[2], 77, 62, 30)}${ch(feat[0], 28, 36, 64)}
