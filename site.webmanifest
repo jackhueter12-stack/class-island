@@ -1,0 +1,14 @@
+{
+  "name": "Class Island",
+  "short_name": "Class Island",
+  "description": "Quiz games for the whole class",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#FFD65C",
+  "theme_color": "#18808A",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
