@@ -44,7 +44,7 @@
   // open as soon as either road is up: the direct one, or the backup
   const road = (k, v) => { roads[k] = v; if (N.role !== 'host') return; const on = roads.direct === 'up' || roads.relay === 'up', s = on ? 'open' : roads.direct === 'down' && roads.relay !== 'wait' ? 'offline' : 'opening'; if (s !== N.state) { N.state = s; tell(); } };
   function open(fresh) {
-    if (!side && QI.Relay.on) { roads.relay = 'wait'; const code = N.code; side = QI.Relay.host(code, c => { if (N.role === 'host' && N.code === code) greet(c); else c.close(); }, up => road('relay', up ? 'up' : 'down')); }
+    if (!side && QI.Relay.on) { roads.relay = 'wait'; const code = N.code; side = QI.Relay.host(code, c => { if (N.role === 'host' && N.code === code) greet(c); else c.close(); }, up => road('relay', up === null ? 'wait' : up ? 'up' : 'down')); }
     clearInterval(beat); beat = setInterval(() => { const t = Date.now(); N.players.forEach(q => { if (q.on && t - q.seen > 25000) { q.on = false; tell(); } if (!q.on && N.phase === 'lobby' && t - q.seen > 32000) { N.players.delete(q.id); tell(); } }); }, 4000);
     const retry = () => { road('direct', 'down'); again = setTimeout(() => { if (N.role === 'host') { if (roads.relay !== 'up') road('direct', 'wait'); open(false); } }, 8000); };
     if (typeof Peer === 'undefined') { road('direct', 'down'); return; }
@@ -119,8 +119,9 @@
      moment, or at once if it fails. Whichever answers first is used and the other is dropped. */
   let seen = false;                        // the introducer knows this game, so only the road between the devices is blocked
   function link(end) {
-    const me = ++epoch, fails = {}; let heard = false, onSide = false; const now = () => me === epoch;
-    const fail = (k, why) => { if (!now() || heard || fails[k]) return; fails[k] = why; if (k === 'direct' && QI.Relay.on) relay(); if (fails.direct && (fails.relay || !QI.Relay.on)) { const w = [fails.direct, fails.relay]; lostOr(end, w.includes('path') || seen ? 'path' : w.includes('none') ? 'none' : 'blocked'); } };
+    const me = ++epoch, fails = {}; let heard = false, onSide = false, since = 0; const now = () => me === epoch;
+    const fail = (k, why) => { if (!now() || heard || fails[k]) return; fails[k] = why; if (k === 'direct' && QI.Relay.on) { relay(); if (why === 'none') setTimeout(() => fail('relay', 'none'), Math.max(1500, 5000 - (Date.now() - since))); }   // no such game: give the backup a moment, then say so
+      if (fails.direct && (fails.relay || !QI.Relay.on)) { const w = [fails.direct, fails.relay]; lostOr(end, w.includes('path') || seen ? 'path' : w.includes('none') ? 'none' : 'blocked'); } };
     const use = (c, k) => {
       c.on('data', d => { if (!now()) return; const m = read(d); if (heard && conn !== c) { try { c.close(); } catch (e) { } return; } if (m && m.t === 'info') { if (heard) return; heard = true; conn = c; N.via = k; if (k === 'direct' && side) { const x = side; side = null; x.close(); } if (k === 'relay' && peer) { const x = peer; peer = null; try { x.destroy(); } catch (e) { } } clearInterval(beat); beat = setInterval(() => send(c, { t: 'beat' }), 6000); } if (heard) hear(m, end); });
       c.on('close', () => { if (!now()) return; if (heard) { if (conn === c) lostOr(end, 'none'); } else fail(k, 'path'); });
@@ -128,8 +129,8 @@
       // the first hello can get lost while the two pages are still connecting, so ask until there's an answer
       c.on('open', () => { const ask = () => { if (!now() || heard || !c.open) return; send(c, { t: 'who' }); setTimeout(ask, 900); }; ask(); });
     };
-    const relay = () => { if (onSide || !QI.Relay.on || !now() || heard) return; onSide = true; side = QI.Relay.join(N.code, c => { if (now()) use(c, 'relay'); }, why => fail('relay', why)); };
-    setTimeout(relay, 2500);
+    const relay = () => { if (onSide || !QI.Relay.on || !now() || heard) return; onSide = true; since = Date.now(); side = QI.Relay.join(N.code, c => { if (now()) use(c, 'relay'); }, why => fail('relay', why)); };
+    setTimeout(relay, 1500);
     const direct = turn => {
       if (typeof Peer === 'undefined') { fail('direct', 'blocked'); return; }
       let p; try { p = peer = make(); } catch (e) { fail('direct', 'blocked'); return; }
