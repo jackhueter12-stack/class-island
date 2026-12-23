@@ -36,6 +36,8 @@
         return k;
       },
       pair(fn) { const a = out; out = ''; fn(k); const one = out; out = a + one + `<g transform="translate(100 0) scale(-1 1)">${one}</g>`; return k; },
+      // ready-made pieces: [outline, fill]. The outline alone is what the silhouette needs.
+      raw([edge, fill]) { out += sil ? edge.replace(/(fill|stroke)="#[0-9A-Fa-f]+"/g, `$1="${SIL}"`) : edge + fill; return k; },
       f(d, fill) { if (!sil) out += `<path d="${d}" fill="${fill}"/>`; return k; },
       l(d, w = 3, c) { if (!sil) out += `<path d="${d}" fill="none" stroke="${c || o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`; return k; },
       // a thick outlined line (legs, antlers, tentacles): part of the silhouette
@@ -273,7 +275,7 @@
     ocean: () => { let s = ''; for (let i = 0; i < 10; i++) s += `<path d="M${-10 - (i % 2) * 9} ${26 + i * 12}${'q4.5 -7 9 0t9 0'.repeat(8)}" fill="none" stroke="#BDEFF7" stroke-width="3" opacity=".75"/>`; return s; },
     wild: () => { let s = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const X = x * 22 + (y % 2) * 11 + 4, Y = y * 15 + 34, r = (x * 47 + y * 73) % 360; s += `<g transform="translate(${X} ${Y}) rotate(${r})"><path d="M0 -7C6 -4 6 4 0 7C-6 4 -6 -4 0 -7Z" fill="${(x + y) % 2 ? '#2F7A45' : '#A5481F'}"/><path d="M0 -4V9" stroke="#5A2E12" stroke-width="1.3"/></g>`; } return s; },
     jungle: () => { let s = ''; for (let i = 0; i < 7; i++) { const X = i * 19 + 3; s += `<path d="M${X} 20q8 14 0 28t0 28t0 28t0 28" fill="none" stroke="#1F6B3C" stroke-width="3"/>`; for (let j = 0; j < 8; j++) s += `<ellipse cx="${X + (j % 2 ? 8 : -3)}" cy="${30 + j * 13}" rx="6" ry="3" fill="#2F8F45" transform="rotate(${j % 2 ? -30 : 30} ${X + (j % 2 ? 8 : -3)} ${30 + j * 13})"/>`; } return s; },
-    safari: () => { let s = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const X = x * 21 + (y % 2) * 10, Y = y * 14 + 36, k = (x * 7 + y * 5) % 4; s += `<path d="M${X - 6 + k} ${Y - 5}L${X + 5} ${Y - 6 + k}L${X + 8 - k} ${Y + 2}L${X + 1} ${Y + 6}L${X - 7} ${Y + 3 - k}Z" fill="#C98A2E" stroke="#C98A2E" stroke-width="2.4" stroke-linejoin="round"/>`; } return s; },
+    arcade: () => { const H = ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'], S = ['..x..', '..x..', 'xxxxx', '..x..', '..x..'], C = ['#F0479B', '#35D6E8', '#FFD65C']; let s = ''; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { const X = x * 22 + (y % 2) * 11 - 4, Y = y * 18 + 30; let d = ''; ((x + y) % 2 ? H : S).forEach((r, j) => [...r].forEach((c, i) => { if (c === 'x') d += `M${X + i * 2.4} ${(Y + j * 2.4).toFixed(1)}h2.5v2.5h-2.5z`; })); s += `<path d="${d}" fill="${C[(x + y * 2) % 3]}"/>`; } return s; },
     ninja: () => { let s = ''; for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++) s += `<path transform="translate(${x * 26 + (y % 2) * 13 + 4} ${y * 17 + 36}) rotate(${(x * 31 + y * 17) % 90})" d="M0 -8L2.4 -2.4L8 0L2.4 2.4L0 8L-2.4 2.4L-8 0L-2.4 -2.4Z" fill="#8D99BF"/>`; return s; }
   };
   function pack(p) {

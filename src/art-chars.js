@@ -4,7 +4,7 @@
    Two things say where they're from:
      the wave   every one of them pops up out of the same bit of sea. That is the Class Island look.
      the gear   everyone in a pack wears that pack's thing, in the same spot: straw hats, dive masks, acorn
-                caps, leaf crowns, gold crowns, headbands.
+                caps, leaf crowns, pixel gear, headbands.
    On land and in boats the wave is left off (bare).
    Loaded before art.js, which hands over its pen. Frame: viewBox -6 -16 112 114, chin on y 94. */
 window.QI_CHARS = function ({ el, inn, two, puff }) {
@@ -55,7 +55,6 @@ window.QI_CHARS = function ({ el, inn, two, puff }) {
   const panda = nb => k => { ink(k, '#3A3541'); ties(k, nb); E.round(k, '#58525F'); head(k, '#FCFAF7', two(inn('M35 52 C39 60 35 70 26 71 C17 71 14 64 17 57 C21 50 30 46 35 52Z', '#8A8493')) + band(nb)); eyes(k); face(k, '#FFFFFF', DARK); };
   const monkey = nb => k => { const c = '#9C6A42', l = '#EFC79C'; ink(k, '#573419'); k.pair(p => p.s(el(9, 56, 12), c, inn(el(9.6, 56.6, 6.6), l), W)); ties(k, nb); if (!nb) E.tuft(k, c); head(k, c, inn('M50 50 C42 40 17 42 15 60 C14.6 68 20 72 21 78 C24 92 76 92 79 78 C80 72 85.4 68 85 60 C83 42 58 40 50 50Z', l) + band(nb)); eyes(k); oval(k, '#F8DDBB'); k.f(el(46.8, 65, 1.6, 2) + el(53.2, 65, 1.6, 2), ol); k.l('M42 72 Q50 78 58 72', 2.4); };
   const wolf = (c, o, light, i, nb) => k => { ink(k, o); ties(k, nb); E.point(k, c, i); head(k, c, cheeks(light) + (nb ? band(nb) : inn('M42 20 H58 L50 50Z', i))); eyes(k); face(k, light, DARK); };
-  const lion = (mane, mo, c, o, m) => k => { ink(k, mo); k.s(puff(50, 52, 47, 37, 14, 1.12, -Math.PI / 2 + 0.22), mane, '', W); ink(k, o); head(k, c); eyes(k); face(k, m, '#8A4A2A'); };
 
   /* ---------- pack gear, always in front, always in the same place ---------- */
   const leaf = (x, y, r, s = 1) => `M${x} ${y}` + [[-8, -7, -8, -19, 0, -27], [8, -19, 8, -7, 0, 0]].map(c => { const a = r * Math.PI / 180, f = (u, v) => `${(x + (u * Math.cos(a) - v * Math.sin(a)) * s).toFixed(1)} ${(y + (u * Math.sin(a) + v * Math.cos(a)) * s).toFixed(1)}`; return ` C${f(c[0], c[1])} ${f(c[2], c[3])} ${f(c[4], c[5])}`; }).join('') + 'Z';
@@ -78,10 +77,29 @@ window.QI_CHARS = function ({ el, inn, two, puff }) {
     jungle: k => { k.ink('#174D26'); [[33, 42, -52, 0.92], [67, 42, 52, 0.92], [40, 40, -24, 1.08], [60, 40, 24, 1.08]].forEach(([x, y, r, s], i) => k.s(leaf(x, y, r, s), i < 2 ? '#2F8F45' : '#62C24F', '', W)); k.s(leaf(50, 40, 0, 1.32), '#2F8F45', '', W); k.l('M50 35 V14', 2.2, '#174D26');
       k.ink('#174D26').s('M11.6 43 Q50 32.6 88.4 43 L91 48.6 Q50 39 9 48.6Z', '#8A6530', '', 2.6);
       const P = [0, 72, 144, 216, 288].map(a => { const r = (a - 90) * Math.PI / 180; return el(+(74 + Math.cos(r) * 7).toFixed(1), +(37 + Math.sin(r) * 7).toFixed(1), 5.8); }); k.ink('#9A1F45'); P.forEach(p => k.s(p, '#F0567A', '', 2.4)); k.s(el(74, 37, 4), '#FFD65C', '', 2.2); },
-    // a gold crown, one jewel each
-    safari: (k, id) => { const gem = { elephant: '#D9513F', hippo: '#35B5CC', zebra: '#E8503F', giraffe: '#2FA065', lion: '#3E86D8', whitelion: '#8659C9' }[id], w = id === 'whitelion';
-      k.ink('#8A5200').s('M24 44 L18 13 C17.6 10 20.4 9 22.4 11 L35.6 25 L47 3.4 C48.4 1 51.6 1 53 3.4 L64.4 25 L77.6 11 C79.6 9 82.4 10 82 13 L76 44 Q50 36 24 44Z', w ? '#FFF1B8' : '#FFD65C', `<path d="M10 33 Q50 24 90 33 V37 Q50 28 10 37Z" fill="${w ? '#E9C24A' : '#E9AE36'}"/>`, W);
-      [[18.6, 10], [50, 1.4], [81.4, 10]].forEach(([x, y]) => k.s(el(x, y, 4.6), gem, '', 2.6)); k.s(el(50, 33, 5.4, 5), gem, inn(el(48.4, 31.4, 1.8), '#FFFFFF'), 2.4); }
+    // everything they wear is built out of square blocks
+    arcade: (k, id) => { const [art, x, y, z] = PIX[id]; k.raw(pixels(art, x, y, z)); }
+  };
+  /* pixel art: one letter per block. Same-colored blocks in a row are joined, and a dark edge goes round the outside. */
+  const PC = { r: '#E8403F', R: '#A81F2B', w: '#FFFFFF', y: '#FFD65C', Y: '#D9971E', b: '#3E6FE0', B: '#26459E', g: '#5BC24C', G: '#2E8A35', s: '#C9D3E0', S: '#8896AC', o: '#FF8A3D', p: '#A56BE8', P: '#6B3BB0', c: '#35D6E8', m: '#F0479B', k: '#2B2630' };
+  const pixels = (rows, x, y, z) => {
+    let fill = '', edge = '';
+    rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = r[i]; if (c === '.') continue; let n = 1; while (r[i + n] === c) n++; const X = +(x + i * z).toFixed(2), Y = +(y + j * z).toFixed(2), w = +(n * z).toFixed(2); edge += `M${+(X - 2.6).toFixed(2)} ${+(Y - 2.6).toFixed(2)}h${+(w + 5.2).toFixed(2)}v${+(z + 5.2).toFixed(2)}h-${+(w + 5.2).toFixed(2)}z`; fill += `<path d="M${X} ${Y}h${+(w + .5).toFixed(2)}v${+(z + .5).toFixed(2)}h-${+(w + .5).toFixed(2)}z" fill="${PC[c]}"/>`; i += n - 1; } });
+    return [`<path d="${edge}" fill="${PC.k}"/>`, fill];
+  };
+  const PIX = {
+    // an extra life
+    slime: [['.rr.rr.', 'rwrrrrr', 'rrrrrrR', '.rrrrR.', '..rrR..', '...R...'], 32.5, -8, 5],
+    // insert coin
+    pad: [['.yyyy.', 'yywYyY', 'yywYyY', 'yywYyY', 'yywYyY', '.YYYY.'], 35, -9, 5],
+    // a helmet plume
+    knight: [['..r.r.r..', '.rrrrrrr.', 'rrrrrrrrR', 'rRrRrRrRR', '.sssssSS.'], 27.5, 1, 5],
+    // a wizard's hat
+    wizard: [['.....bb..', '....bbB..', '...bbbB..', '..bybbbB.', '..bbbybB.', '.yyyyyyY.', 'bbbbbbbbB'], 23, -7, 6],
+    // the crown every last boss wears
+    dragon: [['y..y..y', 'yy.y.yY', 'yyyyyyY', 'yryyyrY', 'YYYYYYY'], 32.5, 3, 5],
+    // a life that broke in half
+    glitch: [['.cc...mm.', 'cwcc.mmmm', 'cccc..mmm', '.ccc.mmm.', '..cc..m..', '...c.m...'], 27.5, -8, 5]
   };
   /* the wave: the same water in front of every chin */
   const wave = k => { const top = y => `M-5.4 ${y}` + 'c5 -7.4 17 -7.4 22.2 0'.repeat(5); k.ink('#0F5F69').s(top(88) + ' C105.6 95.6 80 97.6 50 97.6 C20 97.6 -5.4 95.6 -5.4 88Z', '#2FB4CB', `<path d="${top(91.4)}" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"/>`, W); };
@@ -115,11 +133,12 @@ window.QI_CHARS = function ({ el, inn, two, puff }) {
     snake(k) { ink(k, '#3C6B22'); k.l('M50 78 V89 M50 88 L45.6 93 M50 88 L54.4 93', 3); head(k, '#93CE53', inn('M50 30 L58 39 L50 48 L42 39Z M28 35 L35 43 L28 51 L21 43Z M72 35 L79 43 L72 51 L65 43Z', '#68A636')); eyes(k); k.f(el(46, 65, 1.6, 2) + el(54, 65, 1.6, 2), ol); k.l('M60 76 L64 80.5 M64 80.5 L63 84.4 M64 80.5 L68.4 81.4', 3, '#D8364A').l('M31 70 Q50 82 69 70', 3); },
     panda: panda(), ninjapanda: panda('#E8503F'),
     tiger(k) { ink(k, '#8A4A10'); E.round(k, '#F9A34B', '#FFE3BE'); head(k, '#F9A34B', inn('M44.6 22 H55.4 L53 42 H47Z M31 25 L39 25 L40 41 L34.6 40Z M69 25 L61 25 L60 41 L65.4 40Z', '#5A3620') + two(inn('M2 62 L16 65 L3 69Z M4 73 L19 74 L9 81Z', '#5A3620'))); eyes(k); face(k, '#FFF4E2', '#C2564B', 4.6); },
-    elephant(k) { ink(k, '#56657C'); k.pair(p => p.s('M34 30 C14 14 -4 24 -4 50 C-4 72 8 82 24 76Z', '#A8B8CC', inn('M26 34 C12 24 2 32 2 50 C2 66 10 74 22 70Z', '#F2BECB'), W)); head(k, '#A8B8CC'); eyes(k); k.s('M36.4 65 C36.4 58.4 42 56 50 56 C58 56 63.6 58.4 63.6 65 C63.6 71 59.6 73 59.2 79 C59 86.4 55.6 89.6 50 89.6 C44.4 89.6 41 86.4 40.8 79 C40.4 73 36.4 71 36.4 65Z', '#B9C7D8', '', W); k.l('M41 66.4 Q50 69 59 66.4 M44 73.4 Q50 75.4 56 73.4 M44.6 80 Q50 82 55.4 80', 2.2); },
-    hippo(k) { ink(k, '#5E4A78'); E.round(k, '#AF9DC8', '#EBC2D2', 9.5); head(k, '#AF9DC8'); eyes(k); k.s('M41 78 V86 H47 V78Z M53 78 V86 H59 V78Z', '#FFFFFF', '', 2.4); oval(k, '#CDBFDF'); nostrils(k, '#5E4A78'); },
-    zebra(k) { const st = '#4B4553'; ink(k, st); k.s('M34 44 C30 22 38 4 47 -4 C49 -6 51 -6 53 -4 C62 4 70 22 66 44Z', st, '', W); E.point(k, '#FBFAF8', '#A29BA8'); head(k, '#FBFAF8', inn('M46 22 H54 L51.6 48 H48.4Z M30 24 L39 24 L42 44Z M70 24 L61 24 L58 44Z', st) + two(inn('M2 48 L20 47 L4 56Z M2 64 L15 66 L4 71Z M5 78 L22 78 L12 85Z', st))); eyes(k); oval(k, '#8B8393'); nostrils(k, '#2B2630'); },
-    giraffe(k) { const sp = '#CB9040'; ink(k, '#85590F'); k.pair(p => { p.rope('M27 44 L20 8', '#F7CE62', 4.6, 2.8); p.s(el(19, 3, 6), '#94643A', '', W); }); E.side(k, '#F7CE62', '#FBE7BC'); head(k, '#F7CE62', inn('M43 24 L57 24 L60 36 L50 43 L40 36Z M16 42 L29 34 L34 45 L22 51Z M84 42 L71 34 L66 45 L78 51Z M2 64 L13 66 L14 76 L4 78Z M98 64 L87 66 L86 76 L96 78Z M22 82 L33 85 L31 94 L20 92Z M78 82 L67 85 L69 94 L80 92Z', sp)); eyes(k); oval(k, '#FDEFCF'); nostrils(k, '#85590F'); },
-    lion: lion('#C0743A', '#6B3410', '#F8C660', '#8B5410', '#FFE9BC'), whitelion: lion('#E4D3B4', '#87734F', '#FFFAEE', '#87734F', '#FFFFFF'),
+    slime(k) { ink(k, '#0E7C72'); head(k, '#4FDCC0', inn('M-4 74 C10 66 20 82 32 76 C42 71 52 84 64 77 C76 70 88 82 104 72 V100 H-4Z', '#2FBFA6') + inn(el(24, 41, 6.4, 4.6) + el(33.4, 36, 2.6, 2), '#D9FFF4') + inn(el(80, 50, 3) + el(74, 43, 1.9), '#9CF2DF')); eyes(k); k.s('M39 67.6 C43 70 57 70 61 67.6 C61.6 76.6 56.6 80.6 50 80.6 C43.4 80.6 38.4 76.6 39 67.6Z', '#0E6F68', inn(el(50, 80, 7, 4.6), '#F58BA0'), 2.8); },
+    pad(k) { ink(k, '#3D3A78'); k.pair(p => p.s('M8 52 C8 34 16 22 30 22 C36 22 40 25 41 32 L36 46Z', '#5A56A8', '', W)); head(k, '#8C88E0', inn('M24 92 Q50 80 76 92 V100 H24Z', '#6F6AC6')); eyes(k); k.ink('#2B2630').s('M16.6 68.6 h5.2 v4.8 h4.8 v5.2 h-4.8 v4.8 h-5.2 v-4.8 h-4.8 v-5.2 h4.8z', '#4A4658', '', 2.4); k.ink('#8E2217').s(el(76.4, 79.4, 4), '#F2604E', '', 2.4); k.ink('#8A5A00').s(el(84.4, 72, 4), '#FFD65C', '', 2.4); ink(k, '#3D3A78'); smile(k, 8); },
+    knight(k) { ink(k, '#3F4A60'); k.pair(p => p.s(el(9, 60, 8), '#8896AC', '', W)); head(k, '#C3CEDC', inn('M46.4 22 H53.6 V46 H46.4Z', '#8896AC') + `<path d="M12 50 C24 44 76 44 88 50 V67 C78 72 62 72 57 71 V90 H43 V71 C38 72 22 72 12 67Z" fill="#F8D9B4" stroke="${ol}" stroke-width="3"/>` + two(inn(el(20, 80, 2.4) + el(31, 85, 2.4) + el(17, 41, 2.4), '#6F7D95'))); eyes(k); k.l('M46 77 Q50 80 54 77', 2.6); },
+    wizard(k) { ink(k, '#7A5A48'); E.side(k, '#F3C6A0', '#F8DCC2'); head(k, '#F3C6A0', `<path d="M-4 66 C12 60 22 72 34 67 C42 63 46 68 50 68 C54 68 58 63 66 67 C78 72 88 60 104 66 V100 H-4Z" fill="#F4F1FA" stroke="#A79CC0" stroke-width="2.6"/>` + `<path d="M27 80 Q30 88 27 96 M41 82 Q43 89 41 96 M59 82 Q57 89 59 96 M73 80 Q70 88 73 96" fill="none" stroke="#CFC6E0" stroke-width="2.4" stroke-linecap="round"/>`); k.pair(p => p.l('M20 50.4 Q27 45.6 34 50', 4.4, '#FFFFFF')); eyes(k); k.s(el(50, 67, 6.2, 5.2), '#EBA67C', '', 2.8); k.l('M45 77 Q50 81 55 77', 2.6); },
+    dragon(k) { ink(k, '#7A1730'); k.pair(p => p.s('M20 46 C8 38 2 24 6 9 C14 12 26 20 36 32Z', '#FFE2A8', `<path d="M4 24 L24 20 M8 34 L30 28" stroke="#D9A455" stroke-width="2.6"/>`, W)); k.pair(p => p.s('M14 66 C2 66 -5 60 -6 51 C0 52 4 51 7 48 C10 52 15 54 20 54Z', '#C92F4A', '', W)); head(k, '#EC4B5E', inn(el(50, 98, 34, 20), '#FFC27A') + inn('M43 24 H57 L54 40 L50 44 L46 40Z', '#B82440') + two(inn(el(16, 72, 3) + el(23, 79, 2.4) + el(13, 63, 2), '#B82440'))); eyes(k); k.f(el(45.4, 63.4, 1.9, 2.5) + el(54.6, 63.4, 1.9, 2.5), '#7A1730'); k.s('M34.6 72.4 L38.4 81 L42.6 74.8Z M65.4 72.4 L61.6 81 L57.4 74.8Z', '#FFFFFF', '', 2.2); k.l('M29.6 70 Q50 81 70.4 70', 3); },
+    glitch(k) { ink(k, '#4B2A86'); const cut = (y, h, dx, c) => `<path d="M${dx < 0 ? -10 : 92 - dx * 2} ${y} h${18 + Math.abs(dx) * 2} v${h} h-${18 + Math.abs(dx) * 2}z" fill="${c}"/>`; k.raw([`<g transform="translate(-5 0)"><path d="${HEAD}" fill="#35D6E8" stroke="#35D6E8" stroke-width="3"/></g><g transform="translate(5 0)"><path d="${HEAD}" fill="#F0479B" stroke="#F0479B" stroke-width="3"/></g>`, '']); head(k, '#E9DCFF', cut(40, 5, -6, '#35D6E8') + cut(50, 4, 6, '#F0479B') + cut(76, 5, -9, '#F0479B') + cut(70, 4, 8, '#35D6E8') + inn('M30 36 h12 v5 h-12z M62 82 h14 v5 h-14z M20 84 h8 v5 h-8z', '#BFA2F2')); eyes(k); k.f('M40 70 h5 v5 h5 v-5 h5 v5 h5 v5 h-5 v-5 h-5 v5 h-5 v-5 h-5z', '#4B2A86'); },
     ninjacat: cat('#A3ACBB', '#465061', '#3E86D8', '#F3B3BE', '#E9EDF2'), ninjagold: cat('#F4BD45', '#855200', '#E8503F', '#FFE3A1', '#FFEFC6')
   });
 };

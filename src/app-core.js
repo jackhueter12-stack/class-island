@@ -86,7 +86,7 @@
       me: { classes: ['c1', 'c2'], name: 'Maya', blook: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, miss: [], days: {}, results: [], quest: null, visitor: '', seen: null, album: [] }
     };
   }
-  // characters that were replaced become an animal of the same rarity
+  // characters that were replaced become one of the same rarity
   const newId = id => D.BLOOKS[id] ? id : D.RENAMED[id] || 'chick';
   function fixMe(me) {
     const owned = {}; Object.keys(me.owned || {}).forEach(k => { const n = newId(k); owned[n] = (owned[n] || 0) + me.owned[k]; });
@@ -133,7 +133,9 @@
     n.me.classes = n.me.classes || [];
     // keep the browser save from growing forever
     if (Array.isArray(n.subs) && n.subs.length > 800) n.subs = n.subs.slice(0, 800); if (n.history.length > 250) n.history = n.history.slice(-250);
-    n.history.forEach(g => (g.players || []).forEach(p => { p.blook = newId(p.blook); }));
+    // classmates, reports and handed-in work all carry a character, so walk through everything once
+    const swap = v => { if (!v || typeof v !== 'object') return; if (typeof v.blook === 'string') v.blook = newId(v.blook); Object.values(v).forEach(swap); };
+    [n.classes, n.cls, n.roster, n.history, n.subs].forEach(swap);
     if (n.ctx && n.ctx.host && Array.isArray(n.ctx.host.players)) n.ctx.host.players.forEach(p => { p.blook = newId(p.blook); });
     n.v = 1; return n;
   }
@@ -438,7 +440,7 @@
   QI.unique = me => Object.keys(me.owned).filter(k => me.owned[k] > 0).length;
   QI.achStats = me => {
     const owned = Object.keys(me.owned).filter(k => me.owned[k] > 0);
-    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'ninja').length, safari: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'safari').length, legend: owned.filter(k => D.BLOOKS[k] && ['legendary', 'chroma'].includes(D.BLOOKS[k].rarity)).length };
+    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'ninja').length, arcade: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'arcade').length, legend: owned.filter(k => D.BLOOKS[k] && ['legendary', 'chroma'].includes(D.BLOOKS[k].rarity)).length };
   };
   QI.earned = me => { const st = QI.achStats(me); return D.ACH.filter(a => (st[a.stat] || 0) >= a.need).map(a => a.id); };
   /* award: wraps a change to the student and announces new trophies */

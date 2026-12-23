@@ -204,7 +204,7 @@
       <${QI.PlaceTop} place="market" title="Market" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_220px] xl:grid-cols-[minmax(0,1fr)_280px] items-start">
         <div className="grid gap-9 min-w-0">
-          <section><h2 className="font-display font-bold text-2xl text-ink">Character packs</h2><p className="text-slate-600 font-semibold mb-3">One random animal in each. Every pack has its own look.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.PACKS.map(packCard)}</div></section>
+          <section><h2 className="font-display font-bold text-2xl text-ink">Character packs</h2><p className="text-slate-600 font-semibold mb-3">One random character in each. Every pack has its own look.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.PACKS.map(packCard)}</div></section>
           <section><h2 className="font-display font-bold text-2xl text-ink">Decoration packs</h2><p className="text-slate-600 font-semibold mb-3">One decoration for your island in each.</p><div className="grid gap-4 sm:gap-5 grid-cols-2 sm:grid-cols-3">${D.DPACKS.filter(k => !k.months || k.months.includes(new Date().getMonth())).map(packCard)}</div>${D.DPACKS.some(k => k.months && k.months.includes(new Date().getMonth())) && html`<p className="text-sm font-semibold text-slate-600 mt-3">The Winter Pack is here until the end of February, and comes back every December.</p>`}</section>
           <section><h2 className="font-display font-bold text-2xl text-ink">Island themes</h2><p className="text-slate-600 font-semibold mb-3">Buy one once and keep it.</p><${QI.ThemeShop} wide /></section>
         </div>

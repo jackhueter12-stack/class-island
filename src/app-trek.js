@@ -45,7 +45,7 @@
   /* ---------- Team Islands ----------
      The teacher runs it from one screen. Teams talk it over and say an answer out loud. A right answer lets the
      team pick what to do next; a miss gives the next team a chance to help themselves. */
-  const TEAMS = [['Turtles', 'turtle', '#178A4C', '#E3F5EA'], ['Foxes', 'fox', '#9A6400', '#FFF1C4'], ['Penguins', 'penguin', '#18808A', '#E3EDFB'], ['Elephants', 'elephant', '#0F5F69', '#D8ECEE']];
+  const TEAMS = [['Turtles', 'turtle', '#178A4C', '#E3F5EA'], ['Foxes', 'fox', '#9A6400', '#FFF1C4'], ['Penguins', 'penguin', '#18808A', '#E3EDFB'], ['Koalas', 'koala', '#0F5F69', '#D8ECEE']];
   const PARTS = ['palm', 'tent', 'flowers', 'campfire', 'hut', 'pond', 'boat', 'chest', 'umbrella', 'statue', 'treehouse', 'fountain', 'windmill', 'lighthouse'], GOAL = 8;
   QI.TeamGame = function TeamGame() {
     const { S, up, go, sfx } = QI.useApp();
