@@ -19,8 +19,6 @@
   const EARN = 5;
   QI.buildLock = S => { if (!S.auth || S.auth.role !== 'student') return null; const c = QI.myClasses(S).find(c => c.buildRule === 'earned'), d = (S.me.days || {})[dayNum()], left = EARN - ((d && d.right) || 0); return c && left > 0 ? { c, left, need: EARN } : null; };
 
-  // a teacher can switch stealing off for a class. Then nobody ever loses gold or bits to someone else.
-  QI.noSteal = S => S.auth && S.auth.role === 'student' ? QI.myClasses(S).some(c => c.noSteal) : !!(S.cls && S.cls.noSteal);
 
   /* ---------- mistakes ---------- */
   QI.due = me => (me.miss || []).filter(m => m.due <= dayNum());

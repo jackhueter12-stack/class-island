@@ -14,14 +14,14 @@
     temple: { n: 'Lost temple', art: 'temple', d: '2 questions in a row', loot: [60, 60], need: 2, tag: '60 treasure' }
   };
   const STOPS = 8, XY = [[58, 206], [92, 158], [142, 186], [186, 142], [238, 176], [282, 128], [250, 82], [318, 74]];
-  QI.trekState = () => { const cols = Array.from({ length: STOPS - 1 }, (_, i) => shuffle(['beach', 'cliff', 'cave', 'camp']).slice(0, i === 0 ? 2 : 3)); cols.push(['temple']); return { cols, at: 0, sup: 3, loot: 0, cur: null, left: 0, past: [] }; };
+  QI.trekState = () => { const cols = Array.from({ length: STOPS - 1 }, (_, i) => shuffle(['beach', 'cliff', 'cave', 'camp']).slice(0, i === 0 ? 2 : 3)); cols.push(['temple']); return { cols, at: 0, sup: 4, loot: 0, cur: null, left: 0, past: [] }; };
   QI.trekPick = (t, k) => { t.cur = k; t.left = T[k].need; };
   /* returns what happened, and whether the player goes on to another question on the same trail */
   QI.trekAnswer = (t, ok) => {
     const k = t.cur, x = T[k];
     if (!ok) { t.sup--; t.past.push(k); t.at++; t.cur = null; return { good: false, t: t.sup ? `You lost a supply. ${t.sup} left.` : 'That was your last supply.', over: t.sup <= 0 }; }
     t.left--; if (t.left > 0) return { good: true, t: 'Right! One more to get through.', more: true };
-    const l = rand(x.loot[0], x.loot[1]); t.loot += l; t.past.push(k); t.at++; t.cur = null; if (k === 'camp') t.sup = Math.min(4, t.sup + 1);
+    const l = rand(x.loot[0], x.loot[1]); t.loot += l; t.past.push(k); t.at++; t.cur = null; if (k === 'camp') t.sup = Math.min(5, t.sup + 1);
     return { good: true, t: k === 'camp' ? `Rested up. +1 supply and ${l} treasure.` : `You found ${l} treasure!`, won: t.at >= STOPS };
   };
   QI.TrekChoose = function TrekChoose({ t, onPick }) {
@@ -39,7 +39,7 @@
       const [bx, by] = t.at ? XY[Math.min(t.at, STOPS) - 1] : [26, 232]; s += A.itemAt(18, 244, 40, 'boat') + `<g class="bump">${A.blookAt(bx + (t.at ? 12 : 14), by + 7, 40, blook)}</g>`;
       return `<svg viewBox="0 0 380 260" role="img" aria-label="Stop ${Math.min(t.at + 1, STOPS)} of ${STOPS}">${s}</svg>`;
     }, [t.at, blook]);
-    return html`<div className="card overflow-hidden"><${QI.Svg} svg=${svg} className="w-full aspect-[380/260]" /><div className="p-4 flex items-center justify-between gap-3"><div><div className="text-sm font-bold text-slate-600">Treasure</div><div key=${t.loot} className="font-display font-bold text-3xl text-ink tabular-nums bump w-fit">${t.loot}</div></div><div className="text-center"><div className="text-sm font-bold text-slate-600">Stop</div><div className="font-display font-bold text-3xl text-ink tabular-nums">${Math.min(t.at + 1, STOPS)}/${STOPS}</div></div><div className="text-right"><div className="text-sm font-bold text-slate-600">Supplies</div><div className="flex gap-1 mt-1.5 justify-end" role="img" aria-label=${t.sup + ' supplies left'}>${[0, 1, 2, 3].map(i => html`<span key=${i} className=${cx('w-7 h-7 rounded-lg grid place-items-center', i < t.sup ? 'bg-[#F2A93B] text-white' : 'bg-slate-100 text-slate-300')}><${QI.Icon} n="Package" size=${17} /></span>`)}</div></div></div>${board}</div>`;
+    return html`<div className="card overflow-hidden"><${QI.Svg} svg=${svg} className="w-full aspect-[380/260]" /><div className="p-4 flex items-center justify-between gap-3"><div><div className="text-sm font-bold text-slate-600">Treasure</div><div key=${t.loot} className="font-display font-bold text-3xl text-ink tabular-nums bump w-fit">${t.loot}</div></div><div className="text-center"><div className="text-sm font-bold text-slate-600">Stop</div><div className="font-display font-bold text-3xl text-ink tabular-nums">${Math.min(t.at + 1, STOPS)}/${STOPS}</div></div><div className="text-right"><div className="text-sm font-bold text-slate-600">Supplies</div><div className="flex gap-1 mt-1.5 justify-end" role="img" aria-label=${t.sup + ' supplies left'}>${[0, 1, 2, 3, 4].map(i => html`<span key=${i} className=${cx('w-7 h-7 rounded-lg grid place-items-center', i < t.sup ? 'bg-[#F2A93B] text-white' : 'bg-slate-100 text-slate-300')}><${QI.Icon} n="Package" size=${17} /></span>`)}</div></div></div>${board}</div>`;
   };
 
   /* ---------- Team Islands ----------

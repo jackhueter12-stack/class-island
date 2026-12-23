@@ -42,7 +42,7 @@
       ${H.at(742, 566, 0.62, H.isle(90, 22, { seed: 7 }) + H.at(10, -8, 1.15, H.lighthouse()))}${H.at(672, 726, 0.95, H.boat('#FFD65C'))}
       ${H.at(1064, 648, 0.9, isl(0, 0))}${[[500, 730], [740, 760], [1392, 610], [1330, 770], [860, 782], [60, 600], [30, 750], [300, 770]].map(([a, b], i) => H.wave(a, b, 1 + (i % 3) * 0.2, '#7FCBD0')).join('')}</svg>`;
   }
-  const LINES = { treasure: 'Pick a chest. It might be gold. It might not.', trek: 'Safe trail or risky trail? Watch your supplies.', race: 'Right answers fill your sails.', tower: 'Post ninjas and guard the lanterns.', lava: 'Miss one and you\u2019re in it.', boss: 'Everybody against one angry cloud.', hack: 'Guess their password before they guess yours.', case: 'Question witnesses. Name the thief.', stack: 'Drop each floor straight, or lose the edges.', classic: 'Questions, points, go.' };
+  const LINES = { treasure: 'Swim up with the gold, or dive a little deeper?', trek: 'Safe trail or risky trail? Watch your supplies.', race: 'Go steady, or wait for the big wave.', tower: 'Post ninjas and guard the lanterns.', lava: 'Climb the rocks. The lava is right behind you.', boss: 'Everybody against one angry cloud.', hack: 'Read the clues. Crack the code. Open the safe.', case: 'Question witnesses. Name the thief.', stack: 'Drop each floor straight, or lose the edges.', classic: 'Questions, points, go.' };
 
   /* ---------- a year in one class: drag it, or let it play ---------- */
   const MONTHS = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'], TOTAL = [0, 140, 380, 720, 1060, 1500, 1980, 2520, 3100, 3800], LV = [1, 2, 3, 4, 4, 5, 6, 6, 7, 8];

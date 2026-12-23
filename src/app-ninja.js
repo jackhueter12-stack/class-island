@@ -11,7 +11,7 @@
 
   /* ---------- the ninjas ---------- */
   const N = {
-    moku: { b: 'ninjapanda', n: 'Moku', cost: 50, cd: 6, hp: 160, c: '#FF9F43', dk: '#D9771C', band: '#18808A', tip: 'Meditates. Makes 25 chi every 9 seconds.' },
+    moku: { b: 'ninjapanda', n: 'Moku', cost: 50, cd: 6, hp: 160, c: '#FF9F43', dk: '#D9771C', band: '#18808A', tip: 'Meditates. Every right answer gives you 20 more chi.' },
     ren: { b: 'ninjacat', n: 'Ren', cost: 100, cd: 4, hp: 220, c: '#4D96FF', dk: '#2F6FD1', band: '#FF6B6B', tip: 'Throws shuriken down the lane.' },
     kame: { b: 'ninjafrog', n: 'Kame', cost: 75, cd: 14, hp: 1700, c: '#2ECC71', dk: '#1E9E56', band: '#FFD166', tip: 'Big shield. Holds bots in place.' },
     boro: { b: 'ninjawolf', n: 'Boro', cost: 150, cd: 18, hp: 400, c: '#8395A7', dk: '#5E6F82', band: '#FF9F43', tip: 'Blows up everything nearby, then is gone.' },
@@ -34,10 +34,11 @@
   const inRow = (f, r) => F[f.k].boss ? Math.abs(f.r - r) <= 1 : f.r === r;
   const LANT = [Y0 + RH * 0.6, Y0 + RH * 2.5, Y0 + RH * 4.4];
 
-  QI.ninjaState = () => ({ chi: 150, lan: 3, gong: 0, t: 0, u: [], f: [], s: [], w: [], q: [], rk: [], wave: 0, next: WAVES[0][0], cds: {}, wt: 7, id: 1, kills: 0, drip: 0,
+  QI.ninjaState = () => ({ chi: 200, lan: 3, gong: 0, t: 0, u: [], f: [], s: [], w: [], q: [], rk: [], wave: 0, next: WAVES[0][0], cds: {}, wt: 7, id: 1, kills: 0, drip: 0,
     fx: [], pops: [], bolts: [], banner: null, sel: null, pk: null, cur: null, hov: null, started: false, paused: false, shake: 0, ring: 0, note: '', noteT: 0, lost: [] });
   QI.ninjaWaves = WAVES.length;
-  QI.ninjaGain = (nd, v) => { nd.chi += v; nd.pops.push({ x: 150, y: 28, s: '+' + v, l: 1.2, c: '#00C2CB', hud: 1, id: Math.random() }); };
+  // right answers are what pay for ninjas. Each Moku on the grass adds 20 to every one, up to four of them.
+  QI.ninjaGain = (nd, v) => { const m = nd.u.filter(u => u.k === 'moku'); m.forEach(u => { u.at = 0.6; }); v += 20 * Math.min(4, m.length); nd.chi += v; nd.pops.push({ x: 150, y: 28, s: '+' + v, l: 1.2, c: '#00C2CB', hud: 1, id: Math.random() }); return v; };
 
   /* ---------- canvas helpers ---------- */
   /* flat style, same rules as the character roster: no outlines, one darker tone shown as a crescent on the right.
@@ -276,7 +277,7 @@
     function boom(x, r, d) { sfx.current('boom'); S2.shake = 0.6; for (const f of S2.f) if (Math.abs(f.x - x) < CW * 1.6 + half(f) - 14 && (inRow(f, r) || inRow(f, r - 1) || inRow(f, r + 1))) hurt(f, d, 'bomb'); puff(x, fyOf(r) - 24, 60, ['#FFF2A0', '#FF9F43', '#FF6B6B', '#5E6F82'], 140); }
     function tick(dt) {
       S2.t += dt;
-      S2.drip += dt; if (S2.drip >= 3) { S2.drip -= 3; S2.chi += 5; }
+      S2.drip += dt; if (S2.drip >= 12) { S2.drip -= 12; S2.chi += 5; }
       for (const k in S2.cds) S2.cds[k] = Math.max(0, S2.cds[k] - dt);
       S2.noteT = Math.max(0, S2.noteT - dt);
       if (S2.wave < WAVES.length) {
@@ -297,7 +298,7 @@
         const ahead = fly => S2.f.some(f => f.hp > 0 && inRow(f, u.r) && f.x > x - 10 && f.x - half(f) < W - 8 && (fly || !F[f.k].fly));
         const shot = (k, d, v) => S2.s.push({ k, x: x + 22, y: fyOf(u.r) - 24, r: u.r, d, v, hit: [] });
         if (u.cd > 0) continue;
-        if (u.k === 'moku') { u.cd = 9; u.at = 0.6; S2.chi += 25; pop(x, fyOf(u.r) - 70, '+25'); sfx.current('chi'); }
+        if (u.k === 'moku') u.cd = 9;
         else if (u.k === 'ren') { if (ahead()) { u.cd = 1.35; u.at = 0.22; shot('star', 20, 330); sfx.current('throw'); } }
         else if (u.k === 'yuki') { if (ahead()) { u.cd = 1.5; u.at = 0.25; shot('ice', 17, 290); sfx.current('ice'); } }
         else if (u.k === 'sora') { if (ahead(1)) { u.cd = 1.8; u.at = 0.3; shot('arrow', 28, 450); sfx.current('throw'); } }
@@ -428,7 +429,7 @@
     const cell = (x, y) => { const c = Math.floor((x - X0) / CW), r = Math.floor((y - Y0) / RH); return r >= 0 && r < ROWS && c >= 0 && c < COLS ? [r, c] : null; };
     const onDown = e => {
       QI.audioCtx(); S2.cur = null; if (!S2.started || S2.paused || g.over) return; const [x, y] = pos(e);
-      const w = S2.w.find(w => Math.hypot(w.x + Math.sin(w.p) * 12 - x, w.y - y) < 24); if (w) { S2.w = S2.w.filter(v => v !== w); S2.chi += 25; pop(w.x, w.y - 8, '+25'); sfx.current('chi'); return; }
+      const w = S2.w.find(w => Math.hypot(w.x + Math.sin(w.p) * 12 - x, w.y - y) < 24); if (w) { S2.w = S2.w.filter(v => v !== w); S2.chi += 10; pop(w.x, w.y - 8, '+10'); sfx.current('chi'); return; }
       const k = cell(x, y); if (k) act(k[0], k[1]); else { S2.sel = null; S2.pk = null; force(x => x + 1); }
     };
     const onKey = e => {
@@ -456,7 +457,7 @@
       if (S2.sel) return `${N[S2.sel].n}: ${N[S2.sel].tip} Tap a tile.`;
       if (S2.gong >= 100) return 'The gong is ready! It stuns and pushes back every bot.';
       if (S2.f.some(f => f.k === 'B')) return 'Iron Regent: leap ninjas off the red targets before the rockets land.';
-      if (!S2.u.some(u => u.k === 'moku')) return 'Pick Moku, then tap a tile near the temple. Moku makes chi.';
+      if (!S2.u.some(u => u.k === 'moku')) return 'Pick Moku, then tap a tile near the temple. Moku makes every right answer worth more.';
       if (!S2.u.some(u => u.k === 'ren')) return 'Now post a Ren in a lane with a red arrow.';
       if (S2.wave >= 3 && !S2.u.some(u => u.k === 'sora')) return 'Kites fly over ninjas. Only Sora\u2019s arrows can reach them.';
       if (S2.t < 60) return 'Tap floating chi spirits for 25 bonus chi.';

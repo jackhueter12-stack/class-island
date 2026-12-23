@@ -9,12 +9,12 @@
   const run = async (u8, T, cap) => { const r = new Blob([u8]).stream().pipeThrough(T).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (cap && n > cap) { r.cancel(); throw new Error('too big'); } out.push(value); } const all = new Uint8Array(n); let i = 0; out.forEach(p => { all.set(p, i); i += p.length; }); return all; };
   QI.packSet = async set => {
     const qs = set.questions.filter(QI.playable).map(q => { const o = [q.q, q.a.filter(a => a && a.trim()), q.type === 'short' || q.type === 'order' ? 0 : q.a.filter(a => a && a.trim()).indexOf(q.a[q.c]), q.t || 20, q.type || 0, q.x || 0, q.lv || 1]; return o; });
-    const z = await run(new TextEncoder().encode(JSON.stringify({ v: 1, t: set.title, s: set.subject, c: set.color, i: set.icon, q: qs })), new CompressionStream('deflate-raw'));
+    const z = await run(new TextEncoder().encode(JSON.stringify({ v: 1, t: set.title, s: set.subject, c: set.color, i: set.icon, r: set.read ? 1 : 0, q: qs })), new CompressionStream('deflate-raw'));
     return location.origin + location.pathname + '#set=' + b64(z);
   };
   QI.unpackSet = async code => {
     const o = JSON.parse(new TextDecoder().decode(await run(un64(code), new DecompressionStream('deflate-raw'), 600000)));
-    const set = QI.Net.cleanSet({ title: o.t, subject: o.s, color: o.c, icon: D.ICONS.includes(o.i) ? o.i : 'BookOpen', questions: (Array.isArray(o.q) ? o.q : []).filter(Array.isArray).map(([q, a, c, t, type, x, lv]) => ({ q, a, c, t, type: type || undefined, x: x || '', lv })) });
+    const set = QI.Net.cleanSet({ title: o.t, read: !!o.r, subject: o.s, color: o.c, icon: D.ICONS.includes(o.i) ? o.i : 'BookOpen', questions: (Array.isArray(o.q) ? o.q : []).filter(Array.isArray).map(([q, a, c, t, type, x, lv]) => ({ q, a, c, t, type: type || undefined, x: x || '', lv })) });
     if (!set.questions.length) throw new Error('empty'); set.id = 'shared'; return set;
   };
   QI.copyText = async (t, ok, toast) => { try { await navigator.clipboard.writeText(t); toast(ok, 'good'); return true; } catch (e) { return false; } };
@@ -85,7 +85,7 @@
     ['How do I give practice for home?', 'Open My Sets, press Share on a set and send the link. Students can play it on any device. Their scores stay with them.'],
     ['Do class codes and homework work on other devices?', 'Not yet. Class codes, homework and class islands only work inside one browser for now. Live games and shared links work everywhere.'],
     ['I got a new computer. Can I bring my work?', 'Yes. On the old one, open the menu under your name, pick Your saved work and save a copy. On the new one, make an account and open that copy.'],
-    ['Can I make it calmer or easier to read?', 'Yes. Settings has an easier font, bigger text, reading questions out loud and less motion. Teachers can also turn stealing off when they host.'],
+    ['Can I make it calmer or easier to read?', 'Yes. Settings has an easier font, bigger text, reading questions out loud and less motion. There\u2019s an extra time setting too.'],
     ['How much does it cost?', 'Nothing right now. Coins in the game can\u2019t be bought with money.']
   ];
   const HELP = () => html`<h1 className="letter text-[46px] sm:text-[64px] leading-none text-ink">Help</h1><div className="mt-6 grid gap-3">${FAQ.map(([a, b], i) => html`<details key=${a} open=${i === 0} className="inked bg-foam px-5 py-1"><summary className="cursor-pointer font-bold text-xl sm:text-2xl text-ink py-3 focus-ring rounded">${a}</summary><p className="pb-4">${b}</p></details>`)}</div>`;

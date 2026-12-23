@@ -60,18 +60,19 @@
 
   /* ---------- practice: play any set on your own ---------- */
   QI.Practice = function Practice() {
-    const { S, go } = QI.useApp();
+    const { S, go, up } = QI.useApp(), band = S.ctx.band || 'any';
     const [q, setQ] = useState(''), [sub, setSub] = useState('All');
     const all = S.sets.concat(S.discover).filter(s => s.questions.length), subs = ['All'].concat([...new Set(all.map(s => s.subject))]);
-    const list = all.filter(s => (sub === 'All' || s.subject === sub) && s.title.toLowerCase().includes(q.trim().toLowerCase()));
+    const list = all.filter(s => (sub === 'All' || s.subject === sub) && D.inBand(s, band) && s.title.toLowerCase().includes(q.trim().toLowerCase()));
     return html`<${QI.StudentShell}>
       <${QI.PlaceTop} place="practice" title="Practice" /><div className="flex flex-wrap items-end justify-between gap-4 mb-5"><div><p className="text-xl">Pick a set, then a game. You earn coins and XP here too.</p></div>
         <label className="relative w-full sm:w-72"><span className="sr-only">Search sets</span><${QI.Icon} n="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600" /><input type="search" value=${q} onInput=${e => setQ(e.target.value)} placeholder="Search sets" className="w-full h-12 pl-12 pr-4 rounded-xl bg-white border-2 border-slate-200 font-semibold outline-none focus:border-brand" /></label></div>
       <${QI.FixCard} />
+      <div className="flex gap-2 overflow-x-auto no-bar mb-2.5 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Grades">${D.BANDS.map(([id, n]) => html`<button key=${id} type="button" aria-pressed=${band === id} onClick=${() => up(s => { s.ctx.band = id; })} className=${cx('chip', band === id && 'chip-on')}>${n}</button>`)}</div>
       <div className="flex gap-2 overflow-x-auto no-bar mb-5 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Subjects">${subs.map(x => html`<button key=${x} type="button" aria-pressed=${sub === x} onClick=${() => setSub(x)} className=${cx('chip', sub === x && 'chip-on')}>${x}</button>`)}</div>
       ${list.length ? html`<div className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">${list.map(s => html`<button key=${s.id} type="button" onClick=${() => go('soloSelect', { soloSetId: s.id, soloHw: null })} className="card overflow-hidden text-left lift focus-ring">
         <div className="aspect-[320/170] border-b-[3px] border-ink"><${QI.Cover} set=${s} /></div>
-        <div className="p-3 sm:p-4"><div className="font-display font-bold text-ink leading-snug line-clamp-2">${s.title}</div><div className="text-sm text-slate-600 font-semibold mt-1">${s.questions.length} questions</div></div></button>`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word or subject.</${QI.Empty}>`}
+        <div className="p-3 sm:p-4"><div className="font-display font-bold text-ink leading-snug line-clamp-2">${s.title}</div><div className="text-sm text-slate-600 font-semibold mt-1">${D.gradeText(s) ? D.gradeText(s) + ', ' : ''}${s.questions.length} questions</div></div></button>`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, subject or grade.</${QI.Empty}>`}
     </${QI.StudentShell}>`;
   };
 
@@ -137,7 +138,7 @@
         ${step === 'blook' && html`<div className="grid gap-5"><h1 className="font-display font-bold text-4xl">Pick your character</h1>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1">${owned.map(id => html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setPickB(id); }} aria-pressed=${pickB === id} className=${cx('rounded-2xl p-2 bg-white/10 hover:bg-white/20 focus-ring transition', pickB === id && '!bg-white ring-4 ring-sun')}><${QI.Blook} id=${id} className="w-full aspect-square" /><span className=${cx('block text-sm font-bold truncate', pickB === id ? 'text-ink' : '')}>${D.BLOOKS[id].n}</span></button>`)}</div>
           <${QI.Btn} kind="yellow" size="xl" icon="Check" onClick=${ready} className="mx-auto">I'm ready</${QI.Btn}></div>`}
-        ${step === 'wait' && html`<div className="grid gap-4 justify-items-center"><${QI.Float} blook=${(N.me && N.me.b) || pickB} className="w-56" /><h1 className="ink-text letter text-5xl sm:text-6xl leading-none">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-2xl text-white dots">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p></div>`}
+        ${step === 'wait' && html`<div className="grid gap-4 justify-items-center"><${QI.Float} blook=${(N.me && N.me.b) || pickB} className="w-56" /><h1 className="ink-text letter text-5xl sm:text-6xl leading-none">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-2xl text-white dots">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p>${N.info && html`<div className="card p-4 sm:p-6 mt-2 text-ink w-full max-w-xl"><h2 className="letter text-3xl mb-3">How to play ${QI.modeOf(N.info.mode).n}</h2><${QI.HowList} mode=${N.info.mode} live /></div>`}</div>`}
       </div>
     </div>`;
   };

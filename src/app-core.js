@@ -78,7 +78,7 @@
   function fresh() {
     return {
       v: 1, auth: null, sound: true, route: 'home', ctx: {}, room: null,
-      prefs: { easy: false, big: false, calm: false, music: false, autoRead: false },
+      prefs: { easy: false, big: false, calm: false, music: false, autoRead: false, slow: false },
       subs: null, assign: [{ id: 'a1', setId: 's4', title: 'Multiplication Facts', mode: 'race', due: (() => { const d = new Date(); d.setDate(d.getDate() + 2); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 2 * 86400000 }, { id: 'a2', setId: 's5', title: 'States of Matter', mode: 'classic', due: (() => { const d = new Date(); d.setDate(d.getDate() + 5); return QI.localDate(d); })(), goal: 8, cls: 'c2', at: Date.now() - 86400000 }, { id: 'a3', setId: 's1', title: '5th Grade Fractions', mode: 'any', due: (() => { const d = new Date(); d.setDate(d.getDate() - 1); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 6 * 86400000 }],
       sets: clone(D.MY_SETS), discover: clone(D.DISCOVER), history: seedHistory(),
       classes: clone(D.CLASSES), ...openClass(clone(D.CLASSES[0])),
@@ -310,6 +310,7 @@
         <${QI.Toggle} id="p-sound" label="Sound effects" hint="Little sounds for buttons, right answers and packs." on=${S.sound} onChange=${v => up(s => { s.sound = v; })} />
         <${QI.Toggle} id="p-music" label="Game music" hint="A soft tune while you play." on=${p.music} onChange=${set('music')} />
         <${QI.Toggle} id="p-read" label="Read questions aloud" hint="Every new question is read out. There is always a Read aloud button too." on=${p.autoRead} onChange=${set('autoRead')} />
+        <${QI.Toggle} id="p-slow" label="Extra time" hint="Twice as long for every question, and slower lava." on=${p.slow} onChange=${set('slow')} />
         <${QI.Toggle} id="p-easy" label="Easy-read font" hint="A font with clearer letter shapes, made to be easier to read." on=${p.easy} onChange=${set('easy')} />
         <${QI.Toggle} id="p-big" label="Bigger text" hint="Makes all the words larger." on=${p.big} onChange=${set('big')} />
         <${QI.Toggle} id="p-calm" label="Calm mode" hint="Turns off bouncing, confetti and other moving parts." on=${p.calm} onChange=${set('calm')} />
@@ -377,15 +378,15 @@
   };
   QI.findSet = (S, id) => id === 'live' && QI.Net.set ? QI.Net.set : id === 'shared' && S.ctx.sharedSet ? S.ctx.sharedSet : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
 
-  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide }) {
+  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide, read, kid }) {
     const [picked, setPicked] = useState(null);
     // a teacher can keep the right answer hidden after a miss
     const rev = !hide || (picked !== null && (picked >= 0 && q.opts[picked] && !['short', 'order'].includes(q.type) ? q.opts[picked].ok : picked === 1));
-    const [left, setLeft] = useState(q.t), [typed, setTyped] = useState('');
+    const { S: SS } = QI.useApp(), T = q.t * (SS.prefs && SS.prefs.slow ? 2 : 1);
+    const [left, setLeft] = useState(T), [typed, setTyped] = useState('');
     const short = q.type === 'short', ord = q.type === 'order', [seq, setSeq] = useState([]);
     const { sfx } = QI.useApp();
-    const { S: SS } = QI.useApp();
-    useEffect(() => { setPicked(null); setTyped(''); setSeq([]); setLeft(q.t); if (SS.prefs && SS.prefs.autoRead) setTimeout(speak, 150); }, [q.key]);
+    useEffect(() => { setPicked(null); setTyped(''); setSeq([]); setLeft(T); if ((SS.prefs && SS.prefs.autoRead) || read) setTimeout(speak, 150); }, [q.key]);
     useEffect(() => {
       if (!timer || picked !== null) return;
       if (left <= 0) { setPicked(-1); sfx('bad'); onPick(false, -1, 0); return; }
@@ -404,17 +405,17 @@
         <button type="button" onClick=${speak} className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring"><${QI.Icon} n="Volume2" size=${16} />Read aloud</button>
         ${q.again && picked === null && html`<span className="mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base">You missed this one. Try again!</span>`}
         ${timer && html`<span className=${cx('relative w-14 h-14 shrink-0 grid place-items-center font-display font-bold text-xl tabular-nums', left <= 5 ? 'text-[#C43D3D] pulse-ring' : 'text-ink')} role="timer" aria-label=${Math.max(0, left) + ' seconds left'}>
-          <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#fff" stroke="#E3E9F0" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke=${left <= 5 ? '#D9513F' : '#18808A'} stroke-width="7" stroke-linecap="round" stroke-dasharray=${2 * Math.PI * 23} stroke-dashoffset=${2 * Math.PI * 23 * (1 - Math.max(0, left) / q.t)} style=${{ transition: 'stroke-dashoffset 1s linear, stroke .3s' }}/><circle cx="28" cy="28" r="26.5" fill="none" stroke="#2B2A3A" stroke-width="2"/></svg>
+          <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#fff" stroke="#E3E9F0" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke=${left <= 5 ? '#D9513F' : '#18808A'} stroke-width="7" stroke-linecap="round" stroke-dasharray=${2 * Math.PI * 23} stroke-dashoffset=${2 * Math.PI * 23 * (1 - Math.max(0, left) / T)} style=${{ transition: 'stroke-dashoffset 1s linear, stroke .3s' }}/><circle cx="28" cy="28" r="26.5" fill="none" stroke="#2B2A3A" stroke-width="2"/></svg>
           <span className="relative">${Math.max(0, left)}</span></span>`}
         ${topRight}
       </div>
       ${q.img && html`<img src=${q.img} alt="" className="max-h-44 mx-auto rounded-2xl object-contain" />`}
-      <h2 key=${'h' + q.q} className=${cx('font-display font-bold text-ink text-center leading-tight pop-in [text-wrap:balance]', compact ? 'text-2xl sm:text-3xl' : 'text-2xl sm:text-4xl xl:text-[44px] xl:py-3')}>${q.q}</h2>
+      <h2 key=${'h' + q.q} className=${cx(kid && 'kid-q', 'font-display font-bold text-ink text-center leading-tight pop-in [text-wrap:balance]', compact ? 'text-2xl sm:text-3xl' : 'text-2xl sm:text-4xl xl:text-[44px] xl:py-3')}>${q.q}</h2>
       ${short && html`<form onSubmit=${send} className="grid gap-2 max-w-lg w-full mx-auto"><div className="flex gap-2"><label className="sr-only" htmlFor="shortans">Your answer</label><input id="shortans" value=${typed} disabled=${picked !== null || locked} maxLength="60" autoComplete="off" autoCapitalize="off" spellCheck="false" onInput=${e => setTyped(e.target.value)} placeholder="Type your answer" className=${cx('w-0 flex-1 h-14 px-4 rounded-xl border-[3px] font-display font-bold text-xl text-ink outline-none', picked === null ? 'border-slate-300 focus:border-brand' : picked === 1 ? 'border-[#178A4C] bg-green/10' : 'border-[#C43D3D] bg-coral/10')} /><${QI.Btn} kind="purple" size="lg" type="submit" disabled=${picked !== null || locked}>Check</${QI.Btn}></div></form>`}
       ${ord && html`<div className="grid gap-2.5"><p className="text-center text-slate-600 text-lg -mt-1">${picked !== null ? '' : seq.length ? 'Tap one again to take it back.' : 'Tap them in order, first to last.'}</p>
         <div ref=${grid} className=${cx('grid gap-2.5', compact ? 'grid-cols-1' : 'sm:grid-cols-2')}>${(picked !== null ? seq.concat(q.opts.map((_, i) => i).filter(i => !seq.includes(i))) : q.opts.map((_, i) => i)).map((i, row) => { const at = seq.indexOf(i), done = picked !== null, good = done && at >= 0 && q.opts[i].n === at; return html`<button key=${i} type="button" disabled=${done || locked} onClick=${() => tap(i)} aria-label=${`${q.opts[i].t}${at >= 0 ? `, number ${at + 1}` : ''}`} className=${cx('inked flex items-center gap-3 min-h-[60px] px-3 py-2 text-left text-xl leading-tight text-ink focus-ring transition active:scale-[.98]', done ? (good ? 'bg-[#CDEBC4]' : 'bg-[#FFD9CF]') : at >= 0 ? 'bg-sun' : 'bg-white hover:bg-foam')}><span className=${cx('w-10 h-10 shrink-0 rounded-full border-[3px] border-ink grid place-items-center text-xl tabular-nums', at >= 0 ? 'bg-white' : 'bg-foam')}>${at >= 0 ? at + 1 : ''}</span><span className="flex-1">${q.opts[i].t}</span>${done && html`<${QI.Icon} n=${good ? 'CircleCheck' : 'CircleX'} size=${26} />`}</button>`; })}</div>
         ${picked === null && html`<${QI.Btn} kind="yellow" size="lg" className="mx-auto" disabled=${seq.length < q.opts.length || locked} onClick=${finishOrder}>Check</${QI.Btn}>`}</div>`}
-      <div key=${'a' + q.q} ref=${ord ? undefined : grid} className=${cx('grid gap-2.5 sm:gap-3 grid-cols-2', !compact && 'ans-big', (short || ord) && 'hidden')}>
+      <div key=${'a' + q.q} ref=${ord ? undefined : grid} className=${cx('grid gap-2.5 sm:gap-3 grid-cols-2', !compact && 'ans-big', kid && 'ans-kid', (short || ord) && 'hidden')}>
         ${!ord && q.opts.map((o, i) => {
           const done = picked !== null, st = !done ? '' : o.ok && rev ? 'ans-ok' : i === picked ? 'ans-no' : 'ans-dim';
           return html`<button key=${i} type="button" onClick=${() => choose(i)} disabled=${done || locked} className=${cx('ans', !done && 'ans-in', st)} style=${{ '--c': ANS[i].c, '--d': ANS[i].d }} aria-label=${ANS[i].name + ': ' + o.t}>

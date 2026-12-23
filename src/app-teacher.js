@@ -140,7 +140,7 @@
       <${QI.Modal} open=${del} onClose=${() => setDel(false)} title="Delete this set?" footer=${html`<${QI.Btn} kind="white" onClick=${() => setDel(false)}>Keep it</${QI.Btn}><${QI.Btn} kind="coral" onClick=${remove}>Delete</${QI.Btn}>`}><p className="text-slate-600 font-semibold">\u201c${set.title}\u201d and any homework that uses it will be gone. Past reports stay.</p></${QI.Modal}>`}
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div className="min-w-0"><h2 className="font-display font-bold text-lg text-ink leading-snug truncate" title=${set.title}>${set.title}</h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2"><${QI.Pill} color=${sub.color}><${QI.Icon} n=${sub.icon} size=${14} />${set.subject}</${QI.Pill}><span className="text-sm text-slate-600 font-semibold">${kind === 'discover' ? set.author : `Edited ${ago(set.edited || 0)}`}</span></div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2"><${QI.Pill} color=${sub.color}><${QI.Icon} n=${sub.icon} size=${14} />${set.subject}</${QI.Pill}><span className="text-sm text-slate-600 font-semibold">${kind === 'discover' ? D.gradeText(set) : `Edited ${ago(set.edited || 0)}`}</span></div>
         </div>
         <div className="mt-auto grid gap-1.5"><div className="flex gap-1.5">
           <${QI.Btn} kind="yellow" icon="Play" className="flex-1 !px-2" onClick=${() => go('hostSelect', { hostSetId: set.id })}>Host</${QI.Btn}>
@@ -157,11 +157,12 @@
 
   function filterSets(S, list) {
     const q = (S.ctx.q || '').trim().toLowerCase(), f = S.ctx.folder || 'All';
-    return list.filter(s => (f === 'All' || s.subject === f) && (!q || s.title.toLowerCase().includes(q) || s.subject.toLowerCase().includes(q)));
+    return list.filter(s => (f === 'All' || s.subject === f) && D.inBand(s, S.ctx.band || 'any') && (!q || s.title.toLowerCase().includes(q) || s.subject.toLowerCase().includes(q)));
   }
+  const Bands = () => { const { S, up } = QI.useApp(), band = S.ctx.band || 'any'; return html`<div className="flex gap-2 overflow-x-auto no-bar mb-5" role="group" aria-label="Grades">${D.BANDS.map(([id, n]) => html`<button key=${id} type="button" aria-pressed=${band === id} onClick=${() => up(s => { s.ctx.band = id; })} className=${cx('chip', band === id && 'chip-on')}>${n}</button>`)}</div>`; };
   QI.MySets = function MySets() {
     const { S, up, go } = QI.useApp();
-    const sort = S.ctx.sort || 'recent', list = filterSets(S, S.sets).slice().sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'most' ? b.questions.length - a.questions.length : 0);
+    const sort = S.ctx.sort || 'recent', list = filterSets({ ...S, ctx: { ...S.ctx, band: 'any' } }, S.sets).slice().sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'most' ? b.questions.length - a.questions.length : 0);
     return html`<${QI.TeacherShell} showSearch>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div><h1 className="font-display font-bold text-3xl text-ink">My Sets</h1><p className="text-slate-600 font-semibold mt-1">${S.sets.length} question sets, ${S.sets.reduce((a, s) => a + s.questions.length, 0)} questions</p></div>
@@ -175,12 +176,13 @@
     const list = filterSets(S, S.discover);
     return html`<${QI.TeacherShell} showSearch>
       <div className="mb-6"><h1 className="font-display font-bold text-3xl text-ink">Discover</h1><p className="text-slate-600 font-semibold mt-1">${S.discover.length} ready-made sets. Host them as they are, or add a copy to My Sets and change it.</p></div>
+      <${Bands} />
       ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind="discover" />`)}</div>` : html`<${QI.Empty} title="No sets match">Try another word, or pick All in the folders above.</${QI.Empty}>`}
     </${QI.TeacherShell}>`;
   };
   QI.Favorites = function Favorites() {
     const { S } = QI.useApp();
-    const list = filterSets(S, S.sets.concat(S.discover).filter(s => s.fav));
+    const list = filterSets({ ...S, ctx: { ...S.ctx, band: 'any' } }, S.sets.concat(S.discover).filter(s => s.fav));
     return html`<${QI.TeacherShell} showSearch>
       <div className="mb-6"><h1 className="font-display font-bold text-3xl text-ink">Favorites</h1><p className="text-slate-600 font-semibold mt-1">Star a set to keep it here.</p></div>
       ${list.length ? html`<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 stagger">${list.map(s => html`<${SetCard} key=${s.id} set=${s} kind=${s.author ? 'discover' : 'mine'} />`)}</div>` : html`<${QI.Empty} icon="Star" title="No favorites yet">Tap the star on any set to add it here.</${QI.Empty}>`}
@@ -305,7 +307,6 @@
       ${tab === 'setup' && html`<div className="grid gap-5 lg:grid-cols-2 items-start">
         ${codeCard}
         <section className="card p-5 grid gap-3"><div><h2 className="font-display font-bold text-xl text-ink">When can students build?</h2><p className="text-slate-600">They can always look around and visit classmates.</p></div><${QI.Seg} label="When can students build?" value=${S.cls.buildRule || 'always'} onChange=${v => { up(s => { s.cls.buildRule = v; }); toast(v === 'earned' ? 'Building opens after 5 right answers each day.' : 'Building is always open.', 'good'); }} options=${[['always', 'Any time'], ['earned', 'After 5 right a day']]} /></section>
-        <section className="card p-5 grid gap-3"><div><h2 className="font-display font-bold text-xl text-ink">Stealing in games</h2><p className="text-slate-600">Only Treasure Dive and Code Breaker have it. Turn it off and nobody loses what they earned.</p></div><${QI.Seg} label="Stealing in games" value=${S.cls.noSteal ? 'off' : 'on'} onChange=${v => { up(s => { s.cls.noSteal = v === 'off'; }); toast(v === 'off' ? 'No stealing in this class.' : 'Stealing is on.', 'good'); }} options=${[['on', 'On'], ['off', 'Off']]} /></section>
         <section className="card p-5"><label className="field" htmlFor="rw">Reward when the build is done<input id="rw" value=${S.cls.reward} maxLength="60" onInput=${e => up(s => { s.cls.reward = e.target.value; })} placeholder="10 minutes of extra recess" /></label></section>
         <section className="card p-5 grid gap-3 justify-items-start"><h2 className="font-display font-bold text-xl text-ink">Name, color and island</h2><${QI.Btn} kind="white" icon="Pencil" onClick=${() => setEdit(true)}>Edit class</${QI.Btn}></section>
         <section className="card p-5 grid gap-3 justify-items-start"><h2 className="font-display font-bold text-xl text-ink">Done with this class?</h2><p className="text-slate-600 font-semibold">Put it away at the end of the year. Everything is kept, and you can bring it back.</p><div className="flex flex-wrap gap-2"><${QI.Btn} kind="white" onClick=${putAway}>Put away</${QI.Btn}><${QI.Btn} kind="white" className="!text-[#C43D3D]" icon="Trash2" onClick=${() => setDel(true)}>Delete class</${QI.Btn}></div></section>

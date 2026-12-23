@@ -13,7 +13,7 @@
       </button>
       <div className="p-4 sm:p-5 flex flex-col gap-3 flex-1 text-white">
         <p className="text-lg leading-snug">${m.d}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-auto bg-white !text-ink rounded-xl border-[3px] border-ink px-3 py-2">${fact('clock', `${m.mins} min`)}${fact('target', m.diff)}${fact('xp', m.skill)}${count ? fact('book', `${count} questions`) : ''}</div>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-auto bg-white !text-ink rounded-xl border-[3px] border-ink px-3 py-2">${fact('clock', `${m.mins} min`)}${fact('smile', m.ages)}${fact('xp', m.skill)}${count ? fact('book', `${count} questions`) : ''}</div>
         <${QI.Btn} kind="yellow" size="lg" icon="Play" className="w-full" onClick=${action}>${actionLabel}</${QI.Btn}>
       </div>
     </article>`;
@@ -39,7 +39,7 @@
           <span className="hidden sm:inline-flex"><${QI.Pill} color=${set.color}>${set.questions.length} Questions</${QI.Pill}></span>
         </div>
       </header>
-      <div className=${cx('max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid gap-6 items-start', !solo && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
+      <main className=${cx('max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid gap-6 items-start', !solo && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
         <section>
           <h2 className="font-display font-bold text-3xl text-ink mb-1">Pick a game mode</h2>
           <p className="text-slate-600 font-semibold mb-5">${solo ? 'Play against computer players to try the set out.' : 'Students play this on their own devices while you show the leaderboard.'}</p>
@@ -57,13 +57,12 @@
           <div className="divide-y divide-slate-100 mt-2">
             <${QI.Toggle} id="t-rn" label="Random student names" hint="Students get a fun name like SpeedyTaco instead of typing one." on=${h.randomNames} onChange=${v => up(s => { s.host.randomNames = v; })} />
             <${QI.Toggle} id="t-late" label="Allow late joiners" hint="Students can still join after you start." on=${h.late} onChange=${v => up(s => { s.host.late = v; })} />
-            <${QI.Toggle} id="t-ns" label="No stealing" hint="Players can\u2019t take or swap points. Good when it gets heated." on=${!!h.noSteal} onChange=${v => up(s => { s.host.noSteal = v; })} />
             <${QI.Toggle} id="t-show" label="Show answers" hint="Show the right answer after each question." on=${h.showAnswers} onChange=${v => up(s => { s.host.showAnswers = v; })} />
             <${QI.Toggle} id="t-rw" label="Island rewards" hint="Students earn coins and XP for their islands." on=${h.rewards} onChange=${v => up(s => { s.host.rewards = v; })} />
           </div>
           <${QI.Btn} kind="teal" size="lg" icon="Play" className="w-full mt-3" onClick=${() => host(sel)}>Host ${m.n}</${QI.Btn}>
         </aside>`}
-      </div>
+      </main>
     </div>`;
   };
 
@@ -124,22 +123,23 @@
   const EVT = {
     trek: p => pick([[`${p.n} took the risky trail`, rand(12, 24)], [`${p.n} reached the next stop`, rand(6, 12)]]),
     case: p => pick([[`${p.n} questioned the baker`, 0], [`${p.n} ruled out two suspects`, 0], [`${p.n} solved a case!`, rand(80, 120)]]), stack: p => pick([[`${p.n} added a floor`, 1], [`${p.n} dropped it perfectly`, 1]]),
-    treasure: (p, o) => pick([[`${p.n} opened a chest`, rand(40, 160)], [`${p.n} doubled their gold`, 'x2'], [`${p.n} took gold from ${o.n}`, 'steal'], [`${p.n} found a big chest`, rand(150, 300)]]),
-    race: p => [`${p.n} sailed ahead`, 1], hack: (p, o) => pick([[`${p.n} earned some bits`, rand(60, 180)], [`${p.n} hacked ${o.n}`, 'steal'], [`${p.n} guessed a password`, 'steal']]), tower: p => pick([[`${p.n}\u2019s ninja stopped a bot`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} stayed on the rocks`, 1], boss: p => [`${p.n} hit the storm`, rand(10, 25)], classic: p => [`${p.n} got one right`, rand(600, 1000)]
+    treasure: p => pick([[`${p.n} dove deeper`, 0], [`${p.n} swam up with 30 gold`, 30], [`${p.n} swam up with 60 gold`, 60], [`${p.n} went back down`, 0]]),
+    race: p => pick([[`${p.n} sailed ahead`, 1], [`${p.n} is waiting for a wave`, 0], [`${p.n} caught a big wave!`, 3]]),
+    hack: p => pick([[`${p.n} tried a code`, 0], [`${p.n} worked out a clue`, 0], [`${p.n} opened a safe!`, rand(3, 5) * 20]]),
+    tower: p => pick([[`${p.n}\u2019s ninja stopped a bot`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} jumped to a higher rock`, 1],
+    boss: p => pick([[`${p.n} hit the storm`, 10], [`${p.n} charged up`, 0], [`${p.n} did a charged strike!`, 30]]), classic: p => [`${p.n} got one right`, rand(600, 1000)]
   };
   // what a player's page needs to know about the game
-  QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set, opt: { ns: !!(h.noSteal || H.cls && S.cls.noSteal), rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal) } }; };
+  QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set, opt: { rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal) } }; };
   QI.LiveHost = function LiveHost() {
     const { S, up, go, sfx } = QI.useApp();
     const H = S.ctx.host, m = QI.modeOf(H && H.mode), set = QI.findSet(S, H && H.setId);
     const timed = S.host.end === 'time', goal = S.host.goal && S.host.goalMode === m.id ? S.host.goal : m.goal;
     // bots: pretend players the teacher added. Real players live in QI.Net and are read fresh each time.
-    const [bots, setBots] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1, pw: ['PICKLE', 'TACO', 'ROCKET', 'COOKIE', 'NOODLE', 'COMET'][rand(0, 5)] + rand(10, 99) }; }));
+    const [bots, setBots] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1 }; }));
     const plays = useMemo(() => set.questions.map((q, i) => i).filter(i => QI.playable(set.questions[i])), []);
     const N = QI.useNet(ev => {
       if (ev.t === 'answer') { const i = plays[ev.i]; if (i !== undefined) { qStats[i].t++; if (ev.ok) qStats[i].r++; } if (ev.ok && (ev.p.streak >= 3 && ev.p.streak % 3 === 0 || Math.random() < 0.4)) news(ev.p.streak >= 3 && ev.p.streak % 3 === 0 ? `${ev.p.n} got ${ev.p.streak} in a row!` : `${ev.p.n} got one right`, ev.p.blook); }
-      if (ev.t === 'steal') news(ev.v ? `${ev.p.n} took ${fmt(ev.v)} ${m.id === 'hack' ? 'bits' : 'gold'} from ${ev.o.n}` : `${ev.p.n} swapped with ${ev.o.n}`, ev.p.blook);
-      if (ev.t === 'stealbot') setBots(l => l.map(b => b.id !== ev.to ? b : { ...b, score: ev.swap ? ev.v : Math.max(0, b.score - ev.v) }));
       if (ev.t === 'join') news(ev.back ? `${ev.p.n} is back` : `${ev.p.n} joined`, ev.p.blook);
     });
     const news = (msg, blook) => setFeed(f => [{ id: Math.random(), msg, blook }].concat(f).slice(0, 7));
@@ -150,8 +150,8 @@
     QI.useMusic(!paused);
     const [qStats] = useState(() => set.questions.map(q => ({ q: q.q, r: 0, t: 0 })));
     const ps = (N.role === 'host' ? N.here() : []).concat(bots), latest = useRef(ps); latest.current = ps;
-    const boss = m.id === 'boss' ? (() => { const n0 = Math.max(1, size.current), hit = ps.reduce((a, p) => a + p.score, 0), miss = ps.reduce((a, p) => a + p.tries - p.right, 0), max = timed ? Math.max(240, 150 * n0) : goal; return { max, hp: Math.max(0, max - hit), shield: Math.max(0, Math.round(100 - miss * 100 / (8 * n0))) }; })() : null;
-    const done = useRef(false), calm = !!(S.host.noSteal || H && H.cls && S.cls.noSteal);
+    const boss = m.id === 'boss' ? (() => { const n0 = Math.max(1, size.current), hit = ps.reduce((a, p) => a + p.score, 0), miss = ps.reduce((a, p) => a + p.tries - p.right, 0), max = timed ? Math.max(240, 150 * n0) : goal; return { max, hp: Math.max(0, max - hit), shield: Math.max(0, Math.min(100, Math.round(100 - (miss - 1.5 * ps.reduce((a, p) => a + (p.fix || 0), 0)) * 100 / (8 * n0)))) }; })() : null;
+    const done = useRef(false);
     const finish = (list, won) => {
       if (done.current) return; done.current = true; sfx('win'); size.current = 0;
       const players = list.map(p => ({ id: p.id, n: p.n, blook: p.blook, right: p.right, tries: Math.max(p.tries, 1), best: p.best || 0, score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
@@ -161,7 +161,7 @@
       up(s => { s.room = null; const hc = H && H.cls || null; g.cls = hc; s.history.push(g); if (hc) { QI.addBricks(s, hc, Math.round(correct / 2)); QI.classLearn(s, hc, set.subject, correct); if (s.cls.id === hc) s.roster.forEach(r => { const pl = players.find(x => x.id === r.id); if (pl) r.xp += pl.right * 10; }); } s.ctx.lastGameId = g.id; s.ctx.bricks = Math.round(correct / 2); });
       go('podium');
     };
-    const rows = list => list.slice().sort((a, b) => b.score - a.score).map(p => ({ i: p.id, n: p.n, b: p.blook, s: Math.round(p.score), x: p.x === 0 ? 0 : 1, p: m.id === 'hack' ? p.pw || undefined : undefined }));
+    const rows = list => list.slice().sort((a, b) => b.score - a.score).map(p => ({ i: p.id, n: p.n, b: p.blook, s: Math.round(p.score), x: p.x === 0 ? 0 : 1 }));
     // the class starts together, then hears the scores and the clock once a second
     const clock = useRef(left); clock.current = left;
     useEffect(() => { if (QI.Net.role === 'host') QI.Net.begin(timed ? left : null); }, []);
@@ -180,11 +180,7 @@
             const qi = rand(0, qStats.length - 1), ok = Math.random() < p.acc;
             p.tries++; qStats[qi].t++; p.x = ok ? 1 : 0; p.streak = ok ? p.streak + 1 : 0; p.best = Math.max(p.best, p.streak); if (!ok) return;
             p.right++; qStats[qi].r++;
-            const other = pick(next.filter(o => o !== p)) || p;
-            let [msg, val] = (EVT[m.id] || EVT.classic)(p, other); if (calm && val === 'steal') { msg = `${p.n} earned a bonus`; val = rand(40, 120); }
-            if (val === 'x2') p.score = Math.max(p.score * 2, 50);
-            else if (val === 'steal') { const take = Math.round(other.score * 0.2); if (!calm) other.score -= take; p.score += take; }
-            else p.score += val;
+            const [msg, val] = (EVT[m.id] || EVT.classic)(p); p.score += val; if (m.id === 'boss' && Math.random() < 0.3) p.fix = (p.fix || 0) + 1;
             if (Math.random() < 0.35) ev.push({ id: Math.random(), msg, blook: p.blook });
           });
           if (ev.length) setFeed(f => ev.concat(f).slice(0, 7));

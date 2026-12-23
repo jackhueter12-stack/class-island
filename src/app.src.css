@@ -337,3 +337,9 @@ body.ground { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www
 [data-boil='3']:is(.btn, .inked, .ans, .menu-item, [class*='rounded-xl'], [class*='rounded-2xl']) { border-radius: 19px 13px 11px 16px / 11px 18px 15px 20px; }
 [data-boil='2'].card { border-radius: 17px 25px 18px 26px / 24px 17px 25px 18px; }
 [data-boil='3'].card { border-radius: 26px 19px 16px 23px / 17px 25px 22px 27px; }
+/* bigger answers for the youngest */
+.kid-q { line-height: 1.35 !important; }
+.ans-kid.ans-kid .ans { min-height: 92px; font-size: 1.6rem; overflow-wrap: normal; }
+.ans-kid.ans-kid .ans-shape { display: none; }
+.ans-kid.ans-kid .ans > span.flex-1 { text-align: center; }
+@media (min-width: 640px) { .ans-kid.ans-kid .ans { min-height: 128px; font-size: 2.7rem; } }

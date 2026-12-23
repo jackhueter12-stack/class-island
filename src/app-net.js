@@ -23,7 +23,7 @@
   const send = (c, m) => { try { if (c && c.open) c.send(JSON.stringify(m)); } catch (e) { } };
   // a question set, rebuilt from only the parts a game needs
   const packQ = q => ({ q: q.q, a: q.a, c: q.c, t: q.t, type: q.type, x: q.x, lv: q.lv, img: q.img });
-  const cleanSet = s => ({ id: 'live', title: str(s.title, 80) || 'Question set', subject: D.SUBJECTS[s.subject] ? s.subject : 'Math', color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#18808A', icon: str(s.icon, 24), questions: (Array.isArray(s.questions) ? s.questions : []).slice(0, 300).map(q => ({ q: txt(q.q, 400), a: (Array.isArray(q.a) ? q.a : []).slice(0, 8).map(a => txt(a, 200)), c: num(q.c, 7), t: Math.max(5, num(q.t, 300)) || 20, type: ['tf', 'short', 'order'].includes(q.type) ? q.type : undefined, x: txt(q.x, 400) || undefined, lv: num(q.lv, 3) || 1, img: typeof q.img === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(q.img) ? q.img : null })).filter(QI.playable) });
+  const cleanSet = s => ({ id: 'live', read: !!s.read, title: str(s.title, 80) || 'Question set', subject: D.SUBJECTS[s.subject] ? s.subject : 'Math', color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#18808A', icon: str(s.icon, 24), questions: (Array.isArray(s.questions) ? s.questions : []).slice(0, 300).map(q => ({ q: txt(q.q, 400), a: (Array.isArray(q.a) ? q.a : []).slice(0, 8).map(a => txt(a, 200)), c: num(q.c, 7), t: Math.max(5, num(q.t, 300)) || 20, type: ['tf', 'short', 'order'].includes(q.type) ? q.type : undefined, x: txt(q.x, 400) || undefined, lv: num(q.lv, 3) || 1, img: typeof q.img === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(q.img) ? q.img : null })).filter(QI.playable) });
 
   N.cleanSet = cleanSet;
   // the connection library is only fetched when someone hosts or joins
@@ -84,13 +84,9 @@
       if (!p || p.conn !== c) return; p.seen = Date.now();
       if (m.t === 'beat') return;
       if (N.phase !== 'live' || N.paused && m.t !== 'u') return;
-      if (m.t === 'u') { p.score = num(m.s); p.x = m.x === 0 ? 0 : 1; p.pw = str(m.p, 14) || null; tell({ t: 'score' }); }
+      if (m.t === 'u') { p.score = num(m.s); p.x = m.x === 0 ? 0 : 1; tell({ t: 'score' }); }
       if (m.t === 'a') { p.tries++; if (m.ok === true) { p.right++; p.streak++; p.best = Math.max(p.best || 0, p.streak); } else p.streak = 0; tell({ t: 'answer', p, i: num(m.i, 999), ok: m.ok === true }); }
-      if ((m.t === 'steal' || m.t === 'swap') && !N.info.opt.ns && ['treasure', 'hack'].includes(N.info.mode)) {
-        const o = N.players.get(m.to), v = num(m.v);
-        if (o && o !== p) { if (m.t === 'steal') { const take = Math.min(v, Math.round(o.score * 0.3) + 60); send(o.conn, { t: 'lost', v: take, by: p.n }); tell({ t: 'steal', p, o, v: take }); } else { send(o.conn, { t: 'setto', v, by: p.n }); tell({ t: 'steal', p, o, v: 0 }); } }
-        else tell({ t: 'stealbot', p, to: m.to, v, swap: m.t === 'swap' });
-      }
+      if (m.t === 'fix' && N.info.mode === 'boss') { p.fix = Math.min((p.fix || 0) + 1, p.right); tell({ t: 'score' }); }
     });
     c.on('close', () => { if (p && p.conn === c) { p.on = false; tell({ t: 'gone', p }); if (N.phase === 'lobby') setTimeout(() => { if (!p.on && N.phase === 'lobby') { N.players.delete(p.id); tell(); } }, 7000); } });
     c.on('error', () => { });
@@ -99,7 +95,7 @@
   const all = m => N.players.forEach(p => p.on && send(p.conn, m));
   N.kick = id => { const p = N.players.get(id); if (!p) return; send(p.conn, { t: 'no', why: 'out' }); p.out = true; p.on = false; const c = p.conn; setTimeout(() => { try { c.close(); } catch (e) { } }, 400); tell(); };
   N.here = () => [...N.players.values()].filter(p => !p.out && (p.on || N.phase === 'live'));
-  N.begin = left => { N.phase = 'live'; N.left = left; N.paused = false; N.players.forEach(p => Object.assign(p, { score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1, pw: null })); all({ t: 'go', left }); };
+  N.begin = left => { N.phase = 'live'; N.left = left; N.paused = false; N.players.forEach(p => Object.assign(p, { score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1, fix: 0 })); all({ t: 'go', left }); };
   N.pause = on => { N.paused = on; all({ t: 'pause', on }); };
   N.board = (rows, left, boss) => { N.left = left; all({ t: 'board', rows: rows.slice(0, MAX + 10), left, boss }); };
   N.end = (rows, won) => { N.phase = 'end'; N.players.forEach(p => p.on && send(p.conn, { t: 'end', rank: rows.findIndex(r => r.id === p.id) + 1, of: rows.length, won, top: rows.slice(0, 3).map(r => r.n) })); };
@@ -144,18 +140,17 @@
     if (!m) return;
     if (m.t === 'info') { const mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; N.info = { mode, title: str(m.title, 80), live: !!m.live, late: m.late !== false, rn: !!m.rn }; if (N.state === 'lost') { N.hello(N.me.n, N.me.b); return; } N.state = 'found'; if (end) end(m.live && m.late === false && seat().code !== N.code ? 'late' : null); return; }
     if (m.t === 'in' && N.state === 'in') return;
-    if (m.t === 'in') { const o = m.opt || {}, back = N.state === 'lost'; N.state = 'in'; N.me = { ...N.me, id: str(m.id, 12), n: str(m.n, 20) }; N.mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; if (!back || !N.set) N.set = cleanSet(m.set || {}); N.opt = { ns: !!o.ns, rw: o.rw !== false, show: o.show !== false, goal: num(o.goal) || null }; N.left = m.left === null || m.left === undefined ? null : num(m.left); N.paused = !!m.paused; if (!back) N.start = num(m.s); last = ''; if (m.live) { N.phase = 'live'; if (!back) tell({ t: 'go' }); } tell({ t: 'in', back }); return; }
+    if (m.t === 'in') { const o = m.opt || {}, back = N.state === 'lost'; N.state = 'in'; N.me = { ...N.me, id: str(m.id, 12), n: str(m.n, 20) }; N.mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; if (!back || !N.set) N.set = cleanSet(m.set || {}); N.opt = { rw: o.rw !== false, show: o.show !== false, goal: num(o.goal) || null }; N.left = m.left === null || m.left === undefined ? null : num(m.left); N.paused = !!m.paused; if (!back) N.start = num(m.s); last = ''; if (m.live) { N.phase = 'live'; if (!back) tell({ t: 'go' }); } tell({ t: 'in', back }); return; }
     if (m.t === 'no') { const why = ['full', 'late', 'out'].includes(m.why) ? m.why : 'none'; drop(); if (why !== 'out') saveSeat(null); Object.assign(N, { role: null, state: 'off', why }); tell({ t: 'no', why }); return; }
     if (N.state !== 'in') return;
     if (m.t === 'go') { N.phase = 'live'; N.left = m.left === null ? null : num(m.left); N.start = 0; N.paused = false; N.rows = []; last = ''; tell({ t: 'go' }); }
     if (m.t === 'pause') { N.paused = !!m.on; tell(); }
-    if (m.t === 'board') { N.left = m.left === null || m.left === undefined ? null : num(m.left); N.rows = (Array.isArray(m.rows) ? m.rows : []).slice(0, 80).map(r => ({ id: str(r.i, 12), n: str(r.n, 20), blook: animal(r.b), s: num(r.s), x: r.x === 0 ? 0 : 1, pw: str(r.p, 14) || null })); N.boss = m.boss ? { hp: num(m.boss.hp), max: Math.max(1, num(m.boss.max)), shield: num(m.boss.shield, 100) } : null; tell({ t: 'board' }); }
-    if (m.t === 'lost' || m.t === 'setto') tell({ t: m.t, v: num(m.v), by: str(m.by, 20) });
+    if (m.t === 'board') { N.left = m.left === null || m.left === undefined ? null : num(m.left); N.rows = (Array.isArray(m.rows) ? m.rows : []).slice(0, 80).map(r => ({ id: str(r.i, 12), n: str(r.n, 20), blook: animal(r.b), s: num(r.s), x: r.x === 0 ? 0 : 1 })); N.boss = m.boss ? { hp: num(m.boss.hp), max: Math.max(1, num(m.boss.max)), shield: num(m.boss.shield, 100) } : null; tell({ t: 'board' }); }
     if (m.t === 'end') { N.phase = 'end'; tell({ t: 'end', rank: num(m.rank, 99), of: num(m.of, 99), won: !!m.won }); }
     if (m.t === 'lobby') { N.phase = 'lobby'; N.info = { ...N.info, mode: m.mode, title: str(m.title, 80) }; N.state = 'found'; send(conn, { t: 'beat' }); N.state = 'in'; tell({ t: 'lobby', mode: m.mode }); }
     if (m.t === 'bye') { N.state = 'over'; const live = N.phase === 'live'; N.phase = 'end'; tell({ t: 'hostgone', live }); }
   }
-  N.put = (s, x, p) => { const k = s + '|' + x + '|' + p; if (N.role !== 'player' || N.phase !== 'live' || N.state !== 'in' || k === last) return; last = k; send(conn, { t: 'u', s, x, p }); };
+  N.put = (s, x) => { const k = s + '|' + x; if (N.role !== 'player' || N.phase !== 'live' || N.state !== 'in' || k === last) return; last = k; send(conn, { t: 'u', s, x }); };
   N.tell = m => { if (N.role === 'player') send(conn, m); };
 
   // leave, or close the room
