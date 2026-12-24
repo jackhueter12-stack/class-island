@@ -70,7 +70,7 @@
   QI.Lobby = function Lobby() {
     const { S, up, go, toast, sfx } = QI.useApp();
     const H = S.ctx.host;
-    const [ask, setAsk] = useState(null), [qr, setQr] = useState(false);
+    const [ask, setAsk] = useState(null), [qr, setQr] = useState(false); QI.useMusic(true);
     const set = QI.findSet(S, H && H.setId), m = QI.modeOf(H && H.mode);
     const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length ? S.roster.map(r => [r.n, r.blook, r.id]) : quick; }, []);
     const N = QI.useNet(ev => { if (ev.t === 'join' && !ev.back) sfx('join'); if (ev.t === 'newcode') up(s => { if (!s.ctx.host) return; const code = QI.code6(); s.ctx.host.code = code; QI.openRoom(s, s.ctx.host.setId, s.ctx.host.mode, code, s.ctx.host.cls); }); });
@@ -99,7 +99,7 @@
     return html`<div className="min-h-[100dvh] relative overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-[330px] sm:h-[300px] border-b-[5px] border-ink" style=${{ background: m.color }} aria-hidden="true"></div>
       <header className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-5">
-        <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="flex items-center gap-3 min-w-0"><${QI.FullBtn} /><span className="bg-white !text-ink border-[3px] border-ink rounded-xl px-3 py-1 text-lg sm:text-xl leading-tight truncate">${set.title}</span></span></div>
+        <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="flex items-center gap-3 min-w-0"><${QI.MusicBtn} size="sm" /><${QI.FullBtn} /><span className="bg-white !text-ink border-[3px] border-ink rounded-xl px-3 py-1 text-lg sm:text-xl leading-tight truncate">${set.title}</span></span></div>
         <div className="mt-4 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
           <div className="hidden lg:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
           <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center xl:flex xl:items-center xl:gap-5 xl:text-left"><button type="button" onClick=${() => setQr(true)} aria-label="Show the QR code bigger" className="hidden xl:block shrink-0 -ml-3 rounded-xl focus-ring"><${QI.QR} text=${QI.Net.link(H.code)} label="QR code that opens this game" className="w-[178px] h-[178px]" /></button><div className="flex-1 min-w-0 text-center">
@@ -126,7 +126,7 @@
     treasure: p => pick([[`${p.n} dove deeper`, 0], [`${p.n} swam up with 30 gold`, 30], [`${p.n} swam up with 60 gold`, 60], [`${p.n} went back down`, 0]]),
     race: p => pick([[`${p.n} sailed ahead`, 1], [`${p.n} is waiting for a wave`, 0], [`${p.n} caught a big wave!`, 3]]),
     hack: p => pick([[`${p.n} tried a code`, 0], [`${p.n} worked out a clue`, 0], [`${p.n} opened a safe!`, rand(3, 5) * 20]]),
-    tower: p => pick([[`${p.n}\u2019s ninja stopped a bot`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} jumped to a higher rock`, 1],
+    tower: p => pick([[`${p.n}\u2019s ninja stopped a toy`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} jumped to a higher rock`, 1],
     boss: p => pick([[`${p.n} hit the storm`, 10], [`${p.n} charged up`, 0], [`${p.n} did a charged strike!`, 30]]), classic: p => [`${p.n} got one right`, rand(600, 1000)]
   };
   // what a player's page needs to know about the game
@@ -147,7 +147,7 @@
     const [left, setLeft] = useState(S.host.minutes * 60);
     const [feed, setFeed] = useState([]);
     const [paused, setPaused] = useState(false);
-    QI.useMusic(!paused);
+    QI.useMusic(!paused, m.id === 'tower' ? 'ninja' : 'isle');
     const [qStats] = useState(() => set.questions.map(q => ({ q: q.q, r: 0, t: 0 })));
     const ps = (N.role === 'host' ? N.here() : []).concat(bots), latest = useRef(ps); latest.current = ps;
     const boss = m.id === 'boss' ? (() => { const n0 = Math.max(1, size.current), hit = ps.reduce((a, p) => a + p.score, 0), miss = ps.reduce((a, p) => a + p.tries - p.right, 0), max = timed ? Math.max(240, 150 * n0) : goal; return { max, hp: Math.max(0, max - hit), shield: Math.max(0, Math.min(100, Math.round(100 - (miss - 1.5 * ps.reduce((a, p) => a + (p.fix || 0), 0)) * 100 / (8 * n0)))) }; })() : null;
@@ -201,7 +201,7 @@
         <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-3xl sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg truncate mt-1">${set.title}, Game ID ${H.code.slice(0, 3)} ${H.code.slice(3)}</p></div>
         <div className="font-display font-bold text-2xl sm:text-4xl tabular-nums flex items-center gap-2 py-1  bg-white text-ink border-[3px] border-ink rounded-2xl px-4 sm:!py-1.5" aria-live="off">${timed ? html`<${QI.Icon} n="Timer" size=${32} />${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}` : html`<${QI.Icon} n="Target" size=${32} />${fmt(goal)} ${m.unit}`}</div>
         <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${hold}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
-        <${QI.FullBtn} size="md" /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
+        <${QI.MusicBtn} /><${QI.FullBtn} size="md" /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
       </header></div>
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="card text-ink p-4 sm:p-6">

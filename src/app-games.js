@@ -12,8 +12,8 @@
     return html`<div className="relative" style=${{ height: sorted.length * ROW + 'px' }}>
       ${players.map(p => { const r = sorted.indexOf(p); return html`<div key=${p.id} className=${cx('lb-row absolute inset-x-0 flex items-center gap-2.5 h-11 px-2.5 rounded-xl', p.me ? 'bg-brand/10 ring-2 ring-brand' : 'bg-slate-50')} style=${{ transform: `translateY(${r * ROW}px)` }}>
         <span className=${cx('w-7 h-7 rounded-lg grid place-items-center font-display font-bold text-sm shrink-0', r === 0 ? 'bg-sun text-ink' : 'bg-white text-slate-600')}>${order.indexOf(p) + 1}</span>
-        <${QI.Blook} id=${p.blook} className="w-9 h-9 shrink-0" /><span className="font-bold text-ink truncate flex-1 min-w-0">${p.me ? 'You' : p.n}</span>
-        <span className="font-display font-bold text-ink tabular-nums">${fmt(val(p))}<span className="text-xs text-slate-600"> ${unit}</span></span>
+        <${QI.Blook} id=${p.blook} className="w-9 h-9 shrink-0" /><span className="font-bold text-ink flex-1 min-w-0 leading-none line-clamp-2 break-words">${p.me ? 'You' : QI.wrapName(p.n)}</span>
+        <span className="font-display font-bold text-ink tabular-nums">${fmt(val(p))}${unit && html`<span className="text-sm text-slate-600"> ${unit}</span>`}</span>
       </div>`; })}
     </div>`;
   }
@@ -45,7 +45,6 @@
     const [popStreak, setPopStreak] = useState(null);
     useEffect(() => { if (!popStreak) return; const t = setTimeout(() => setPopStreak(null), 1300); return () => clearTimeout(t); }, [popStreak && popStreak.id]);
     const [, force] = useState(0);
-    QI.useMusic(!res && M !== 'tower');
     const st = useRef(null), TOP = 15, GOAL = 12, LOCKQ = 16;
     // the first time someone plays a game, show how it works
     const [how, setHow] = useState(() => !G0.live && M !== 'tower' && !(S.prefs.how || {})[M]);
@@ -87,7 +86,7 @@
     const endIn = (f, ms) => { g.ending = true; setTimeout(() => { if (st.current === g) f(); }, ms); };
     // a question you miss comes back a few questions later, which is when trying again helps most
     const deal = () => { const i = (g.redo || []).findIndex(r => g.n >= r.at); if (i < 0) return deck(); const r = g.redo.splice(i, 1)[0]; return { ...QI.deal(r.src), again: true }; };
-    const nextQ = () => { if (g.over || g.ending || g.tw.live ) return; if (LV && M === 'trek' && (g.trek.at >= 8 || g.trek.sup <= 0)) { g.bank += g.trek.loot; g.trek = QI.trekState(); } setQ(deal()); setPhase(M === 'trek' && !g.trek.cur ? 'path' : 'q'); setMsg(null); refresh(); };
+    const nextQ = () => { if (g.over || g.ending || g.tw.live) return; if (LV && M === 'trek' && (g.trek.at >= 8 || g.trek.sup <= 0)) { g.bank += g.trek.loot; g.trek = QI.trekState(); } setQ(deal()); setPhase(M === 'trek' && !g.trek.cur ? 'path' : 'q'); setMsg(null); refresh(); };
     // move on after a moment, unless the player already pressed Next; wait longer when there's a reason to read
     const nextIn = (ms, ok) => { const k = live.current.key; setTimeout(() => { if (st.current === g && live.current.key === k) nextQ(); }, !ok && q.x ? Math.max(ms, 1500 + q.x.length * 45) : ms); };
     const settle = (win, quiet) => {
@@ -118,7 +117,9 @@
     const placeTitle = r => r === 1 ? 'You won!' : r === 2 ? '2nd place!' : r === 3 ? '3rd place!' : `${nth(r)} place`;
 
     // let them see the right answer light up, then ask what they want to do with it
-    const choose = () => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) setPhase('pick'); }, 700); };
+    const choose = () => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) setPhase('pick'); }, 1100); };
+    // same idea for the games that go straight on to something else
+    const later = f => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) { f(); refresh(); } }, 1100); };
     /* ----- answers ----- */
     const onPick = (ok, i, left, typed) => {
       g.tries++; g.n++; (g.answers = g.answers || []).push({ src: q.src, q: q.q, pick: typed || (q.opts[i] || {}).t || '', right: q.right, ok, x: q.x, lv: q.lv });
@@ -129,7 +130,7 @@
       if (M === 'classic') {
         if (ok) me.score += 500 + Math.round(Math.min(1, (left || 0) / q.t) * 500);
         bots.forEach(b => { if (Math.random() < b.acc) b.score += 500 + rand(0, 450); });
-        setMsg(ok ? { good: true, t: `Right! +${500 + Math.round(Math.min(1, (left || 0) / q.t) * 500)} points` } : { good: false, t: 'Not this time.' });
+        setMsg(ok ? { good: true, t: `+${500 + Math.round(Math.min(1, (left || 0) / q.t) * 500)} points` } : { good: false, t: 'No points for that one.' });
         setPhase('after');
         if (!LV && g.n >= 10) endIn(() => { const r = rank(p => p.score); finish(r <= 3, placeTitle(r), `You scored ${me.score.toLocaleString()} points.`); }, 1300);
         else nextIn(1800, ok);
@@ -147,11 +148,11 @@
       }
       if (M === 'case') {
         bots.forEach(b => { if (Math.random() < b.acc * 0.3) b.gold += rand(60, 110); });
-        if (ok) { const known = new Set(g.cs.clues.filter(x => !x.not).map(x => x.k)); if (known.size >= 4) { setMsg({ good: true, t: 'Every witness has told you what they know.' }); g.acc = false; setPhase('think'); } else { setMsg(null); setPhase('ask'); sfx('pop'); } } else { setMsg({ good: false, t: 'The witness walked away.' }); setPhase('after'); if (!LV && g.n >= CASEQ) endIn(caseEnd, !ok && q.x ? 1500 + q.x.length * 45 : 1500); else nextIn(1500, ok); }
+        if (ok) { const known = new Set(g.cs.clues.filter(x => !x.not).map(x => x.k)); if (known.size >= 4) later(() => { setMsg({ good: true, t: 'Every witness has told you what they know.' }); g.acc = false; setPhase('think'); }); else later(() => { setPhase('ask'); sfx('pop'); }); } else { setMsg({ good: false, t: 'The witness walked away.' }); setPhase('after'); if (!LV && g.n >= CASEQ) endIn(caseEnd, !ok && q.x ? 1500 + q.x.length * 45 : 1500); else nextIn(1500, ok); }
       }
       if (M === 'stack') {
         bots.forEach(b => { if (!b.gold) b.gold = 1; if (Math.random() < b.acc * 0.86) b.gold++; });
-        if (ok) { QI.stackLoad(g.tw); setMsg(null); setPhase('drop'); } else { const lost = QI.stackGust(g.tw); me.gold = g.tw.floors.length; setMsg({ good: false, t: lost ? 'A gust of wind took the top floor!' : 'A gust of wind! Your tower held.' }); setPhase('after'); towerNext(1400, ok); }
+        if (ok) later(() => { QI.stackLoad(g.tw); setPhase('drop'); }); else { const lost = QI.stackGust(g.tw); me.gold = g.tw.floors.length; setMsg({ good: false, t: lost ? 'A gust of wind took the top floor!' : 'A gust of wind! Your tower held.' }); setPhase('after'); towerNext(1400, ok); }
       }
       if (M === 'treasure') {
         if (ok) { const r = QI.diveDown(g.dv); sfx('coin'); if (r.floor) { setMsg({ good: true, t: `You reached the sea floor and brought up ${r.floor} gold!` }); sfx('win'); setPhase('after'); nextIn(1700, ok); } else { choose(); } }
@@ -171,7 +172,7 @@
         const c = g.cl;
         if (ok) { const two = g.streak % 3 === 0; c.h += two ? 2 : 1; c.best = Math.max(c.best, c.h); c.jump = Date.now(); setMsg({ good: true, t: two ? 'Three in a row! Double jump!' : 'Up you go!' }); if (!LV && c.h >= TOP) { c.h = TOP; endIn(() => finish(true, 'You made it to the top!', `You climbed all ${TOP} rocks and the lava never caught you for long.`), 1100); setPhase('after'); refresh(); return; } }
         else setMsg({ good: false, t: 'Not that one. The lava waits while you read.' });
-        setPhase('after'); nextIn(ok ? 750 : 1500, ok);
+        setPhase('after'); nextIn(ok ? 1200 : 1600, ok);
       }
       if (M === 'boss') {
         me.hit = ok; g.lastDmg = 0; g.lastMiss = 0;
@@ -180,14 +181,14 @@
       if (M === 'tower') {
         const bonus = ok && g.streak % 3 === 0 ? 25 : 0;
         const chi = ok ? QI.ninjaGain(g.nd, 60 + bonus) : 0;
-        setMsg(ok ? { good: true, t: `Right! +${chi} chi${bonus ? ' (streak bonus)' : ''}` } : { good: false, t: 'No chi this time.' });
-        setPhase('after'); nextIn(900, ok);
+        setMsg(ok ? { good: true, t: `+${chi} chi${bonus ? ' (streak bonus)' : ''}` } : { good: false, t: 'No chi this time.' });
+        setPhase('after'); nextIn(1300, ok);
       }
       refresh();
     };
     /* ----- Detective Cove: ask, think, accuse ----- */
     const CASEQ = 14, caseEnd = () => { const r = rank(p => p.gold); finish(g.cs.solved > 0 && r <= 4, g.cs.solved ? `${g.cs.solved} ${g.cs.solved === 1 ? 'case' : 'cases'} solved!` : 'The thief got away', g.cs.solved ? `${fmt(g.cs.pts)} points. You came ${['1st', '2nd', '3rd'][r - 1] || r + 'th'}.` : 'You\u2019ll catch them next time.'); };
-    const caseAsk = k => { const c = QI.caseAsk(g.cs, k); sfx('coin'); setMsg({ good: true, t: c.text }); g.acc = false; setPhase('think'); refresh(); };
+    const caseAsk = k => { const c = QI.caseAsk(g.cs, k); sfx('coin'); setMsg(null); g.acc = false; setPhase('think'); refresh(); };
     const caseAccuse = id => { const r = QI.caseAccuse(g.cs, id); g.acc = false; sfx(r.ok ? 'fanfare' : 'bad'); if (r.ok) { me.gold = g.cs.pts; setMsg({ good: true, t: `Got them! +${r.p} points` }); } else setMsg({ good: false, t: `It wasn\u2019t ${D.BLOOKS[id].n}. ${r.why}` }); setPhase('think'); refresh(); };
     const caseGo = () => { if (g.cs.done) QI.caseNext(g.cs); if (!LV && (g.cs.solved >= 3 || g.n >= CASEQ)) { caseEnd(); return; } nextQ(); };
     /* ----- Tower Up: the floor lands where you let go ----- */
@@ -265,9 +266,10 @@
     const leave = () => { if (!g.over) { const pay = settle(false); if (pay && pay.right) toast(`Saved: ${pay.right} right, +${pay.xp} XP.`, 'good'); } out(); };
 
     // Ninja Defense in a real game: when the lanterns go out you start a new garden, and the bots you stopped still count
-    const again2 = (won) => { if (Date.now() - (g.re || 0) < 1500) return; g.re = Date.now(); g.bank += g.nd.kills; g.nd = Object.assign(QI.ninjaState(), { chi: 200 }); g.nr++; toast(won ? 'The lanterns held! Here comes a new garden.' : `The lanterns went dark. New garden!${g.bank ? ' The bots you stopped still count.' : ''}`, won ? 'good' : undefined); refresh(); };
+    const again2 = (won) => { if (Date.now() - (g.re || 0) < 1500) return; g.re = Date.now(); g.bank += g.nd.kills; g.nr++; g.nd = Object.assign(QI.ninjaState(g.nr), { started: true }); toast(won ? 'The lanterns held! Here comes a new garden.' : `The lanterns went dark. New garden!${g.bank ? ' The enemies you stopped still count.' : ''}`, won ? 'good' : undefined); refresh(); };
     useEffect(() => { if (LV && M === 'tower' && g.nd.started) { g.nd.paused = net.paused; refresh(); } }, [net.paused]);
 
+    QI.readAll = !!set.read && !LV;
     /* ----- arena drawings ----- */
     const clockText = g.left === null || g.left === undefined ? `First to ${fmt(net.opt.goal || mode.goal)}` : `${Math.floor(Math.max(0, g.left) / 60)}:${String(Math.max(0, g.left) % 60).padStart(2, '0')}`;
     // the scenes have room for eight animals: you and the seven in front
@@ -282,10 +284,10 @@
       if (M === 'race') return html`<div className="card p-3 sm:p-4"><div className="relative rounded-2xl overflow-hidden water">
           <div className="absolute right-[-5%] inset-y-[-4%] w-[16%] rounded-l-[45%] bg-[#F3CF86] border-l-4 border-[#81652F]"></div><div className="absolute right-[1%] inset-y-[8%] w-[6%] rounded-l-[40%] bg-[#6DBE55] border-l-4 border-[#28652E]"></div><div className="absolute right-[10.5%] inset-y-0 w-[6px]" style=${{ background: 'repeating-linear-gradient(180deg,#2B2A3A 0 8px,#fff 8px 16px)' }}></div><div className="absolute right-[5%] top-1 w-1 h-9 bg-[#8A5A34] rounded-full"></div><div className="absolute right-[5%] top-1 translate-x-1 w-6 h-4 bg-sun border-2 border-ink rounded-r-md flag"></div>
           ${crowd.map((p, i) => html`<div key=${p.id} className=${cx('relative h-14 sm:h-16 border-b-2 border-dashed border-white/50 last:border-0', p.me && 'bg-white/20')}>
-            <span className=${cx('absolute left-1.5 top-1/2 -translate-y-1/2 text-sm sm:text-base leading-tight w-[68px] sm:w-[92px] truncate px-2 py-0.5 rounded-lg border-2 border-ink z-10', p.me ? 'bg-sun text-ink' : 'bg-white text-ink')}>${p.me ? 'You' : p.n}${lap && p.pos >= 12 ? `, lap ${Math.floor(p.pos / 12) + 1}` : ''}</span>
+            <span className=${cx('absolute left-1.5 top-1/2 -translate-y-1/2 text-sm sm:text-base !leading-none w-[68px] sm:w-[92px] px-1.5 py-1 rounded-lg border-2 border-ink z-10 max-h-[90%] overflow-hidden line-clamp-2', p.me ? 'bg-sun text-ink' : 'bg-white text-ink')}>${p.me ? 'You' : QI.wrapName(p.n)}${lap && p.pos >= 12 ? ` (lap ${Math.floor(p.pos / 12) + 1})` : ''}</span>
             <div className="absolute top-[44%] -translate-y-1/2 transition-[left] duration-700 ease-out" style=${{ left: `calc(${27 + along(p) * 59}% - 12px)` }}><div className=${cx('w-9 h-9 sm:w-12 sm:h-12 relative')}><span className="absolute -left-[46%] top-[70%] w-[30%] h-[3px] rounded-full bg-white/80"></span><span className="absolute -left-[34%] top-[86%] w-[22%] h-[3px] rounded-full bg-white/60"></span><${QI.Svg} svg=${BOAT(SAILS[i % SAILS.length])} className="absolute -left-[30%] -right-[30%] bottom-[-26%] rock-boat" /><${QI.Blook} bare=${1} id=${p.blook} className="relative w-full h-full bob" /></div></div>
           </div>`)}
-        </div><p className="text-sm text-slate-600 font-semibold mt-2 px-1">${lap ? `You\u2019ve sailed ${me.pos} steps. The farthest boat wins when time runs out.` : `First to ${raceEnd} wins.`}${g.wave ? ' A big wave is coming. Get this one right!' : ''}${g.all.length > crowd.length ? ` Showing you and the 7 in front, out of ${g.all.length}.` : ''}</p></div>`;
+        </div><p className="text-lg leading-tight text-ink mt-2 px-1">${lap ? `You\u2019ve sailed ${me.pos} steps. The farthest boat wins when time runs out.` : `First to ${raceEnd} wins.`}${g.wave ? ' A big wave is coming. Get this one right!' : ''}${g.all.length > crowd.length ? ` Showing you and the 7 in front, out of ${g.all.length}.` : ''}</p></div>`;
       if (M === 'lava') return html`<div className="card overflow-hidden"><${QI.ClimbBoard} c=${g.cl} blook=${myBlook} others=${g.bots} top=${LV ? 0 : TOP} hearts=${LV ? undefined : 3 - g.cl.splash} />${LV && html`<div className="p-4"><${Board} players=${g.all} val=${p => p.me ? g.cl.h : p.h} unit="rocks" /></div>`}</div>`;
       if (M === 'boss') return html`<div className="card p-3 sm:p-4"><div className="relative rounded-2xl overflow-hidden aspect-[400/240]" style=${{ background: '#0F5F69' }}>
           <${QI.Svg} svg=${`<svg viewBox="0 0 400 240"><g fill="#fff" opacity=".18"><circle cx="40" cy="40" r="2"/><circle cx="90" cy="22" r="1.5"/><circle cx="330" cy="30" r="2"/><circle cx="370" cy="70" r="1.5"/><circle cx="60" cy="96" r="1.5"/></g><rect y="200" width="400" height="40" fill="#1C9BB5"/><path d="M0 200 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B2A3A" stroke-width="3"/>${A.land(200, 226, 150, 30, 101)}${A.itemAt(200, 214, 40, 'lighthouse')}${A.itemAt(146, 222, 34, 'windmill')}<path d="M40 232 A160 120 0 0 1 360 232" fill="#FFD65C" fill-opacity="${0.06 + g.shield / 100 * 0.12}"/><path d="M40 232 A160 120 0 0 1 360 232" fill="none" stroke="#FFD65C" stroke-width="${1.5 + g.shield / 100 * 3.5}"/>${g.shield < 70 ? '<path d="M110 150 l14 12 l-6 10 l12 8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}${g.shield < 45 ? '<path d="M290 140 l-12 14 l8 8 l-14 10 M200 113 l4 14 l-8 8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}${g.shield < 20 ? '<path d="M70 196 l18 -6 l2 12 l16 -4 M330 196 l-16 -8 l-4 12" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`} className="absolute inset-0" />
@@ -296,10 +298,10 @@
           ${g.charged && html`<span className="absolute left-3 bottom-3 inked bg-sun text-ink px-3 py-1 text-xl">Charged!</span>`}
           ${g.lastMiss ? html`<div key=${'b' + g.fx} className="absolute left-1/2 top-[40%] w-[6%] -translate-x-1/2 bolt"><${QI.Svg} svg='<svg viewBox="0 0 40 60"><path d="M22 0 L8 30 L20 28 L12 60" stroke="#FFD65C" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>' className="w-full aspect-[2/3]" /></div>` : ''}
         </div>
-        <div className="grid gap-2 mt-3 px-1">${[['Storm', (g.max ? g.hp / g.max * 100 : 100), '#D9513F', g.hp], ['Class shield', g.shield, '#2A86C2', g.shield]].map(([l, p, c, v]) => html`<div key=${l} className="grid grid-cols-[96px_1fr_44px] items-center gap-3 font-bold text-sm"><span className="text-ink">${l}</span><${QI.Bar} pct=${p} color=${c} label=${l} /><span className="text-right tabular-nums text-ink">${v}</span></div>`)}</div>
-        <div className="flex flex-wrap gap-1.5 mt-3 px-1">${g.all.map(p => html`<span key=${p.id} className="w-10 h-10 rounded-full bg-slate-50 grid place-items-center" style=${{ boxShadow: `0 0 0 3px ${p.hit === null ? '#E2E8F0' : p.hit ? '#18808A' : '#D9513F'}` }} title=${(p.me ? 'You' : p.n) + (p.hit === null ? '' : p.hit ? ': hit' : ': missed')}><${QI.Blook} id=${p.blook} className="w-8 h-8" /></span>`)}</div></div>`;
+        <div className="grid gap-2 mt-3 px-1">${[['Storm', (g.max ? g.hp / g.max * 100 : 100), '#D9513F', g.hp], ['Class shield', g.shield, '#2A86C2', g.shield]].map(([l, p, c, v]) => html`<div key=${l} className="grid grid-cols-[104px_1fr_44px] items-center gap-2 sm:gap-3 text-lg leading-none"><span className="text-ink">${l}</span><${QI.Bar} pct=${p} color=${c} label=${l} /><span className="text-right tabular-nums text-ink">${v}</span></div>`)}</div>
+        <div className="flex flex-wrap gap-2 mt-3 px-1">${g.all.map(p => html`<span key=${p.id} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 grid place-items-center" style=${{ boxShadow: `0 0 0 3px ${p.hit === null ? '#E2E8F0' : p.hit ? '#18808A' : '#D9513F'}` }} title=${(p.me ? 'You' : p.n) + (p.hit === null ? '' : p.hit ? ': hit' : ': missed')}><${QI.Blook} id=${p.blook} className="w-6 h-6 sm:w-8 sm:h-8" /></span>`)}</div></div>`;
       if (M === 'case') return html`<div className="grid gap-4"><${QI.CaseBoard} c=${g.cs} accuse=${phase === 'think' && g.acc} onAccuse=${caseAccuse} refresh=${refresh} />${!G0.solo && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.gold} unit="pts" /></div>`}</div>`;
-      if (M === 'stack') return html`<div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_200px] items-start"><${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} /><div className="card p-3 hidden sm:block"><h2 className="font-bold text-xl text-ink mb-2 px-1">Tallest</h2><${Board} players=${g.all} val=${p => p.gold || 1} unit="" /></div></div>`;
+      if (M === 'stack') return html`<div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_216px] items-start"><${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} /><div className="card p-3 hidden sm:block"><h2 className="font-bold text-xl text-ink mb-2 px-1">Tallest</h2><${Board} players=${g.all} val=${p => p.gold || 1} unit="" /></div></div>`;
       if (M === 'tower') return html`<div className="grid gap-4"><${QI.NinjaBoard} key=${run + '-' + g.nr} g=${g} onFinish=${LV ? again2 : finish} />${LV && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.me ? mine() : p.gold} unit="stopped" /></div>`}</div>`;
     };
 
@@ -308,28 +310,30 @@
       <header className="bar bar-wave sticky top-0 z-30">
         <div className="max-w-[1300px] mx-auto px-4 sm:px-6 h-[68px] flex items-center gap-3">
           <${QI.Btn} kind="white" icon="X" onClick=${leave} label="Leave the game" className="!px-3" />
-          <${QI.Pic} n=${mode.icon} size=${42} />
-          <div className="min-w-0 flex-1"><h1 className="font-display font-bold text-xl text-ink leading-tight">${mode.n}</h1><p className="text-sm text-slate-600 font-semibold truncate">${set.title}${G0.solo ? (M === 'trek' ? '' : ', against computer players') : `, Game ID ${G0.code || ''}`}</p></div>
+          <span className="max-sm:hidden"><${QI.Pic} n=${mode.icon} size=${42} /></span>
+          <div className="min-w-0 flex-1"><h1 className="font-display font-bold text-xl text-ink leading-tight">${mode.n}</h1><p className="text-sm text-slate-600 font-semibold truncate">${set.title}${G0.solo ? (M === 'trek' ? '' : html`<span className="max-sm:hidden">, against computer players</span>`) : `, Game ID ${G0.code || ''}`}</p></div>
           ${LV && html`<span className=${cx('h-11 px-3 rounded-xl border-[3px] border-ink font-display font-bold text-lg flex items-center gap-1.5 tabular-nums shrink-0', g.left !== null && g.left <= 15 ? 'bg-coral text-white' : 'bg-white text-ink')}><${QI.Icon} n=${g.left === null ? 'Target' : 'Timer'} size=${20} />${clockText}</span>`}
-          <${QI.Btn} kind="white" onClick=${() => setHow(true)} label="How to play" className="!px-3 max-sm:hidden"><${QI.Icon} n="CircleHelp" size=${22} /></${QI.Btn}>
+          <${QI.Btn} kind="white" onClick=${() => setHow(true)} label="How to play" className="!px-3"><${QI.Icon} n="CircleHelp" size=${22} /></${QI.Btn}>
           <span className="hidden sm:flex h-11 px-3 rounded-xl bg-green/10 text-leaf font-display font-bold items-center gap-1.5 tabular-nums"><${QI.Icon} n="Check" />${g.right} right</span>
-          ${M === 'tower' && g.streak >= 2 && html`<span key=${'s' + g.streak} className="h-11 px-3 rounded-xl bg-coral/10 text-[#C43D3D] font-display font-bold flex items-center gap-1 tabular-nums bump" title=${g.streak + ' right in a row'}><span className="flame inline-flex"><${QI.Icon} n="Flame" /></span>${g.streak}</span>`}
+          ${M === 'tower' && g.streak >= 2 && html`<span key=${'s' + g.streak} className="max-sm:!hidden h-11 px-3 rounded-xl bg-coral/10 text-[#C43D3D] font-display font-bold flex items-center gap-1 tabular-nums bump" title=${g.streak + ' right in a row'}><span className="flame inline-flex"><${QI.Icon} n="Flame" /></span>${g.streak}</span>`}
         </div>
       </header>
-      <main className=${cx('max-w-[1300px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 gap-5 items-start', M === 'tower' ? 'lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.3fr)]' : 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
+      <main className=${cx('max-w-[1300px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 gap-5 items-start', M === 'tower' ? '!max-w-[1500px] lg:grid-cols-[minmax(0,0.55fr)_minmax(0,1.45fr)]' : 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
+        ${M !== 'tower' && html`<div className="lg:col-span-2 max-lg:order-first -mb-2 min-h-[12px]"><${QI.Track} log=${g.answers || []} streak=${g.streak} total=${LV ? undefined : { classic: 10, case: CASEQ, stack: STACKQ }[M]} /></div>`}
         <div className="grid gap-3">
           ${M === 'treasure' && phase === 'pick' ? html`<${QI.DiveChoose} dv=${g.dv} onUp=${swimUp} onDown=${deeper} />`
           : M === 'race' && phase === 'pick' ? html`<${QI.RaceChoose} onSteady=${steady} onWave=${waitWave} />`
           : M === 'boss' && phase === 'pick' ? html`<${QI.BossChoose} charged=${g.charged} shield=${Math.round(g.shield)} hit=${HIT} big=${BIG} onPick=${bossPick} />`
           : M === 'hack' && phase === 'pick' ? html`<${QI.LockChoose} L=${g.lk} onTry=${lockGo} refresh=${refresh} />`
           : M === 'case' && phase === 'ask' ? html`<${QI.CaseAsk} c=${g.cs} onAsk=${caseAsk} />`
-          : M === 'case' && phase === 'think' ? html`<${QI.CaseThink} c=${g.cs} accuse=${g.acc} onName=${() => { g.acc = true; sfx('pop'); refresh(); }} onCancel=${() => { g.acc = false; refresh(); }} onNext=${caseGo} />`
-          : M === 'stack' && phase === 'drop' ? html`<div className="card p-6 text-center grid gap-4 justify-items-center"><h2 className="letter text-4xl sm:text-5xl text-ink">Drop it!</h2><p className="text-lg text-slate-600">Wait until the floor is right over your tower.</p><button type="button" onPointerDown=${e => { e.preventDefault(); towerDrop(); }} onClick=${e => { if (!e.detail) towerDrop(); }} className="btn btn-yellow !h-20 !px-12 !text-3xl focus-ring">Drop</button></div>`
+          : M === 'case' && phase === 'think' ? html`<${QI.CaseThink} refresh=${refresh} c=${g.cs} accuse=${g.acc} onName=${() => { g.acc = true; sfx('pop'); refresh(); }} onCancel=${() => { g.acc = false; refresh(); }} onNext=${caseGo} />`
+          : M === 'stack' && phase === 'drop' ? html`<${QI.Pick} title="Drop it!" sub="Wait until it turns green, then press Drop."><button type="button" onPointerDown=${e => { e.preventDefault(); towerDrop(); }} onClick=${e => { if (!e.detail) towerDrop(); }} className="btn btn-yellow !h-20 !px-12 !text-3xl focus-ring mx-auto">Drop</button></${QI.Pick}>`
           : M === 'trek' && phase === 'path' ? html`<${QI.TrekChoose} t=${g.trek} onPick=${k => { sfx('pop'); QI.trekPick(g.trek, k); setMsg(null); setPhase('q'); refresh(); }} />`
-          : html`${M !== 'tower' && html`<${QI.Track} log=${g.answers || []} streak=${g.streak} total=${LV ? undefined : { classic: 10, case: CASEQ, stack: STACKQ }[M]} />`}<${QI.QuestionCard} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} kid=${!!set.read} read=${!!set.read && !LV && !how} />`}
-          ${msg && html`<div key=${msg.t} className=${cx('pop-in inked px-5 py-3.5 font-display font-bold text-lg sm:text-xl flex items-center gap-2', msg.good ? 'bg-sun text-ink' : 'bg-coral text-white')}><${QI.Icon} n=${msg.good ? 'CircleCheck' : 'Info'} />${msg.t}<span className="ml-auto">${phase === 'after' && !g.over && !g.ending && !(['hack', 'treasure'].includes(M) && msg.good) && html`<button type="button" onClick=${nextQ} className="h-10 px-4 rounded-xl border-[3px] border-ink bg-white !text-ink text-base hover:bg-white/35 text-white font-bold text-sm focus-ring">Next</button>`}</span></div>`}
+          : html`<${QI.QuestionCard} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} kid=${!!set.read} read=${!!set.read && !LV && !how} />`}
+          ${msg && html`<div key=${msg.t} className=${cx('pop-in inked px-5 py-3.5 font-display font-bold text-lg sm:text-xl flex items-center gap-2', msg.good ? 'bg-sun text-ink' : 'bg-white text-ink')}><${QI.Icon} n=${msg.good ? 'CircleCheck' : 'Info'} />${msg.t}<span className="ml-auto">${phase === 'after' && !g.over && !g.ending && !(['hack', 'treasure'].includes(M) && msg.good) && html`<button type="button" onClick=${nextQ} className="h-10 px-4 rounded-xl border-[3px] border-ink bg-white !text-ink text-base hover:bg-white/35 text-white font-bold text-sm focus-ring">Next</button>`}</span></div>`}
+          ${!g.over && html`<${QI.GameGuide} mode=${M} live=${LV} />`}
         </div>
-        <div className=${cx('lg:sticky lg:top-24', ((M === 'stack' && phase === 'drop') || (M === 'hack' && phase === 'pick' && g.lk.tries.length > 0) || M === 'lava' || (M === 'case' && phase === 'think' && g.acc)) && 'max-lg:order-first')}>${arena()}</div>
+        <div className=${cx('lg:sticky lg:top-[88px]', ((M === 'stack' && phase === 'drop') || (M === 'hack' && phase === 'pick' && g.lk.tries.length > 0) || M === 'lava' || (M === 'case' && phase === 'think')) && 'max-lg:order-first')}>${arena()}</div>
       </main>
       ${LV && !res && (net.paused || net.state === 'lost') && html`<div className="fixed inset-0 z-[60] grid place-items-center p-6 fade-in" style=${{ background: 'rgba(15,60,68,.78)' }} role="alertdialog" aria-label=${net.state === 'lost' ? 'Reconnecting' : 'Paused'}><div className="text-center text-white grid gap-3 justify-items-center"><${QI.Float} blook=${myBlook} className="w-44" /><h2 className="ink-text letter text-5xl sm:text-6xl leading-none">${net.state === 'lost' ? 'Lost the connection' : 'Paused'}</h2><p className="text-2xl dots">${net.state === 'lost' ? 'Trying to get you back in' : 'Waiting for your teacher'}</p></div></div>`}
       ${how && !res && html`<${QI.HowTo} mode=${M} onClose=${howDone} start=${!g.n} />`}
