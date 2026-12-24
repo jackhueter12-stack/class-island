@@ -102,11 +102,11 @@
   };
 
   /* ---------- full screen, for the board at the front of the room ---------- */
-  QI.FullBtn = function FullBtn({ size = 'sm' }) {
+  QI.FullBtn = function FullBtn({ size = 'sm', tight }) {
     const [on, setOn] = useState(!!document.fullscreenElement); useEffect(() => { const f = () => setOn(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
     if (!document.fullscreenEnabled) return null;
     const flip = () => { const p = on ? document.exitFullscreen() : document.documentElement.requestFullscreen(); p && p.catch && p.catch(() => { }); };
-    return html`<span className="hidden sm:block"><${QI.Btn} kind="white" size=${size} icon=${on ? 'Minimize' : 'Maximize'} onClick=${flip}>${on ? 'Exit full screen' : 'Full screen'}</${QI.Btn}></span>`;
+    return html`<span className="hidden sm:block"><${QI.Btn} kind="white" size=${size} icon=${on ? 'Minimize' : 'Maximize'} label=${on ? 'Exit full screen' : 'Full screen'} onClick=${flip}><span className=${tight ? 'hidden xl:inline' : ''}>${on ? 'Exit full screen' : 'Full screen'}</span></${QI.Btn}></span>`;
   };
 
   /* ---------- your account ---------- */

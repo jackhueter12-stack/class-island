@@ -57,7 +57,7 @@
       <header className="bar bar-wave sticky top-0 z-30">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-3 flex items-center gap-3">
           <button type="button" className="lg:hidden w-12 h-12 rounded-2xl bg-white border border-slate-200 grid place-items-center focus-ring" onClick=${() => setDrawer(true)} aria-label="Open menu"><${QI.Icon} n="Menu" /></button>
-          ${showSearch ? html`<label className="relative flex-1 max-w-xl"><span className="sr-only">Search</span><${QI.Icon} n="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600" /><input type="search" value=${S.ctx.q || ''} onInput=${e => up(s => { s.ctx.q = e.target.value; })} placeholder=${S.route === 'discover' ? 'Search ready-made sets...' : 'Search my question sets...'} className="w-full h-12 pl-12 pr-4 rounded-2xl bg-white border border-slate-200 font-semibold text-ink placeholder:text-slate-500 outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" /></label>` : html`<span className="flex-1 font-display font-bold text-xl text-ink truncate lg:invisible" aria-hidden="true">${title}</span>`}
+          ${showSearch ? html`<label className="relative flex-1 max-w-xl"><span className="sr-only">Search</span><${QI.Icon} n="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600" /><input type="search" value=${S.ctx.q || ''} onInput=${e => up(s => { s.ctx.q = e.target.value; })} placeholder=${innerWidth < 640 ? 'Search' : S.route === 'discover' ? 'Search ready-made sets' : 'Search my question sets'} className="w-full h-12 pl-12 pr-4 rounded-2xl bg-white border border-slate-200 font-semibold text-ink placeholder:text-slate-500 outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" /></label>` : html`<span className="flex-1 font-display font-bold text-xl text-ink truncate lg:invisible" aria-hidden="true">${title}</span>`}
           <div className="ml-auto flex items-center gap-2"><${ProfileMenu} /></div>
         </div>
         ${showSearch && html`<div className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-3 flex gap-2 overflow-x-auto no-bar" role="group" aria-label="Subjects">
@@ -226,14 +226,14 @@
         <span className=${cx('font-display font-bold tabular-nums text-lg', a >= 75 ? 'text-leaf' : a >= 60 ? 'text-[#8A6100]' : 'text-[#D04242]')}>${a}%</span><span className="text-slate-600"><${QI.Icon} n="ChevronRight" size=${20} /></span>
       </button></li>`; })}</ul>
       <div className=${cx('card overflow-hidden hidden', games.length && 'md:block')}><div className="overflow-x-auto"><table className="w-full text-left">
-        <thead><tr className="text-sm text-slate-600 border-b border-slate-100">${['Date', 'Set', 'Game mode', 'Players', 'Accuracy', ''].map(h => html`<th key=${h} className="px-5 py-3 font-bold whitespace-nowrap">${h || html`<span className="sr-only">Report</span>`}</th>`)}</tr></thead>
+        <thead><tr className="text-sm text-slate-600 border-b border-slate-100">${['Date', 'Set', 'Game mode', 'Players', 'Accuracy', ''].map(h => html`<th key=${h} className="px-3 xl:px-5 py-3 font-bold whitespace-nowrap">${h || html`<span className="sr-only">Report</span>`}</th>`)}</tr></thead>
         <tbody>${games.map(g => { const m = modeOf(g.mode), a = gameAcc(g); return html`<tr key=${g.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
-          <td className="px-5 py-3 font-semibold text-slate-600 whitespace-nowrap">${new Date(g.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
-          <td className="px-5 py-3 font-bold text-ink">${g.title}<span className="block text-sm font-semibold text-slate-600">${nameOf(g.cls)}</span></td>
-          <td className="px-5 py-3"><${QI.Pill} color=${m.color}><${QI.Icon} n=${m.icon} size=${14} />${m.n}</${QI.Pill}></td>
-          <td className="px-5 py-3 font-bold text-ink tabular-nums">${g.players.length}</td>
-          <td className="px-5 py-3"><span className=${cx('font-bold tabular-nums', a >= 75 ? 'text-leaf' : a >= 60 ? 'text-[#8A6100]' : 'text-[#C43D3D]')}>${a}%</span></td>
-          <td className="px-5 py-3 text-right"><${QI.Btn} kind="white" size="sm" icon="BarChart3" onClick=${() => up(s => { s.ctx.reportId = g.id; })}>Report</${QI.Btn}></td></tr>`; })}</tbody>
+          <td className="px-3 xl:px-5 py-3 font-semibold text-slate-600 whitespace-nowrap">${new Date(g.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
+          <td className="px-3 xl:px-5 py-3 font-bold text-ink">${g.title}<span className="block text-sm font-semibold text-slate-600">${nameOf(g.cls)}</span></td>
+          <td className="px-3 xl:px-5 py-3"><${QI.Pill} color=${m.color}><${QI.Icon} n=${m.icon} size=${14} />${m.n}</${QI.Pill}></td>
+          <td className="px-3 xl:px-5 py-3 font-bold text-ink tabular-nums">${g.players.length}</td>
+          <td className="px-3 xl:px-5 py-3"><span className=${cx('font-bold tabular-nums', a >= 75 ? 'text-leaf' : a >= 60 ? 'text-[#8A6100]' : 'text-[#C43D3D]')}>${a}%</span></td>
+          <td className="px-3 xl:px-5 py-3 text-right"><${QI.Btn} kind="white" size="sm" icon="BarChart3" onClick=${() => up(s => { s.ctx.reportId = g.id; })}>Report</${QI.Btn}></td></tr>`; })}</tbody>
       </table></div></div>
       <${QI.Report} game=${open} onClose=${() => up(s => { s.ctx.reportId = null; })} />
     </${QI.TeacherShell}>`;

@@ -32,7 +32,6 @@
   const chest = open => (open ? S([[-40, -34], [-50, -62], [-22, -84], [26, -84], [48, -60], [38, -34]], '#C07A3E') : '') + (open ? [[-22, -40, 1], [-4, -48, 2], [14, -42, 3], [27, -36, 4], [2, -34, 5]].map(([x, y, i]) => S(ring(x, y, 11, 10, 9, 0.05, i), '#FFCB3D', { w: 3, a: 0.6 })).join('') : S([[-41, -34], [-36, -58], [0, -66], [36, -58], [41, -34]], '#C07A3E')) + B(-41, -36, 82, 37, '#A8623A') + line([[-39, -20], [0, -18], [40, -21]], '#5F3A1C', 2.6, 2) + B(-9, -40, 18, 20, '#FFCB3D', { w: 3 });
   const temple = () => B(-62, -20, 124, 21, '#E5B75B') + B(-48, -40, 96, 21, '#EDC46C') + B(-33, -60, 66, 21, '#E5B75B') + B(-20, -92, 40, 33, '#F2D084') + S([[-28, -91], [-16, -110], [17, -111], [28, -92]], '#D9542F', { hard: true }) + B(-7, -84, 15, 24, '#4A3324', { w: 3 }) + line([[-11, -2], [-10, -58]], '#8E6A24', 2.6, 2) + line([[12, -2], [11, -58]], '#8E6A24', 2.6, 3) + [-12, -26, -48].map((y, i) => line([[-10, y], [11, y - 1]], '#8E6A24', 2.4, i)).join('');
   const volcano = () => S([[-70, 2], [-42, -36], [-24, -86], [22, -88], [44, -38], [74, 2]], '#7A5B60') + hatch(20, -62, 28, 54, '#573D43', 5, 4) + S([[-24, -86], [-12, -96], [10, -95], [22, -87], [16, -66], [22, -44], [8, -52], [0, -30], [-8, -56], [-18, -46], [-14, -68]], '#F2672E') + line([[-4, -108], [-14, -122], [-2, -134], [-12, -148]], '#7A6A70', 5, 3) + line([[10, -110], [18, -126], [8, -138]], '#7A6A70', 4, 5);
-  const storm = () => S([[-66, 0], [-74, -26], [-46, -44], [-28, -70], [6, -66], [32, -76], [54, -50], [76, -28], [66, 0], [20, 8], [-30, 7]], '#8C93B8', { seed: 5 }) + `<path d="M-30 -38l20 8M32 -40l-20 9" stroke="#2B2A3A" stroke-width="5" stroke-linecap="round"/><circle cx="-17" cy="-24" r="4.6" fill="#2B2A3A"/><circle cx="19" cy="-24" r="4.6" fill="#2B2A3A"/>` + line([[-12, -6], [2, -12], [15, -6]], '#2B2A3A', 4.4, 2) + S([[-6, 12], [14, 10], [4, 34], [20, 32], [-10, 72], [-2, 44], [-18, 44]], '#FFD65C', { hard: true, w: 3 }) + line([[-44, 18], [-50, 36]], '#5C78B4', 4, 3) + line([[44, 16], [38, 38]], '#5C78B4', 4, 6);
   const lock = () => stroke('M-23 -50 C-26 -92 -14 -104 1 -103 C18 -104 26 -88 23 -50', '#4B5166', 17) + stroke('M-23 -50 C-26 -92 -14 -104 1 -103 C18 -104 26 -88 23 -50', '#B9C0D0', 10) + S([[-40, -56], [0, -60], [41, -55], [38, -2], [0, 3], [-38, -1]], '#5DB04A') + S(ring(0, -34, 8, 8, 8, 0.05, 3), '#23402A', { w: 2 }) + `<path d="M-4 -30L-7 -12L8 -13L4 -30Z" fill="#23402A"/>`;
   const board = () => line([[-34, 0], [-28, -88]], '#6A4322', 6) + line([[34, 1], [29, -88]], '#6A4322', 6, 4) + B(-52, -98, 104, 68, '#A8623A') + B(-44, -91, 88, 54, '#2F5D50', { a: 1 }) + `<text x="-1" y="-54" text-anchor="middle" font-family="Londrina Solid, sans-serif" font-size="33" fill="#FFFBEF" transform="rotate(-3)">7 x 8</text>`;
   const lantern = () => line([[-2, -96], [0, -78]], '#6A4322', 4) + S(ring(0, -46, 26, 30, 12, 0.03, 4), '#D9542F') + [-12, 0, 12].map((x, i) => line([[x * 0.6, -74], [x * 1.5, -46], [x * 0.6, -18]], '#8E2C12', 2.4, i)).join('') + B(-13, -82, 26, 9, '#3A3350', { w: 3 }) + B(-12, -19, 24, 8, '#3A3350', { w: 3 }) + line([[0, -10], [1, 6]], '#FFCB3D', 5);
@@ -57,15 +56,17 @@
   const shd = w => A.sh(w); [['palm', palm(4), 0.2, 9], ['tent', tent(), 0.31, 15], ['hut', hut(), 0.31, 16], ['boat', boat('#FFD65C'), 0.34, 15], ['chest', chest(true), 0.34, 14], ['lighthouse', lighthouse(), 0.5, 13], ['temple', temple(), 0.62, 36]].forEach(([id, s, k, w]) => A.setItem(id, shd(w) + at(0, 0, k, s), id === 'lighthouse' || id === 'temple' ? 1 : 0.8));
 
   /* one picture per game. The front page uses them loose on the sea; everywhere else they get a sky. */
-  const spot = (body, o) => at(150, 152, 1, isle(128, 34, o)) + body, bl = (x, y, w, id) => A.blookAt(x, y, w, id);
+  const spot = (body, o) => at(150, 152, 1, isle(128, 34, o)) + body, bl = (x, y, w, id) => A.blookAt(x, y, w, id),
+    // somebody to play against, chin on y
+    fo = (x, y, w, id) => A.foes.svg(id).replace(/^<svg[^>]*>/, `<g transform="translate(${x} ${y}) scale(${w / 90}) translate(-50 -94)">`).replace(/<\/svg>$/, '</g>');
   const STOPS = {
     treasure: () => spot(at(140, 146, 1.2, chest(true)) + at(228, 138, 0.55, palm(6)), { bare: true, seed: 3 }),
     trek: () => spot(at(172, 138, 0.98, temple()) + bl(74, 160, 62, 'fox'), { seed: 6 }),
     race: () => at(92, 140, 1.15, boat('#D9542F')) + at(214, 168, 0.95, boat('#FFD65C')) + wave(10, 160, 1.1, '#9ADCE0') + wave(130, 186, 1.1, '#9ADCE0') + wave(240, 128, 0.9, '#9ADCE0'),
-    tower: () => spot(at(74, 140, 1, lantern()) + at(226, 142, 1, lantern()) + bl(150, 164, 88, 'ninjacat'), { seed: 8 }),
-    lava: () => spot(at(158, 146, 1, volcano()) + bl(58, 166, 58, 'frog'), { sand: '#8C6B66', bare: true, seed: 5 }),
-    boss: () => spot(at(150, 86, 1, storm()) + bl(82, 172, 52, 'bear') + bl(218, 172, 52, 'duck'), { seed: 11 }),
-    hack: () => spot(at(168, 146, 1.05, lock()) + bl(76, 166, 70, 'raccoon'), { seed: 13 }),
+    tower: () => spot(at(58, 138, 0.9, lantern()) + fo(226, 160, 74, 'straw') + fo(262, 176, 46, 'daruma') + bl(136, 168, 84, 'ninjacat'), { seed: 8 }),
+    lava: () => spot(at(150, 142, 0.92, volcano()) + fo(232, 166, 64, 'lava') + bl(66, 168, 60, 'frog'), { sand: '#8C6B66', bare: true, seed: 5 }),
+    boss: () => spot(bl(82, 172, 54, 'bear') + bl(218, 172, 54, 'duck') + bl(150, 180, 54, 'bunny'), { seed: 11 }) + fo(150, 106, 82, 'storm'),
+    hack: () => spot(fo(182, 152, 92, 'safe') + bl(82, 168, 74, 'raccoon'), { seed: 13 }),
     classic: () => spot(at(172, 146, 1.1, board()) + bl(74, 166, 72, 'owl'), { seed: 15 })
   };
   Object.assign(STOPS, { case: () => spot(at(196, 140, 0.92, lighthouse()) + bl(92, 166, 74, 'fox') + `<g transform="translate(104 104) scale(1.5)">${window.QI_PICS_ART.lens}</g>`, { seed: 21, plain: true }), stack: () => spot([0, 1, 2, 3].map(k => `<g transform="translate(${150 + [0, 5, -4, 3][k]} ${146 - k * 27})"><rect x="-42" y="-27" width="84" height="27" rx="3" fill="${['#2C9FA9', '#EF6A4C', '#FFD65C', '#F595AB'][k]}" stroke="#2B2A3A" stroke-width="3.4"/>${[-26, 0, 26].map(x => `<rect x="${x - 6}" y="-20" width="12" height="12" rx="2" fill="#DFF3F6" stroke="#2B2A3A" stroke-width="2.4"/>`).join('')}</g>`).join('') + bl(238, 168, 54, 'chick'), { seed: 4, plain: true }) });
@@ -86,5 +87,5 @@
   };
   A.modeArt = id => `<svg viewBox="-34 6 368 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(SKIES[id] || SKIES.classic)()}${(STOPS[id] || STOPS.classic)()}</svg>`;
 
-  window.QI_ART.hand = { S, B, line, ring, curve, hatch, at, palm, hut, tent, boat, cloud, lighthouse, chest, temple, volcano, storm, lock, board, lantern, flag, tuft, wave, isle, sun, shore, seaTop, plank, paper, mark, stroke, rng, dk };
+  window.QI_ART.hand = { S, B, line, ring, curve, hatch, at, palm, hut, tent, boat, cloud, lighthouse, chest, temple, volcano, lock, board, lantern, flag, tuft, wave, isle, sun, shore, seaTop, plank, paper, mark, stroke, rng, dk };
 })();

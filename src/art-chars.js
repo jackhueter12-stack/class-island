@@ -96,6 +96,9 @@ window.QI_CHARS = function ({ el, inn, two, puff }) {
   const wave = k => { const top = y => `M-5.4 ${y}` + 'c5 -7.4 17 -7.4 22.2 0'.repeat(5); k.ink('#0F5F69').s(top(88) + ' C105.6 95.6 80 97.6 50 97.6 C20 97.6 -5.4 95.6 -5.4 88Z', '#2FB4CB', `<path d="${top(91.4)}" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"/>`, W); };
   const packOf = {}; const dress = all => { const D = window.QI_DATA; D.PACKS.forEach(p => p.items.forEach(([id]) => { packOf[id] = p.id; })); const out = {}; Object.keys(all).forEach(id => { out[id] = (k, bare) => { all[id](k); const g = bare !== 'plain' && GEAR[packOf[id]]; if (g) g(k, id); if (!bare) wave(k); }; }); return out; };
 
+  // the same parts, handed to art-foes.js so enemies are built exactly the way the characters are
+  window.QI_CHARS.parts = { HEAD, OVAL, W, DARK, SHADE, ink, head, eyes, oval, nose, mouth, smile, face, cloth, band, ties, E, line: () => ol };
+
   return dress({
     pig(k) { ink(k, '#A2425C'); E.fold(k, '#FFAFBD', '#F793A8'); head(k, '#FFAFBD'); eyes(k); oval(k, '#FF8FA7'); nostrils(k, '#8A2F49'); },
     chick: chick('#FFD23C', '#9C6E00'), goldchick: chick('#F0A81C', '#8A5200'),

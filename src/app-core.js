@@ -224,9 +224,9 @@
   QI.audioCtx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; } };
   /* Only the teacher's screen ever plays music. A room full of students' devices all playing a tune is just noise. */
   QI.canMusic = S => !!(S.auth && S.auth.role === 'teacher' && !S.auth.guest && !(QI.Net && QI.Net.role === 'player'));
-  QI.MusicBtn = function MusicBtn({ size = 'md' }) {
+  QI.MusicBtn = function MusicBtn({ size = 'md', tight }) {
     const { S, up } = QI.useApp(), on = S.sound && S.prefs.hostMusic !== false;
-    return html`<${QI.Btn} kind="white" size=${size} icon=${on ? 'Volume2' : 'VolumeX'} label=${on ? 'Turn the music off' : 'Turn the music on'} onClick=${() => up(s => { const v = !(s.sound && s.prefs.hostMusic !== false); s.prefs.hostMusic = v; if (v) s.sound = true; })}><span className="hidden sm:inline">Music</span></${QI.Btn}>`;
+    return html`<${QI.Btn} kind="white" size=${size} icon=${on ? 'Volume2' : 'VolumeX'} label=${on ? 'Turn the music off' : 'Turn the music on'} onClick=${() => up(s => { const v = !(s.sound && s.prefs.hostMusic !== false); s.prefs.hostMusic = v; if (v) s.sound = true; })}><span className=${tight ? 'hidden xl:inline' : 'hidden sm:inline'}>Music</span></${QI.Btn}>`;
   };
   QI.useMusic = function (on, tune = 'isle') { const { S } = QI.useApp(), go = on && QI.canMusic(S) && S.sound && S.prefs.hostMusic !== false; useEffect(() => { if (go) QI.tune.start(QI.audioCtx(), tune); else QI.tune.stop(); return () => QI.tune.stop(); }, [go, tune]); };
 
@@ -393,11 +393,11 @@
   // "CleverPenguin" can break onto two lines instead of being cut off
   QI.wrapName = n => String(n).replace(/([a-z])([A-Z])/g, '$1\u200B$2');
 
-  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide, read, kid }) {
+  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide, read, kid, who }) {
     const [picked, setPicked] = useState(null);
     // a teacher can keep the right answer hidden after a miss
     const rev = !hide || (picked !== null && (picked >= 0 && q.opts[picked] && !['short', 'order'].includes(q.type) ? q.opts[picked].ok : picked === 1));
-    const { S: SS } = QI.useApp(), T = q.t * (SS.prefs && SS.prefs.slow ? 2 : 1);
+    const { S: SS } = QI.useApp(), buddy = who || (SS.role === 'student' && SS.me ? SS.me.blook : ''), T = q.t * (SS.prefs && SS.prefs.slow ? 2 : 1);
     const [left, setLeft] = useState(T), [typed, setTyped] = useState('');
     const short = q.type === 'short', ord = q.type === 'order', [seq, setSeq] = useState([]);
     const { sfx } = QI.useApp();
@@ -419,9 +419,8 @@
     useEffect(() => { const onKey = e => { const k = +e.key; if (k >= 1 && k <= q.opts.length && !e.target.closest('input, textarea')) (ord ? tap : choose)(k - 1); }; addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); });
     const over = picked !== null, won = over && (short || ord ? picked === 1 : !!(q.opts[picked] && q.opts[picked].ok));
     return html`<div className=${cx('card p-4 sm:p-6 grid gap-3 sm:gap-4 relative', over && (won ? 'is-right' : 'is-wrong'))}>
-      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${34} stroke=${4} /></span><span className="min-w-0"><b className="letter block text-3xl sm:text-4xl leading-none">${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg sm:text-xl leading-tight mt-1">The answer is <b>${q.right}</b></span>`}</span></div>`}
-      ${over && html`<span className=${cx('stamp', won ? 'text-[#147A43]' : 'text-[#C2342B]')} aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${190} stroke=${4} /></span>`}
-      <div className=${cx('flex items-center justify-between gap-3', over && 'hidden')}>
+      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Blook} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
+      <div className=${cx('flex items-center justify-between gap-3 min-h-[60px]', over && 'hidden')}>
         <button type="button" onClick=${speak} className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring"><${QI.Icon} n="Volume2" size=${16} />Read aloud</button>
         ${q.again && picked === null && html`<span className="mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base">You missed this one. Try again!</span>`}
         ${timer && html`<span className=${cx('relative w-14 h-14 shrink-0 grid place-items-center font-display font-bold text-xl tabular-nums', left <= 5 ? 'text-[#C43D3D] pulse-ring' : 'text-ink')} role="timer" aria-label=${Math.max(0, left) + ' seconds left'}>

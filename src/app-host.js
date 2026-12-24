@@ -100,12 +100,12 @@
       <div className="absolute inset-x-0 top-0 h-[330px] sm:h-[300px] border-b-[5px] border-ink" style=${{ background: m.color }} aria-hidden="true"></div>
       <header className="relative max-w-[1300px] mx-auto px-4 sm:px-8 pt-5">
         <div className="flex items-center justify-between gap-3"><${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => { up(s => { s.ctx.host = null; s.room = null; }); go('sets'); }}>End lobby</${QI.Btn}><span className="flex items-center gap-3 min-w-0"><${QI.MusicBtn} size="sm" /><${QI.FullBtn} /><span className="bg-white !text-ink border-[3px] border-ink rounded-xl px-3 py-1 text-lg sm:text-xl leading-tight truncate">${set.title}</span></span></div>
-        <div className="mt-4 grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
-          <div className="hidden lg:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
+        <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[300px_minmax(0,1fr)_auto] items-center">
+          <div className="hidden xl:block relative rounded-2xl border-4 border-ink overflow-hidden"><${QI.Svg} svg=${A.modeArt(H.mode)} className="block w-full aspect-[368/202]" /><b className="ink-text letter absolute left-3 bottom-2 text-3xl leading-none">${m.n}</b></div>
           <div className="bg-white border-4 border-ink rounded-[1.6rem] px-5 sm:px-8 py-4 text-ink text-center xl:flex xl:items-center xl:gap-5 xl:text-left"><button type="button" onClick=${() => setQr(true)} aria-label="Show the QR code bigger" className="hidden xl:block shrink-0 -ml-3 rounded-xl focus-ring"><${QI.QR} text=${QI.Net.link(H.code)} label="QR code that opens this game" className="w-[178px] h-[178px]" /></button><div className="flex-1 min-w-0 text-center">
             <p className="text-lg sm:text-xl text-slate-600 leading-tight">Go to <b className="text-ink break-words">${site}</b> and type this Game ID</p>
-            <p className="letter leading-none text-[64px] sm:text-[104px] tabular-nums tracking-[0.05em]" aria-label=${'Game ID ' + H.code.split('').join(' ')}>${H.code.slice(0, 3)} ${H.code.slice(3)}</p>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="lg:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button><button type="button" onClick=${copyLink} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy link</button><button type="button" onClick=${() => setQr(true)} className="xl:hidden underline underline-offset-4 focus-ring rounded px-1 py-1">Show QR code</button></div>
+            <p className="letter leading-none text-[64px] sm:text-[104px] tabular-nums tracking-[0.05em] whitespace-nowrap" aria-label=${'Game ID ' + H.code.split('').join(' ')}>${H.code.slice(0, 3)} ${H.code.slice(3)}</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-lg"><span className="xl:hidden flex items-center gap-1.5"><${QI.Pic} n=${m.icon} size=${26} />${m.n}</span><span className="flex items-center gap-1.5"><${QI.Pic} n=${S.host.end === 'time' ? 'clock' : 'target'} size=${26} />${S.host.end === 'time' ? `${S.host.minutes} minutes` : `First to ${fmt(S.host.goal && S.host.goalMode === H.mode ? S.host.goal : m.goal)} ${m.unit}`}</span><button type="button" onClick=${copy} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy Game ID</button><button type="button" onClick=${copyLink} className="underline underline-offset-4 focus-ring rounded px-1 py-1">Copy link</button><button type="button" onClick=${() => setQr(true)} className="xl:hidden underline underline-offset-4 focus-ring rounded px-1 py-1">Show QR code</button></div>
             <p className="mt-1 text-lg flex items-center justify-center gap-2" role="status"><span className=${cx('w-3.5 h-3.5 rounded-full border-2 border-ink', N.state === 'open' ? 'bg-[#5DBB4B]' : N.state === 'offline' ? 'bg-coral' : 'bg-sun')}></span>${N.state === 'open' ? 'Open. Players can join from any device.' : N.state === 'offline' ? 'Can\u2019t get online. Trying again.' : 'Opening the game'}</p>
           </div></div>
           <${QI.Btn} kind="yellow" size="xl" icon="Play" disabled=${!n} onClick=${start} className=${cx('min-w-[220px]', n && 'pulse-big')}>Start game</${QI.Btn}>
@@ -120,6 +120,7 @@
   };
 
   /* ---------- live game ---------- */
+  let foe = QI.BOSSES ? QI.BOSSES[0] : { it: 'the boss' };   // the boss of the game that's on
   const EVT = {
     trek: p => pick([[`${p.n} took the risky trail`, rand(12, 24)], [`${p.n} reached the next stop`, rand(6, 12)]]),
     case: p => pick([[`${p.n} questioned the baker`, 0], [`${p.n} ruled out two suspects`, 0], [`${p.n} solved a case!`, rand(80, 120)]]), stack: p => pick([[`${p.n} added a floor`, 1], [`${p.n} dropped it perfectly`, 1]]),
@@ -127,7 +128,7 @@
     race: p => pick([[`${p.n} sailed ahead`, 1], [`${p.n} is waiting for a wave`, 0], [`${p.n} caught a big wave!`, 3]]),
     hack: p => pick([[`${p.n} tried a code`, 0], [`${p.n} worked out a clue`, 0], [`${p.n} opened a safe!`, rand(3, 5) * 20]]),
     tower: p => pick([[`${p.n}\u2019s ninja stopped a toy`, rand(1, 2)], [`${p.n} earned chi`, 1], [`${p.n} rang the gong`, rand(2, 3)]]), lava: p => [`${p.n} jumped to a higher rock`, 1],
-    boss: p => pick([[`${p.n} hit the storm`, 10], [`${p.n} charged up`, 0], [`${p.n} did a charged strike!`, 30]]), classic: p => [`${p.n} got one right`, rand(600, 1000)]
+    boss: p => pick([[`${p.n} hit ${foe.it}`, 10], [`${p.n} charged up`, 0], [`${p.n} did a charged strike!`, 30]]), classic: p => [`${p.n} got one right`, rand(600, 1000)]
   };
   // what a player's page needs to know about the game
   QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set, opt: { rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal) } }; };
@@ -151,6 +152,7 @@
     const [qStats] = useState(() => set.questions.map(q => ({ q: q.q, r: 0, t: 0 })));
     const ps = (N.role === 'host' ? N.here() : []).concat(bots), latest = useRef(ps); latest.current = ps;
     const boss = m.id === 'boss' ? (() => { const n0 = Math.max(1, size.current), hit = ps.reduce((a, p) => a + p.score, 0), miss = ps.reduce((a, p) => a + p.tries - p.right, 0), max = timed ? Math.max(240, 150 * n0) : goal; return { max, hp: Math.max(0, max - hit), shield: Math.max(0, Math.min(100, Math.round(100 - (miss - 1.5 * ps.reduce((a, p) => a + (p.fix || 0), 0)) * 100 / (8 * n0)))) }; })() : null;
+    const baddie = useMemo(() => QI.bossFor(H.code), [H.code]); foe = baddie;
     const done = useRef(false);
     const finish = (list, won) => {
       if (done.current) return; done.current = true; sfx('win'); size.current = 0;
@@ -198,14 +200,15 @@
     return html`<div className="min-h-[100dvh] text-white">
       <div className="border-b-[5px] border-ink mb-6" style=${{ background: m.color }}><header className="max-w-[1400px] mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center gap-3">
         <${QI.Pic} n=${m.icon} size=${54} />
-        <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-3xl sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg truncate mt-1">${set.title}, Game ID ${H.code.slice(0, 3)} ${H.code.slice(3)}</p></div>
+        <div className="flex-1 min-w-[9rem]"><h1 className="ink-text letter text-[27px] sm:text-4xl leading-none">${m.n}</h1><p className="text-white text-base sm:text-lg mt-1 leading-tight"><span className="whitespace-nowrap">Game ID <b className="tabular-nums">${H.code.slice(0, 3)} ${H.code.slice(3)}</b></span><span className="hidden xl:inline">, ${set.title}</span></p></div>
         <div className="font-display font-bold text-2xl sm:text-4xl tabular-nums flex items-center gap-2 py-1  bg-white text-ink border-[3px] border-ink rounded-2xl px-4 sm:!py-1.5" aria-live="off">${timed ? html`<${QI.Icon} n="Timer" size=${32} />${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}` : html`<${QI.Icon} n="Target" size=${32} />${fmt(goal)} ${m.unit}`}</div>
         <${QI.Btn} kind="white" icon=${paused ? 'Play' : 'Pause'} onClick=${hold}>${paused ? 'Resume' : 'Pause'}</${QI.Btn}>
-        <${QI.MusicBtn} /><${QI.FullBtn} size="md" /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
+        <${QI.MusicBtn} tight /><${QI.FullBtn} size="md" tight /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
       </header></div>
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="card text-ink p-4 sm:p-6">
-          <h2 className="font-display font-bold text-xl mb-4 flex items-center gap-2"><${QI.Pic} n="cup" size=${32} />Leaderboard</h2>
+        <div className="grid gap-6 content-start min-w-0">${boss && html`<section className="card text-ink p-3 sm:p-4" aria-label=${baddie.n}><${QI.BossBoard} wide boss=${baddie} hp=${boss.hp} max=${boss.max} shield=${boss.shield} out=${boss.hp <= 0 ? 'won' : ''} crew=${ps.map(p => ({ id: p.id, blook: p.blook, n: p.n, hit: null }))} /><div className="grid gap-2.5 mt-3 px-1"><${QI.BossBar} label=${baddie.n} v=${boss.hp} max=${boss.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${boss.shield} max=${100} color="#2A86C2" /></div></section>`}
+        <section className="card text-ink p-4 sm:p-6">${!boss && ps.length > 0 && html`<${QI.PillarStage} wide players=${ps} val=${p => p.score} />`}
+          <h2 className=${cx('font-display font-bold text-xl mb-4 flex items-center gap-2', !boss && 'mt-4')}><${QI.Pic} n="cup" size=${32} />Leaderboard</h2>
           <div className="relative" style=${{ height: sorted.length * ROW + 'px' }}>
             ${ps.map(p => { const r = sorted.indexOf(p); return html`<div key=${p.id} className="lb-row absolute inset-x-0 flex items-center gap-3 h-14 px-3 rounded-2xl" style=${{ transform: `translateY(${r * ROW}px)`, background: r === 0 ? '#FFE9A8' : '#EAF6F7' }}>
               <span className=${cx('w-9 h-9 rounded-xl grid place-items-center font-display font-bold shrink-0', r === 0 ? 'bg-sun text-ink' : r === 1 ? 'bg-slate-300 text-ink' : r === 2 ? 'bg-[#E0A26B] text-ink' : 'bg-white')}>${r + 1}</span>
@@ -215,12 +218,11 @@
               <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${m.unit.split(' ')[0]}</span></span>
             </div>`; })}
           </div>
-        </section>
+        </section></div>
         <aside className="grid gap-4 content-start">
           <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], ['Bricks for the class island', Math.round(right / 2)]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
           <div className="card text-ink p-5"><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
             <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Blook} id=${f.blook} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
-          ${boss && html`<div className="card text-ink p-5 grid gap-2">${[['Storm', boss.hp / boss.max * 100, '#D9513F', boss.hp], ['Class shield', boss.shield, '#2A86C2', boss.shield]].map(([l, v, c, t]) => html`<div key=${l} className="grid grid-cols-[96px_1fr_44px] items-center gap-3 text-lg"><span>${l}</span><${QI.Bar} pct=${v} color=${c} label=${l} /><span className="text-right tabular-nums">${fmt(t)}</span></div>`)}</div>`}
           ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
         </aside>
       </main>

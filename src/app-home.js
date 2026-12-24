@@ -37,12 +37,14 @@
     const isl = (x, y) => H.at(x, y, 1, H.isle(338, 104, { seed: 4 })) + H.at(x - 225, y - 22, 1.75, H.palm(4)) + H.at(x + 168, y - 52, 1.28, H.hut()) + H.at(x - 20, y - 66, 1.05, H.tent())
       + [[-168, 26, 'turtle', 104], [-70, 8, 'fox', 124], [48, 18, 'panda', 126], [150, 34, 'chick', 98], [248, 12, 'penguin', 104], [-10, 76, 'bunny', 112]].map(([a, b, id, w]) => who(x + a, y + b, w, id)).join('');
     if (!wide) return `<svg viewBox="0 0 760 500" overflow="visible" aria-hidden="true">${H.at(660, 120, 1.05, H.boat('#FFD65C'))}${isl(392, 342)}${[[560, 150], [690, 250], [40, 420], [560, 480]].map(([a, b]) => H.wave(a, b, 1.2, '#7FCBD0')).join('')}</svg>`;
+    // tablets and small laptops: the island beside the words, not under them
+    if (wide === 'mid') return `<svg viewBox="0 0 1024 780" preserveAspectRatio="xMaxYMax slice" class="w-full h-full" aria-hidden="true">${H.at(884, 170, 0.78, H.sun())}${H.at(676, 214, 0.72, H.cloud(2))}${H.at(960, 330, 0.62, H.cloud(1))}<g transform="translate(-400 520)">${H.seaTop(1500, 340, SEA, 3, INK)}</g>${H.at(566, 548, 0.5, H.isle(90, 22, { seed: 7 }) + H.at(10, -8, 1.15, H.lighthouse()))}${H.at(794, 600, 0.68, isl(0, 0))}${H.at(610, 722, 0.72, H.boat('#FFD65C'))}${[[520, 690], [760, 742], [986, 700], [900, 540]].map(([a, b], i) => H.wave(a, b, 1 + (i % 3) * 0.2, '#7FCBD0')).join('')}</svg>`;
     return `<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" class="w-full h-full" aria-hidden="true">${H.at(1120, 165, 0.95, H.sun())}${H.at(1330, 190, 1.05, H.cloud(1))}${H.at(735, 300, 0.75, H.cloud(2))}${H.at(1405, 420, 0.7, H.cloud(3))}
       <g transform="translate(0 530)">${H.seaTop(1440, 300, SEA, 3, INK)}</g>
       ${H.at(742, 566, 0.62, H.isle(90, 22, { seed: 7 }) + H.at(10, -8, 1.15, H.lighthouse()))}${H.at(672, 726, 0.95, H.boat('#FFD65C'))}
       ${H.at(1064, 648, 0.9, isl(0, 0))}${[[500, 730], [740, 760], [1392, 610], [1330, 770], [860, 782], [60, 600], [30, 750], [300, 770]].map(([a, b], i) => H.wave(a, b, 1 + (i % 3) * 0.2, '#7FCBD0')).join('')}</svg>`;
   }
-  const LINES = { treasure: 'Swim up with the gold, or dive a little deeper?', trek: 'Safe trail or risky trail? Watch your supplies.', race: 'Go steady, or wait for the big wave.', tower: 'Post ninjas and guard the lanterns.', lava: 'Climb the rocks. The lava is right behind you.', boss: 'Everybody against one angry cloud.', hack: 'Read the clues. Crack the code. Open the safe.', case: 'Question witnesses. Name the thief.', stack: 'Drop each floor straight, or lose the edges.', classic: 'Questions, points, go.' };
+  const LINES = { treasure: 'Swim up with the gold, or dive a little deeper?', trek: 'Safe trail or risky trail? Watch your supplies.', race: 'Go steady, or wait for the big wave.', tower: 'Post ninjas and guard the lanterns.', lava: 'Climb the rocks. The lava is right behind you.', boss: 'The whole class against one big boss.', hack: 'Read the clues. Crack the code. Open the safe.', case: 'Question witnesses. Name the thief.', stack: 'Drop each floor straight, or lose the edges.', classic: 'Questions, points, go.' };
 
   /* ---------- a year in one class: drag it, or let it play ---------- */
   const MONTHS = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'], TOTAL = [0, 140, 380, 720, 1060, 1500, 1980, 2520, 3100, 3800], LV = [1, 2, 3, 4, 4, 5, 6, 6, 7, 8];
@@ -97,16 +99,16 @@
   const Photo = ({ per }) => { const pic = useMemo(() => photo(per), [per]); return html`<div className="mt-6" dangerouslySetInnerHTML=${{ __html: pic }}></div>`; };
   QI.Landing = function Landing() {
     const { up, go, sfx } = QI.useApp();
-    const [auth, setAuth] = useState(null), wide = useWide('(min-width: 1240px)'), sm = useWide('(max-width: 640px)');
+    const [auth, setAuth] = useState(null), big = useWide('(min-width: 1240px)'), wide = useWide('(min-width: 860px)'), sm = useWide('(max-width: 640px)');
     const tryAs = r => { sfx('win'); up(s => { s.auth = r === 'teacher' ? { role: 'teacher', user: 'Ms. Rivera' } : { role: 'student', user: 'Maya' }; if (r === 'student') s.me.name = s.me.name || 'Maya'; QI.homeClass(s); }); go(r === 'teacher' ? 'classes' : 'play'); };
-    const hero = useMemo(() => heroArt(wide), [wide]);
+    const hero = useMemo(() => heroArt(wide && !big ? 'mid' : wide), [wide, big]);
     return html`<main className="home min-h-full overflow-x-clip text-ink" style=${{ background: SKY }}>
-      <div className="relative" style=${wide ? { minHeight: 880 } : null}>
+      <div className="relative" style=${wide ? { minHeight: big ? 880 : 780 } : null}>
         ${wide && html`<div className="absolute inset-0 overflow-hidden" dangerouslySetInnerHTML=${{ __html: hero }}></div>`}
         <header className="relative z-10 max-w-6xl mx-auto px-5 pt-5 flex items-center justify-between gap-3"><${QI.Logo} small=${sm} />
           <div className="flex items-center gap-2 sm:gap-4"><button type="button" onClick=${() => setAuth('login')} className="letter whitespace-nowrap text-[23px] h-12 px-1.5 sm:px-3 underline-offset-4 decoration-[3px] hover:underline hfocus">Log in</button><${QI.HBtn} c="#FFFFFF" onClick=${() => setAuth('signup')}>Sign up</${QI.HBtn}></div></header>
-        <div className="relative z-10 max-w-6xl mx-auto px-5 pt-9 pb-[104px] pointer-events-none"><div className="max-w-[560px] pointer-events-auto">
-          <h1 className="letter text-[52px] sm:text-[80px] leading-[.92]"><${Lettered} text="Quiz games for" seed=${5} /><br /><${Lettered} text="the whole class" seed=${8} /></h1>
+        <div className="relative z-10 max-w-6xl mx-auto px-5 pt-9 pb-[104px] pointer-events-none"><div className="max-w-[560px] max-xl:max-w-[500px] pointer-events-auto">
+          <h1 className="letter text-[52px] sm:text-[80px] md:max-xl:text-[72px] leading-[.92]"><${Lettered} text="Quiz games for" seed=${5} /><br /><${Lettered} text="the whole class" seed=${8} /></h1>
           <p className="text-xl sm:text-2xl leading-snug mt-4 mb-5 max-w-[470px]">Pick some questions, share the Game ID, and everyone plays on their own device.</p>
           <div className="flex flex-wrap gap-2 sm:gap-3 mb-7"><${QI.HBtn} big onClick=${() => tryAs('teacher')}>I\u2019m a teacher</${QI.HBtn}><${QI.HBtn} big c="#FFFFFF" onClick=${() => tryAs('student')}>I\u2019m a student</${QI.HBtn}></div>
           <${Sign}><p className="letter text-[28px] mb-2">Got a Game ID?</p><${QI.JoinBox} hand /></${Sign}>

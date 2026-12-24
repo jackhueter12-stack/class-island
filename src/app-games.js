@@ -20,14 +20,6 @@
   /* small outlined props for the game scenes */
   const BOAT = c => `<svg viewBox="0 0 64 40" overflow="visible" aria-hidden="true"><g stroke="#2B2A3A" stroke-width="2.4" stroke-linejoin="round"><path d="M30 0 L30 26" stroke-linecap="round"/><path d="M33 3 Q52 14 34 24Z" fill="${c}"/><path d="M2 24 L62 24 Q58 38 44 38 L18 38 Q6 38 2 24Z" fill="#B5793F"/></g><path d="M10 29.5 L52 29.5" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round"/></svg>`;
   const SAILS = ['#D9513F', '#FFD65C', '#FFFFFF', '#F2A93B', '#0F5F69', '#FFD65C', '#2A86C2', '#FFFFFF'];
-  /* your own score, shown big above a leaderboard */
-  function YouStrip({ me, val, unit, rank, n, bg, mono }) {
-    return html`<div className="relative overflow-hidden rounded-2xl mb-4 p-3 pr-4 flex items-center gap-3 text-white" style=${{ background: bg, boxShadow: 'inset 0 -5px 0 rgba(0,0,0,.18), 0 6px 14px -6px rgba(45,48,71,.35)' }}>
-      <span className="w-14 h-14 rounded-2xl bg-white/15 grid place-items-center shrink-0"><${QI.Blook} id=${me.blook} className="w-12 h-12 bob" /></span>
-      <div className="min-w-0 flex-1"><div className=${cx('text-sm font-bold', mono ? 'text-[#FFD65C]' : 'text-white')}>You</div><div key=${val} className=${cx('font-display font-bold text-3xl leading-none tabular-nums bump w-fit', mono && 'text-[#FFD65C]')}>${fmt(val)} <span className="text-base font-semibold ">${unit}</span></div></div>
-      <div className="text-right shrink-0"><div className="font-display font-bold text-3xl leading-none">#${rank}</div><div className="text-sm font-bold text-white">of ${n}</div></div>
-    </div>`;
-  }
 
   QI.GameScreen = function GameScreen() {
     const { S, up, go, toast, sfx } = QI.useApp();
@@ -58,7 +50,7 @@
       all.forEach(p => { p.score = 0; p.gold = 0; p.pos = 0; p.up = true; p.hit = null; p.h = 0; });
       const s0 = LV ? net.start : 0; me.score = me.gold = me.pos = s0;
       st.current = { run, all, me, bots, right: 0, tries: 0, streak: 0, best: 0, n: 0, left: M === 'treasure' ? 180 : 0, hp: 720, max: 720, shield: 100, charged: false, wave: false, over: false,
-        nd: QI.ninjaState(), trek: QI.trekState(), cs: QI.caseState(), tw: QI.stackState(), dv: QI.diveState(s0), cl: QI.climbState(s0), lk: QI.lockState(s0), bank: s0, nr: 0, dmg: 0 };
+        nd: QI.ninjaState(), trek: QI.trekState(), cs: QI.caseState(), tw: QI.stackState(), dv: QI.diveState(s0), cl: QI.climbState(s0), lk: QI.lockState(s0), bank: s0, nr: 0, dmg: 0, boss: QI.bossFor(LV ? net.code || 1 : 0) };
       if (LV) { st.current.left = net.left; st.current.cs.pts = s0; if (M === 'boss') st.current.hp = st.current.max = 0; }
       if (M === 'trek' && phase === 'q') setPhase('path');
     }
@@ -77,7 +69,7 @@
         g.all = [me].concat(g.bots); g.left = net.left; if (net.boss) { g.hp = net.boss.hp; g.max = net.boss.max; g.shield = net.boss.shield; }
       }
       if (g.over) { if (ev.t === 'lobby') { up(s => { s.ctx.joinStep = 'wait'; }); go('join'); } return; }
-      if (ev.t === 'end') { const r = ev.rank || g.all.length, of = Math.max(ev.of, 1); if (M === 'boss') finish(ev.won, ev.won ? 'Storm defeated!' : g.shield <= 0 ? 'The shield broke' : 'Time\u2019s up', ev.won ? 'The class blew the storm cloud away.' : 'The storm got through this time.'); else finish(r <= 3, placeTitle(r), `You came ${nth(r)} of ${of} with ${fmt(mine())} ${mode.unit}.`); }
+      if (ev.t === 'end') { const r = ev.rank || g.all.length, of = Math.max(ev.of, 1); if (M === 'boss') finish(ev.won, ev.won ? `${g.boss.n} defeated!` : g.shield <= 0 ? 'The shield broke' : 'Time\u2019s up', ev.won ? g.boss.bye : `${QI.bossSays(g.boss)} got through this time.`); else finish(r <= 3, placeTitle(r), `You came ${nth(r)} of ${of} with ${fmt(mine())} ${mode.unit}.`); }
       if (ev.t === 'hostgone') finish(false, 'The game ended', 'Your teacher\u2019s page closed or lost its connection. Your answers still count.');
       if (ev.t === 'no') { settle(false); toast(QI.Net.WHY[ev.why], 'bad'); g.over = true; out(); }
       if (ev.t === 'lobby') { settle(false); g.over = true; up(s => { s.ctx.joinStep = 'wait'; }); go('join'); }
@@ -156,7 +148,7 @@
       }
       if (M === 'treasure') {
         if (ok) { const r = QI.diveDown(g.dv); sfx('coin'); if (r.floor) { setMsg({ good: true, t: `You reached the sea floor and brought up ${r.floor} gold!` }); sfx('win'); setPhase('after'); nextIn(1700, ok); } else { choose(); } }
-        else { const r = QI.diveMiss(g.dv); setMsg({ good: false, t: r.had ? `Your bag slipped! You kept ${r.kept} of ${r.had} gold.` : 'Not this time. You stay in the boat.' }); setPhase('after'); nextIn(1500, ok); }
+        else { const r = QI.diveMiss(g.dv); setMsg({ good: false, t: r.had ? `Bump! The pufferfish spilled your bag. You kept ${r.kept} of ${r.had} gold.` : 'Not this time. You stay in the boat.' }); setPhase('after'); nextIn(1500, ok); }
         me.gold = mine();
       }
       if (M === 'hack') {
@@ -207,12 +199,12 @@
       g.dmg += dmg; g.lastDmg = dmg; g.fx = Date.now(); let team = 0, slips = miss;
       if (!LV) { g.bots.forEach(b => { b.hit = Math.random() < b.acc; if (b.hit) team += 12; else slips++; }); g.hp = Math.max(0, g.hp - dmg - team); g.shield = Math.max(0, g.shield - slips * 4); }
       g.lastMiss = miss; setMsg({ good: !miss, t: LV ? said : `${said} The team hit it for ${team}.` }); setPhase('after'); refresh();
-      if (!LV && g.hp <= 0) endIn(() => finish(true, 'Storm defeated!', 'The team blew the storm cloud away.'), 1000);
-      else if (!LV && g.shield <= 0) endIn(() => finish(false, 'The shield broke', 'The storm got through this time. Fix the shield a little sooner.'), 1000);
+      if (!LV && g.hp <= 0) endIn(() => finish(true, `${g.boss.n} defeated!`, g.boss.bye), 1500);
+      else if (!LV && g.shield <= 0) endIn(() => finish(false, 'The shield broke', `${QI.bossSays(g.boss)} got through this time. Fix the shield a little sooner.`), 1000);
       else nextIn(1500, !miss);
     };
     const bossPick = what => {
-      if (what === 'hit') { const d = g.charged ? BIG : HIT, was = g.charged; g.charged = false; sfx(was ? 'win' : 'coin'); bossTurn(d, 0, was ? `Charged strike! ${d} damage!` : `You hit the storm for ${d}.`); }
+      if (what === 'hit') { const d = g.charged ? BIG : HIT, was = g.charged; g.charged = false; sfx(was ? 'win' : 'coin'); bossTurn(d, 0, was ? `Charged strike! ${d} damage!` : `You hit ${g.boss.it} for ${d}.`); }
       if (what === 'charge') { g.charged = true; sfx('whoosh'); bossTurn(0, 0, 'You\u2019re charged up.'); }
       if (what === 'fix') { if (LV) net.tell({ t: 'fix' }); else g.shield = Math.min(100, g.shield + 20); sfx('good'); bossTurn(0, 0, 'You mended the shield.'); }
     };
@@ -276,7 +268,7 @@
     const crowd = g.all.length <= 8 ? g.all : [me].concat(g.bots.slice().sort((a, b) => b.pos - a.pos).slice(0, 7));
     const lap = LV && !net.opt.goal ? 12 : 0, raceEnd = LV && net.opt.goal || 12, along = p => lap ? p.pos % 12 / 12 : Math.min(1, p.pos / raceEnd);
     const arena = () => {
-      if (M === 'classic') return html`<div className="card p-5"><${YouStrip} me=${me} val=${me.score} unit="points" rank=${rank(p => p.score)} n=${g.all.length} bg="#18808A" /><div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-xl text-ink">Leaderboard</h2><span className="font-bold text-slate-600">Question ${LV ? g.n + (phase === 'q' ? 1 : 0) : Math.min(g.n + (phase === 'q' ? 1 : 0), 10) + ' of 10'}</span></div><${Board} players=${g.all} val=${p => p.score} unit="pts" /></div>`;
+      if (M === 'classic') return html`<div className="card p-3 sm:p-4"><${QI.PillarStage} players=${g.all} val=${p => p.score} /><div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-xl text-ink">Leaderboard</h2><span className="font-bold text-slate-600">Question ${LV ? g.n + (phase === 'q' ? 1 : 0) : Math.min(g.n + (phase === 'q' ? 1 : 0), 10) + ' of 10'}</span></div><${Board} players=${g.all} val=${p => p.score} unit="pts" /></div>`;
       if (M === 'trek') return html`<${QI.TrekMap} t=${g.trek} blook=${myBlook} board=${!G0.solo && html`<div className="px-4 pb-4"><${Board} players=${g.all} val=${p => p.gold} unit="" me=${me} /></div>`} />`;
       if (M === 'hack') return html`<div className="card overflow-hidden"><${QI.LockBoard} L=${g.lk} /><div className="p-4"><${Board} players=${g.all} val=${p => p.gold} unit="points" /></div></div>`;
       if (M === 'treasure') return html`<div className="card overflow-hidden"><${QI.DiveBoard} dv=${g.dv} blook=${myBlook} />
@@ -289,19 +281,10 @@
           </div>`)}
         </div><p className="text-lg leading-tight text-ink mt-2 px-1">${lap ? `You\u2019ve sailed ${me.pos} steps. The farthest boat wins when time runs out.` : `First to ${raceEnd} wins.`}${g.wave ? ' A big wave is coming. Get this one right!' : ''}${g.all.length > crowd.length ? ` Showing you and the 7 in front, out of ${g.all.length}.` : ''}</p></div>`;
       if (M === 'lava') return html`<div className="card overflow-hidden"><${QI.ClimbBoard} c=${g.cl} blook=${myBlook} others=${g.bots} top=${LV ? 0 : TOP} hearts=${LV ? undefined : 3 - g.cl.splash} />${LV && html`<div className="p-4"><${Board} players=${g.all} val=${p => p.me ? g.cl.h : p.h} unit="rocks" /></div>`}</div>`;
-      if (M === 'boss') return html`<div className="card p-3 sm:p-4"><div className="relative rounded-2xl overflow-hidden aspect-[400/240]" style=${{ background: '#0F5F69' }}>
-          <${QI.Svg} svg=${`<svg viewBox="0 0 400 240"><g fill="#fff" opacity=".18"><circle cx="40" cy="40" r="2"/><circle cx="90" cy="22" r="1.5"/><circle cx="330" cy="30" r="2"/><circle cx="370" cy="70" r="1.5"/><circle cx="60" cy="96" r="1.5"/></g><rect y="200" width="400" height="40" fill="#1C9BB5"/><path d="M0 200 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#2B2A3A" stroke-width="3"/>${A.land(200, 226, 150, 30, 101)}${A.itemAt(200, 214, 40, 'lighthouse')}${A.itemAt(146, 222, 34, 'windmill')}<path d="M40 232 A160 120 0 0 1 360 232" fill="#FFD65C" fill-opacity="${0.06 + g.shield / 100 * 0.12}"/><path d="M40 232 A160 120 0 0 1 360 232" fill="none" stroke="#FFD65C" stroke-width="${1.5 + g.shield / 100 * 3.5}"/>${g.shield < 70 ? '<path d="M110 150 l14 12 l-6 10 l12 8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}${g.shield < 45 ? '<path d="M290 140 l-12 14 l8 8 l-14 10 M200 113 l4 14 l-8 8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}${g.shield < 20 ? '<path d="M70 196 l18 -6 l2 12 l16 -4 M330 196 l-16 -8 l-4 12" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`} className="absolute inset-0" />
-          <div key=${g.fx} className="absolute left-1/2 top-[4%] w-[48%] -translate-x-1/2 boss-hit"><div className="float blink" style=${{ animationDuration: '3.2s' }}><${QI.Svg} svg=${`<svg viewBox="-60 -42 120 92" overflow="visible">${A.cloud(true)}</svg>`} className="w-full aspect-[120/92]" /></div></div>
-          ${g.lastDmg ? html`<${QI.Svg} key=${'z' + g.fx} svg='<svg viewBox="0 0 40 120" preserveAspectRatio="none"><path d="M24 120 L12 70 L24 66 L10 20 L30 62 L18 66 L30 0" fill="#FFE27A"/><path d="M24 120 L12 70 L18 68 Z M10 20 L24 62 L20 64Z" fill="#FFF6CF"/></svg>' className="absolute left-[56%] top-[30%] w-[7%] h-[52%] bolt pointer-events-none" />` : ''}
-          ${g.lastDmg ? html`<span key=${'f' + g.fx} className="absolute inset-0 bg-white pointer-events-none flash"></span>` : ''}
-          ${g.lastDmg ? html`<span key=${'d' + g.fx} className="absolute right-[14%] top-[8%] font-display font-bold text-3xl text-white float-up" style=${{ textShadow: '0 3px 0 rgba(45,48,71,.55)' }}>-${g.lastDmg}</span>` : ''}
-          ${g.charged && html`<span className="absolute left-3 bottom-3 inked bg-sun text-ink px-3 py-1 text-xl">Charged!</span>`}
-          ${g.lastMiss ? html`<div key=${'b' + g.fx} className="absolute left-1/2 top-[40%] w-[6%] -translate-x-1/2 bolt"><${QI.Svg} svg='<svg viewBox="0 0 40 60"><path d="M22 0 L8 30 L20 28 L12 60" stroke="#FFD65C" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>' className="w-full aspect-[2/3]" /></div>` : ''}
-        </div>
-        <div className="grid gap-2 mt-3 px-1">${[['Storm', (g.max ? g.hp / g.max * 100 : 100), '#D9513F', g.hp], ['Class shield', g.shield, '#2A86C2', g.shield]].map(([l, p, c, v]) => html`<div key=${l} className="grid grid-cols-[104px_1fr_44px] items-center gap-2 sm:gap-3 text-lg leading-none"><span className="text-ink">${l}</span><${QI.Bar} pct=${p} color=${c} label=${l} /><span className="text-right tabular-nums text-ink">${v}</span></div>`)}</div>
-        <div className="flex flex-wrap gap-2 mt-3 px-1">${g.all.map(p => html`<span key=${p.id} className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 grid place-items-center" style=${{ boxShadow: `0 0 0 3px ${p.hit === null ? '#E2E8F0' : p.hit ? '#18808A' : '#D9513F'}` }} title=${(p.me ? 'You' : p.n) + (p.hit === null ? '' : p.hit ? ': hit' : ': missed')}><${QI.Blook} id=${p.blook} className="w-6 h-6 sm:w-8 sm:h-8" /></span>`)}</div></div>`;
+      if (M === 'boss') return html`<div className="card p-3 sm:p-4"><${QI.BossBoard} boss=${g.boss} hp=${g.hp} max=${g.max || g.hp} shield=${Math.round(g.shield)} crew=${g.all} charged=${g.charged} out=${g.max && g.hp <= 0 ? 'won' : ''} />
+        <div className="grid gap-2.5 mt-3 px-1"><${QI.BossBar} label=${g.boss.n} v=${g.hp} max=${g.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${Math.round(g.shield)} max=${100} color="#2A86C2" /></div></div>`;
       if (M === 'case') return html`<div className="grid gap-4"><${QI.CaseBoard} c=${g.cs} accuse=${phase === 'think' && g.acc} onAccuse=${caseAccuse} refresh=${refresh} />${!G0.solo && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.gold} unit="pts" /></div>`}</div>`;
-      if (M === 'stack') return html`<div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_216px] items-start"><${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} /><div className="card p-3 hidden sm:block"><h2 className="font-bold text-xl text-ink mb-2 px-1">Tallest</h2><${Board} players=${g.all} val=${p => p.gold || 1} unit="" /></div></div>`;
+      if (M === 'stack') return html`<div className="grid gap-4 sm:max-lg:grid-cols-[minmax(0,1fr)_216px] xl:grid-cols-[minmax(0,1fr)_216px] items-start"><${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} /><div className="card p-3 hidden sm:block"><h2 className="font-bold text-xl text-ink mb-2 px-1">Tallest</h2><${Board} players=${g.all} val=${p => p.gold || 1} unit="" /></div></div>`;
       if (M === 'tower') return html`<div className="grid gap-4"><${QI.NinjaBoard} key=${run + '-' + g.nr} g=${g} onFinish=${LV ? again2 : finish} />${LV && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.me ? mine() : p.gold} unit="stopped" /></div>`}</div>`;
     };
 
@@ -329,7 +312,7 @@
           : M === 'case' && phase === 'think' ? html`<${QI.CaseThink} refresh=${refresh} c=${g.cs} accuse=${g.acc} onName=${() => { g.acc = true; sfx('pop'); refresh(); }} onCancel=${() => { g.acc = false; refresh(); }} onNext=${caseGo} />`
           : M === 'stack' && phase === 'drop' ? html`<${QI.Pick} title="Drop it!" sub="Wait until it turns green, then press Drop."><button type="button" onPointerDown=${e => { e.preventDefault(); towerDrop(); }} onClick=${e => { if (!e.detail) towerDrop(); }} className="btn btn-yellow !h-20 !px-12 !text-3xl focus-ring mx-auto">Drop</button></${QI.Pick}>`
           : M === 'trek' && phase === 'path' ? html`<${QI.TrekChoose} t=${g.trek} onPick=${k => { sfx('pop'); QI.trekPick(g.trek, k); setMsg(null); setPhase('q'); refresh(); }} />`
-          : html`<${QI.QuestionCard} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} kid=${!!set.read} read=${!!set.read && !LV && !how} />`}
+          : html`<${QI.QuestionCard} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} who=${myBlook} kid=${!!set.read} read=${!!set.read && !LV && !how} />`}
           ${msg && html`<div key=${msg.t} className=${cx('pop-in inked px-5 py-3.5 font-display font-bold text-lg sm:text-xl flex items-center gap-2', msg.good ? 'bg-sun text-ink' : 'bg-white text-ink')}><${QI.Icon} n=${msg.good ? 'CircleCheck' : 'Info'} />${msg.t}<span className="ml-auto">${phase === 'after' && !g.over && !g.ending && !(['hack', 'treasure'].includes(M) && msg.good) && html`<button type="button" onClick=${nextQ} className="h-10 px-4 rounded-xl border-[3px] border-ink bg-white !text-ink text-base hover:bg-white/35 text-white font-bold text-sm focus-ring">Next</button>`}</span></div>`}
           ${!g.over && html`<${QI.GameGuide} mode=${M} live=${LV} />`}
         </div>
