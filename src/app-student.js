@@ -212,7 +212,7 @@
           <h2 className="font-display font-bold text-2xl text-ink">Daily spin</h2>
           <${QI.Svg} svg=${A.miniWheel()} className="w-44 h-44" />
           <p className="text-slate-600 font-semibold">${daily ? 'One free spin a day. Win up to 100 coins.' : 'You already spun today. Come back tomorrow.'}</p>
-          <${QI.Btn} kind="yellow" size="lg" className="w-full" disabled=${!daily} onClick=${() => setSpin(true)}>${daily ? 'Spin the wheel' : 'Spin used'}</${QI.Btn}>
+          <${QI.Btn} kind="yellow" size="lg" className="w-full !px-2 whitespace-nowrap" disabled=${!daily} onClick=${() => setSpin(true)}>${daily ? 'Spin the wheel' : 'Spin used'}</${QI.Btn}>
         </aside>
       </div>
       <${QI.DailyWheel} open=${spin} onClose=${() => setSpin(false)} />
