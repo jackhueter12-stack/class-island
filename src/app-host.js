@@ -174,7 +174,7 @@
       const real = H && H.cls && sampleCls(H.cls) ? players : players.filter(p => !p.bot), correct = real.reduce((a, p) => a + p.right, 0), hc = H && H.cls || null, same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
       const g = { id: 'g' + Date.now(), date: QI.localDate(new Date()), setId: set.id, title: set.title, mode: m.id, cls: hc, players, qs: qStats.map((x, i) => ({ q: x.q, right: x.right || (set.questions[i] && set.questions[i].q === x.q ? QI.rightOf(set.questions[i]) : undefined), pct: x.t ? Math.round(x.r / x.t * 100) : null })).filter(x => x.pct !== null), live: true, ...(pv ? { pv: 1 } : {}), ...(check ? { check } : {}) };
       up(s => {
-        s.room = null; s.ctx.lastGame = g; s.ctx.lastGameId = g.id; s.ctx.bricks = Math.round(correct / 2); if (!real.length) return;
+        s.room = null; s.ctx.lastGame = g; s.ctx.lastGameId = g.id; s.ctx.bricks = hc ? Math.round(correct / 2) : 0; if (!real.length) return;
         s.history.push({ ...g, players: real }); if (!hc) return;
         QI.addBricks(s, hc, Math.round(correct / 2)); QI.classLearn(s, hc, set.subject, correct);
         const hk = s.cls.id === hc ? s.cls : s.classes.find(x => x.id === hc), wk = QI.weekOf(hk), today = QI.dayNum(); if (!hk.came || hk.came.d !== today) hk.came = { d: today, n: {} };
@@ -245,7 +245,7 @@
           </div>`}
         </section></div>
         <aside className="grid gap-4 content-start">
-          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], ['Bricks for the class island', Math.round(right / 2)]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
+          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], H && H.cls ? ['Bricks for the class island', Math.round((sampleCls(H.cls) ? ps : ps.filter(p => !bots.some(b => b.id === p.id))).reduce((a, p) => a + p.right, 0) / 2)] : ['Right answers', right]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
           <div className=${cx('card text-ink p-5', pv && 'hidden')}><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
             <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Blook} id=${f.blook} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
           ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
