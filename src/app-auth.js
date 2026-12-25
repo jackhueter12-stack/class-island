@@ -76,6 +76,7 @@
     const enter = (r, u, acct, me, isNew) => {
       sfx('win');
       up(s => {
+        if (acct) { if (!(s.auth && s.auth.acct)) s.demoMe = s.me; } else QI.sampleMe(s);
         s.auth = acct ? { role: r, user: u, acct } : { role: r, user: u };
         const f = QI.fresh().me;
         if (me) s.me = QI.fixMe({ ...f, classes: undefined, ...me, hw: me.hw || {} });

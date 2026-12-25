@@ -28,7 +28,7 @@
   }
   function NextModal({ open, onClose }) {
     const { S, up, sfx } = QI.useApp();
-    const left = Object.keys(D.BUILDS).filter(b => !S.cls.built.includes(b));
+    const left = QI.nextBuilds(S.cls);
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="What should the class build?"><p className="text-slate-600 font-semibold mb-4">Bricks you already have carry over.</p><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">${left.map(b => html`<button key=${b} type="button" aria-pressed=${S.cls.current === b} onClick=${() => { sfx('pop'); up(s => { s.cls.current = b; if (s.cls.bricks >= s.cls.need) s.cls.bricks = 0; }); onClose(); }} className=${cx('rounded-2xl p-3 text-center border-2 focus-ring', S.cls.current === b ? 'border-brand bg-brand/5' : 'border-slate-200 hover:border-slate-300')}><${QI.Svg} svg=${A.itemSvg(b)} className="w-20 h-28 mx-auto" /><span className="font-display font-bold text-ink">${D.BUILDS[b]}</span></button>`)}</div></${QI.Modal}>`;
   }
   QI.ClassBuild = function ClassBuild() {
@@ -36,7 +36,7 @@
     const [open, setOpen] = useState(false);
     const c = S.cls, t = isT(S);
     return html`<section className="card p-5">
-      <div className="flex gap-4">${c.current && html`<${QI.Svg} svg=${A.itemSvg(c.current)} className="w-16 h-24 shrink-0" />`}<div className="flex-1 min-w-0"><h2 className="font-display font-bold text-xl text-ink">${c.current ? 'Building: ' + D.BUILDS[c.current] : 'Every building is done'}</h2>
+      <div className="flex gap-4">${c.current && html`<${QI.Svg} svg=${A.itemSvg(c.current)} className="w-16 h-24 shrink-0" />`}<div className="flex-1 min-w-0"><h2 className="font-display font-bold text-xl text-ink">${c.current ? 'Building: ' + D.BUILDS[c.current] : 'Every building is as big as it gets'}</h2>
         ${c.current && html`<div className="mt-2"><${QI.Bar} pct=${c.bricks / c.need * 100} color="#F2A93B" h="h-4" label="Class build" /></div><p className="text-sm text-slate-600 font-semibold mt-1.5">${c.bricks} of ${c.need} bricks</p>`}
         ${c.reward && html`<p className="text-sm font-bold text-ink mt-1">When it\u2019s done: ${c.reward}</p>`}</div></div>
       <div className="flex flex-wrap gap-2 mt-4">${t ? html`<${QI.Btn} kind="white" size="sm" onClick=${() => setOpen(true)}>Change the build</${QI.Btn}><${QI.Btn} kind="white" size="sm" icon="Plus" onClick=${() => { up(s => QI.addBricks(s, s.cls.id, 40)); sfx('coin'); toast('Added 40 bonus bricks.'); }}>40 bonus bricks</${QI.Btn}>` : html`<${QI.Btn} kind="purple" icon="Hammer" className="w-full" onClick=${() => setOpen(true)}>Give materials</${QI.Btn}>`}</div>
@@ -107,8 +107,8 @@
     const { S } = QI.useApp();
     const t = isT(S);
     return html`<section><h2 className="font-display font-bold text-2xl text-ink mb-3">Everyone\u2019s islands</h2>
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">${list.map((s, i) => { const z = QI.sizeOf(s.xp), r = Math.floor(s.xp / 10); return html`<button key=${s.id} type="button" onClick=${() => onVisit(i)} aria-label=${`Visit ${s.me && !t ? 'your' : s.n + '\u2019s'} island. ${z.name}, ${r} right answers`} className=${cx('card overflow-hidden text-left lift focus-ring', s.me && !t && '!border-sun')}>
-        <${QI.Svg} svg=${A.miniIsland(s)} className="w-full aspect-[120/84]" /><div className="px-3 py-2.5"><div className="font-display font-bold text-ink truncate">${s.me && !t ? s.n + ' (you)' : s.n}</div><div className="text-sm font-semibold text-slate-600">${z.name}</div><div className="text-sm font-semibold text-slate-600">${r} right${t ? `, ${Math.round(s.acc * 100)}% accuracy` : ''}</div></div></button>`; })}</div></section>`;
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">${list.map((s, i) => { const z = QI.sizeOf(s.xp), r = Math.floor(s.xp / 10); return html`<button key=${s.id} type="button" onClick=${() => onVisit(i)} aria-label=${`Visit ${s.me && !t ? 'your' : s.n + '\u2019s'} island. ${z.name}${t ? `, ${r} right answers` : ''}`} className=${cx('card overflow-hidden text-left lift focus-ring', s.me && !t && '!border-sun')}>
+        <${QI.Svg} svg=${A.miniIsland(s)} className="w-full aspect-[120/84]" /><div className="px-3 py-2.5"><div className="font-display font-bold text-ink truncate">${s.me && !t ? s.n + ' (you)' : s.n}</div><div className="text-sm font-semibold text-slate-600">${z.name}</div>${t && html`<div className="text-sm font-semibold text-slate-600">${r} right${s.acc ? `, ${Math.round(s.acc * 100)}% accuracy` : ''}</div>`}</div></button>`; })}</div></section>`;
   };
   QI.MyGrowth = function MyGrowth() {
     const { S, go } = QI.useApp();

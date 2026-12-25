@@ -3,7 +3,7 @@
    QI.useMusic in app-core.js. */
 (function () {
   QI.tune = (() => {
-    let ac = null, out = null, dly = null, NB = null, timer = 0, n = 0, nt = 0, boss = false, style = 'isle'; const cache = {};
+    let vol = 1, ac = null, out = null, dly = null, NB = null, timer = 0, n = 0, nt = 0, boss = false, style = 'isle'; const cache = {};
     const MODES = { ninja: [[0, 2, 3, 7, 8], 62, 132, 1], isle: [[0, 2, 4, 7, 9], 60, 112, 0.45] }; let SC = MODES.isle[0], RT = 60;
     const mid = d => RT + 12 * Math.floor(d / 5) + SC[((d % 5) + 5) % 5], hz = m => 440 * Math.pow(2, (m - 69) / 12);
     const grid = p => { const o = []; let i = 0; for (const [d, l] of p) { o[i] = [d, l]; i += l; } return o; };
@@ -42,9 +42,10 @@
     return {
       start(a, s = 'isle') {
         if (!a) return; if (s !== style) { style = s; n = 0; boss = false; } SC = MODES[s][0]; RT = MODES[s][1]; if (ac !== a) { if (timer) clearInterval(timer); timer = 0; setup(a); }
-        if (timer) return; out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.42, ac.currentTime, 0.3); nt = ac.currentTime + 0.08;
+        if (timer) return; out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.42 * vol, ac.currentTime, 0.3); nt = ac.currentTime + 0.08;
         timer = setInterval(() => { if (document.hidden) { nt = ac.currentTime + 0.1; return; } const sp = 60 / (boss ? 150 : MODES[style][2]) / 4; if (nt < ac.currentTime) nt = ac.currentTime + 0.05; while (nt < ac.currentTime + 0.25) { beat(n, nt, sp); n++; nt += sp; } }, 60);
       },
+      volume(v) { vol = v; if (timer) out.gain.setTargetAtTime(0.42 * vol, ac.currentTime, 0.05); },
       get on() { return timer ? style : ''; },
       stop() { if (!timer) return; clearInterval(timer); timer = 0; out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); },
       boss(b) { if (b && !boss) n = (Math.floor(n / 64) + 1) * 64; boss = b; },

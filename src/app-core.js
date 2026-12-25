@@ -54,9 +54,14 @@
   // make sure the class on screen is one of theirs
   QI.homeClass = s => { const mine = QI.myClasses(s); if (!mine.some(c => c.id === s.cls.id)) QI.setClass(s, mine.length ? mine[0].id : null); };
   QI.newClassCode = S => { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ', used = S.classes.map(c => c.code); let c; do c = Array.from({ length: 4 }, () => L[rand(0, L.length - 1)]).join('') + rand(10, 99); while (used.includes(c)); return c; };
+  // first all eight buildings, then a second and a third level for each
+  QI.nextBuilds = c => { const left = BUILDS.filter(b => !c.built.includes(b)); if (left.length) return left; const lv = b => (c.lvls || {})[b] || 1, low = Math.min(...BUILDS.map(lv)); return low >= 3 ? [] : BUILDS.filter(b => lv(b) === low).map(b => `${b}_${low + 1}`); };
+  QI.nextBuild = c => QI.nextBuilds(c)[0] || null;
   QI.addBricks = (s, id, n) => {
     const c = s.cls.id === id ? s.cls : s.classes.find(x => x.id === id); if (!c || c.id == null || !c.current) return;
-    c.bricks += n; if (c.bricks >= c.need) { c.built.push(c.current); c.current = BUILDS.find(b => !c.built.includes(b)) || null; c.bricks = c.current ? c.bricks - c.need : c.need; }
+    c.bricks += n; if (c.bricks < c.need) return; const [b, lv] = c.current.split('_');
+    if (lv) { c.lvls = { ...(c.lvls || {}), [b]: +lv }; c.grew = (c.grew || []).concat(c.current).slice(-24); } else c.built.push(c.current);
+    c.current = QI.nextBuild(c); c.bricks = c.current ? c.bricks - c.need : c.need;
   };
   // materials for a game: mostly the subject's own kind, and some of the others
   QI.earnMats = (subject, right) => { const main = D.SUBMAT[subject] || 'wood', m = { wood: 0, stone: 0, shell: 0 }; Object.keys(m).forEach(k => { m[k] = k === main ? right : Math.floor(right / 3); }); return m; };
@@ -72,7 +77,9 @@
     return { id: 'review', title: 'Review: ' + (QI.allClasses(S).find(c => c.id === id) || {}).name, subject: Object.keys(subj).sort((a, b) => subj[b] - subj[a])[0] || 'Math', color: '#18808A', icon: 'Target', questions: qs };
   };
   // homework for a class, and what this student still has to do
-  QI.homework = (S, id) => S.assign.filter(a => (a.cls || 'c1') === id);
+  // homework a teacher has scheduled for later stays out of the students' sight until that day
+  QI.opens = a => a.open && a.open > QI.localDate(new Date()) ? a.open : null;
+  QI.homework = (S, id) => S.assign.filter(a => (a.cls || 'c1') === id && ((S.auth && S.auth.role === 'teacher') || !QI.opens(a)));
   QI.todo = (S, id) => QI.homework(S, id).filter(a => !S.me.hw[a.id]).length;
 
   function fresh() {
@@ -82,9 +89,16 @@
       subs: null, assign: [{ id: 'a1', setId: 's4', title: 'Multiplication Facts', mode: 'race', due: (() => { const d = new Date(); d.setDate(d.getDate() + 2); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 2 * 86400000 }, { id: 'a2', setId: 's5', title: 'States of Matter', mode: 'classic', due: (() => { const d = new Date(); d.setDate(d.getDate() + 5); return QI.localDate(d); })(), goal: 8, cls: 'c2', at: Date.now() - 86400000 }, { id: 'a3', setId: 's1', title: '5th Grade Fractions', mode: 'any', due: (() => { const d = new Date(); d.setDate(d.getDate() - 1); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 6 * 86400000 }],
       sets: clone(D.MY_SETS), discover: clone(D.DISCOVER), history: seedHistory(),
       classes: clone(D.CLASSES), ...openClass(clone(D.CLASSES[0])),
-      host: { end: 'time', minutes: 5, goal: null, randomNames: false, late: true, showAnswers: true, rewards: true },
-      me: { classes: ['c1', 'c2'], name: 'Maya', blook: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, miss: [], days: {}, results: [], quest: null, visitor: '', seen: null, album: [] }
+      host: { end: 'time', minutes: 5, goal: null, randomNames: false, late: true, showAnswers: true, rewards: true, lv: 0, private: false },
+      me: { classes: ['c1', 'c2'], name: 'Maya', blook: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, ...demoPast(), days: {}, quest: null, visitor: '', seen: null, album: [], pets: { hermit: Date.now() - 4 * 86400000 }, lab: { ice: 1, steam: 1, sand: 1 }, track: { find: 'toucan', n: { toucan: 5 } } }
     };
+  }
+  // the sample student has played a little, so the garden and the progress pages have something real in them
+  function demoPast() {
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), S = D.MY_SETS, slim = q => ({ q: q.q, a: q.a, c: q.c, t: q.t, type: q.type, x: q.x, lv: q.lv, img: null }), mc = s => s.questions.filter(q => (!q.type || q.type === 'mc') && !q.img), set = sub => S.concat(D.DISCOVER).find(s => s.subject === sub), miss = [];
+    [['Math', [[0, 0], [0, 0], [1, 0], [2, 0], [3, 4], [1, 1]]], ['Science', [[2, 2], [1, 0]]], ['ELA', [[3, 0]]]].forEach(([sub, l]) => { const s = set(sub); if (s) l.forEach(([box, d], i) => { const q = mc(s)[i + 1]; if (q) miss.push({ q: slim(q), subj: sub, box, due: day + d, n: box ? 2 : 1 }); }); });
+    const m = mc(S[0]), results = [[12, 13, 1], [11, 13, 3], [10, 14, 6], [8, 14, 9]].map(([right, tries, ago], k) => ({ id: 'rd' + k, title: S[0].title, subj: S[0].subject, mode: ['race', 'treasure', 'classic', 'race'][k], at: Date.now() - ago * 86400000, right, tries, hw: null, log: Array.from({ length: tries }, (_, i) => { const q = m[i % m.length], ok = i < right; return { q: q.q, pick: ok ? q.a[q.c] : q.a.find((x, z) => z !== q.c && x), right: q.a[q.c], ok, x: q.x || '' }; }) }));
+    return { miss, results, bloom: { Math: 2, Science: 1 } };
   }
   // characters that were replaced become one of the same rarity
   const newId = id => D.BLOOKS[id] ? id : D.RENAMED[id] || 'chick';
@@ -99,7 +113,7 @@
   }
   QI.fixMe = fixMe;
   // a brand new student starts small: a sandbar, a few materials and three animals to pick from
-  QI.newMe = name => ({ classes: [], name, blook: 'chick', tokens: 40, mats: { wood: 4, stone: 3, shell: 2 }, deco: {}, themes: ['tropical'], theme: 'tropical', xp: 0, owned: { chick: 1, bunny: 1, fox: 1 }, show: [], island: { name: '', items: [] }, stats: { right: 0, games: 0, wins: 0, packs: 0, best: 0 }, daily: '', hw: {}, hwp: {}, miss: [], days: {}, results: [], quest: null, visitor: '', seen: null, album: [], fresh: true });
+  QI.newMe = name => ({ classes: [], name, blook: 'chick', tokens: 40, mats: { wood: 4, stone: 3, shell: 2 }, deco: {}, themes: ['tropical'], theme: 'tropical', xp: 0, owned: { chick: 1, bunny: 1, fox: 1 }, show: [], island: { name: '', items: [] }, stats: { right: 0, games: 0, wins: 0, packs: 0, best: 0 }, daily: '', hw: {}, hwp: {}, miss: [], days: {}, results: [], pets: {}, lab: {}, bloom: {}, quest: null, visitor: '', seen: null, album: [], fresh: true });
   // Older saves (and live-reload snapshots from an earlier version) can lack newer keys, so every
   // source is merged over a fresh state, one level deep for objects.
   function migrate(s) {
@@ -110,6 +124,10 @@
       if (Array.isArray(a)) { n[k] = Array.isArray(b) ? b : a; continue; }
       if (a && typeof a === 'object') n[k] = b && typeof b === 'object' && !Array.isArray(b) ? { ...a, ...b } : a;
     }
+    // a teacher's own class never borrows anything from the sample class either: not its ship, not its goal
+    if (s.cls && s.cls.id !== f.cls.id) n.cls = { built: [], bricks: 0, posts: [], ...s.cls };
+    // whatever a student's save doesn't have yet starts empty. It must never be filled in from the sample student
+    if (s.me) { const { fresh: _, ...blank } = QI.newMe(s.me.name || 'You'); n.me = { ...blank, ...s.me }; }
     n.me.hw = n.me.hw && typeof n.me.hw === 'object' ? n.me.hw : {};
     n.me.owned = n.me.owned && typeof n.me.owned === 'object' ? n.me.owned : f.me.owned;
     n.me.island = { ...f.me.island, ...(n.me.island || {}) }; if (!Array.isArray(n.me.island.items)) n.me.island.items = f.me.island.items;
@@ -169,6 +187,11 @@
   QI.badUser = u => u.includes('@') ? EMAIL.test(u) && u.length <= 80 ? '' : 'That email doesn\u2019t look right. Check it, or use a username.' : u.length < 3 ? 'Your username needs at least 3 characters.' : u.length > 24 ? 'Keep your username under 25 characters.' : !/^[A-Za-z0-9_.-]+$/.test(u) ? 'Usernames can use letters, numbers, dots, dashes and underscores. No spaces.' : QI.Net.rude(u) ? 'Pick a kinder username.' : '';
   QI.badName = (first, last, role) => { const ok = n => /^[\p{L}\p{M}][\p{L}\p{M}'\u2019 .-]*$/u.test(n); if (!first) return 'Type your first name.'; if (!last && role === 'teacher') return 'Type your last name.'; if (!ok(first) || last && !ok(last)) return 'Names can use letters, spaces, dashes and apostrophes.'; return QI.Net.rude(first + last) ? 'Please use your real name.' : ''; };
   QI.showName = a => !a.first ? a.user : !a.last ? a.first : a.role === 'student' ? `${a.first} ${[...a.last][0].toUpperCase()}.` : `${a.first} ${a.last}`;
+  /* Signing out puts the real person's things away. Their account keeps a copy; the next person on this computer gets the
+     sample student, never the last one's garden and answers. */
+  QI.signOut = s => { if (s.auth && s.auth.acct) { s.me = s.demoMe || QI.fresh().me; } s.demoMe = null; s.auth = null; s.room = null; s.route = 'home'; s.ctx = {}; };
+  // before the sample student is opened: make sure what's on screen isn't somebody's account
+  QI.sampleMe = s => { if ((s.auth && s.auth.acct) || Object.values(readAccounts()).some(a => a && a.me && a.me.name === s.me.name && a.me.xp === s.me.xp && s.me.name !== 'Maya')) s.me = s.demoMe || QI.fresh().me; s.demoMe = null; };
   QI.accounts = {
     exists: u => !!readAccounts()[acctKey(u)],
     async create(u, pw, role, { first = '', last = '' } = {}) {
@@ -196,11 +219,12 @@
   QI.fresh = () => migrate(fresh());
 
   /* ---------- sound ---------- */
-  let ac = null;
+  let ac = null; QI.vol = 1; // set from the volume slider: 70 on the slider is the normal loudness
+  QI.loud = v => (v === undefined ? 70 : v) / 70;
   function tone(freq, t0, dur, type = 'sine', vol = 0.08) {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime + t0);
-    g.gain.setValueAtTime(0.0001, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(vol, ac.currentTime + t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t0 + dur);
+    g.gain.setValueAtTime(0.0001, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * QI.vol), ac.currentTime + t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t0 + dur);
     o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur + 0.02);
   }
   const SFX = {
@@ -217,6 +241,9 @@
     zoomout: () => { tone(600, 0, 0.18, 'sine', 0.04); tone(380, 0.06, 0.2, 'sine', 0.03); },
     drum: () => { for (let i = 0; i < 14; i++) tone(90 + (i % 2) * 8, i * 0.07, 0.06, 'triangle', 0.05 + i * 0.004); },
     cymbal: () => { tone(1800, 0, 0.5, 'sawtooth', 0.012); tone(2400, 0, 0.45, 'square', 0.008); },
+    build: () => { [330, 392, 494, 659].forEach((f, i) => tone(f, i * 0.06, 0.16, 'triangle', 0.07)); tone(110, 0, 0.12, 'square', 0.03); },
+    splash: () => { for (let i = 0; i < 5; i++) tone(700 - i * 110, i * 0.03, 0.08, 'sine', 0.04); },
+    find: () => [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.09, 0.2, 'sine', 0.06)),
     cheer: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.14, 'sine', 0.05)),
     fanfare: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, [0, .12, .24, .36, .6, .72, .84, 1.0][i], i === 7 ? 0.5 : 0.11, 'triangle', 0.07))
   };
@@ -241,8 +268,23 @@
     const go = useCallback((route, ctx) => { const turn = () => { up(s => { s.route = route; if (ctx) s.ctx = { ...s.ctx, ...ctx }; }); try { window.scrollTo({ top: 0 }); } catch (e) { } }; if (['game', 'live', 'teams'].includes(route)) QI.wipe(turn); else turn(); }, [up]);
     const toast = useCallback((msg, kind = 'info') => { const id = Math.random(); setToasts(t => [...t.slice(-2), { id, msg, kind }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3200); }, []);
     const sfx = useCallback(k => { if (!Sref.current.sound || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SFX[k] && SFX[k](); } catch (e) { } }, []);
+    /* Two tabs in one browser share one save. When the other tab saves, take what changed, but keep who is signed in here,
+       the page this tab is on and the class it has open. Nothing is written back, so tabs can't answer each other forever. */
+    useEffect(() => { const hear = e => {
+      if (e.key !== KEY || !e.newValue || QI.guestTab) return; let o = null; try { o = JSON.parse(e.newValue); } catch (x) { } if (!o || o.v !== 1) return;
+      setS(prev => { const n = migrate(o), who = a => (a && a.acct) || '', id = prev.cls.id; if (who(n.auth) !== who(prev.auth)) { n.me = prev.me; n.demoMe = prev.demoMe; } n.auth = prev.auth; n.route = prev.route; n.ctx = prev.ctx; n.prefs = prev.prefs; n.sound = prev.sound; if (QI.Net && QI.Net.role === 'host') n.room = prev.room; if (n.cls.id !== id) QI.setClass(n, id); return n; });
+    }; addEventListener('storage', hear); return () => removeEventListener('storage', hear); }, []);
+    /* Every window keeps the keyboard inside it until it closes, and Escape presses its close button (marked data-esc).
+       Regular windows (QI.Modal) handle Escape themselves. */
+    useEffect(() => { const key = e => {
+      if (e.key !== 'Tab' && e.key !== 'Escape') return; const l = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].filter(d => d.getClientRects().length); if (!l.length) return;
+      const z = d => { for (let x = d; x && x !== document.body; x = x.parentElement) { const v = parseInt(getComputedStyle(x).zIndex, 10); if (v) return v; } return 0; }, d = l.reduce((a, b) => z(b) >= z(a) ? b : a);
+      if (e.key === 'Escape') { const b = d.querySelector('[data-esc]'); if (b) b.click(); return; }
+      const f = [...d.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex="0"]')].filter(x => !x.disabled && x.getClientRects().length), a = document.activeElement; if (!f.length) { e.preventDefault(); return; }
+      if (!d.contains(a) || (e.shiftKey && (a === f[0] || a === d))) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
     useEffect(() => { const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => Sref.current); }, []);
-    useEffect(() => { const r = document.documentElement, p = S.prefs || {}; r.classList.toggle('easy', !!p.easy); r.classList.toggle('big', !!p.big); r.classList.toggle('calm', !!p.calm); QI.calm = !!p.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; }, [S.prefs]);
+    useEffect(() => { const r = document.documentElement, p = S.prefs || {}; r.classList.toggle('easy', !!p.easy); r.classList.toggle('big', !!p.big); r.classList.toggle('calm', !!p.calm); QI.calm = !!p.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; QI.vol = QI.loud(p.vol); QI.tune && QI.tune.volume(QI.loud(p.mvol)); QI._sfx = sfx; }, [S.prefs]);
     const value = useMemo(() => ({ S, up, go, toast, sfx, reset: () => { const f = migrate(fresh()); save(f); setS(f); } }), [S, up, go, toast, sfx]);
     return html`<${Ctx.Provider} value=${value}>${children}<${Toasts} toasts=${toasts} /></${Ctx.Provider}>`;
   };
@@ -280,7 +322,7 @@
     </label>`;
   };
   QI.Seg = function Seg({ options, value, onChange, label }) {
-    return html`<div className=${cx("tabs", options.length > 2 && "tabs-3")} role="group" aria-label=${label}>
+    return html`<div className=${cx("tabs", options.length > 2 && "tabs-3", options.length > 4 && "tabs-5")} role="group" aria-label=${label}>
       ${options.map(([v, n]) => html`<button key=${v} type="button" aria-pressed=${value === v} onClick=${() => onChange(v)} className="focus-ring">${n}</button>`)}
     </div>`;
   };
@@ -314,13 +356,15 @@
     const who = ['fox', 'panda', 'owl', 'turtle', 'penguin'][title.length % 5];
     return html`<div className="card px-6 py-9 text-center grid justify-items-center gap-2"><svg viewBox="0 0 220 128" className="w-52 overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: A.hand.at(110, 96, 1, A.hand.isle(92, 24, { seed: title.length })) + A.blookAt(96, 108, 74, who) + `<g transform="translate(140 58) scale(1.5)">${QI_PICS_ART[QI_PICS.id(icon) || 'spyglass']}</g>` }}></svg><h3 className="font-bold text-2xl text-ink">${title}</h3><div className="text-slate-600 text-lg max-w-md">${children}</div></div>`;
   };
+  const Volume = ({ id, label, value, onChange, onDone }) => html`<label className="flex items-center gap-4 py-2.5 font-bold text-ink" htmlFor=${id}><span className="shrink-0 w-28">${label}</span><input id=${id} type="range" min="5" max="100" step="5" value=${value} onInput=${e => onChange(+e.target.value)} onPointerUp=${onDone} onKeyUp=${onDone} className="range flex-1 min-w-0 !my-0" /><span className="w-8 text-right tabular-nums text-slate-600">${value}</span></label>`;
   QI.SettingsModal = function SettingsModal({ open, onClose }) {
     const { S, up } = QI.useApp();
     const p = S.prefs || {}, set = k => v => up(s => { s.prefs[k] = v; });
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="Settings">
       <div className="divide-y divide-slate-100">
         <${QI.Toggle} id="p-sound" label="Sound effects" hint="Little sounds for buttons, right answers and packs." on=${S.sound} onChange=${v => up(s => { s.sound = v; })} />
-        ${S.auth && S.auth.role === 'teacher' && html`<${QI.Toggle} id="p-music" label="Music while you host" hint="Plays from this screen only. Students\u2019 devices never play music." on=${p.hostMusic !== false} onChange=${set('hostMusic')} />`}
+        ${S.sound && html`<${Volume} id="p-vol" label="How loud" value=${p.vol === undefined ? 70 : p.vol} onChange=${v => { set('vol')(v); QI.vol = QI.loud(v); }} onDone=${() => QI._sfx && QI._sfx('coin')} />`}
+        ${S.auth && S.auth.role === 'teacher' && html`<${QI.Toggle} id="p-music" label="Music while you host" hint="Plays from this screen only. Students\u2019 devices never play music." on=${p.hostMusic !== false} onChange=${set('hostMusic')} />${p.hostMusic !== false && html`<${Volume} id="p-mvol" label="Music volume" value=${p.mvol === undefined ? 70 : p.mvol} onChange=${v => { set('mvol')(v); QI.tune.volume(QI.loud(v)); }} />`}`}
         <${QI.Toggle} id="p-read" label="Read questions aloud" hint="Every new question is read out. There is always a Read aloud button too." on=${p.autoRead} onChange=${set('autoRead')} />
         <${QI.Toggle} id="p-slow" label="Extra time" hint="Twice as long for every question, and slower lava." on=${p.slow} onChange=${set('slow')} />
         <${QI.Toggle} id="p-easy" label="Easy-read font" hint="A font with clearer letter shapes, made to be easier to read." on=${p.easy} onChange=${set('easy')} />
@@ -383,12 +427,14 @@
   const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').replace(/[.!?,;]+$/, '');
   QI.sameAnswer = (typed, list) => { const t = norm(typed); if (!t) return false; return list.filter(a => a && a.trim()).some(a => { const n = norm(a), x = t.replace(/,/g, ''), y = n.replace(/,/g, ''); return n === t || (/^-?\d*\.?\d+$/.test(x) && /^-?\d*\.?\d+$/.test(y) && +x === +y); }); };
   QI.deal = q => { const o = { q: q.q, img: q.img, t: q.t || 20, x: q.x || '', lv: q.lv || 1, type: q.type || 'mc', right: QI.rightOf(q), src: q, key: Math.random() }; if (QI.isShort(q)) return { ...o, accept: q.a, opts: [] }; if (QI.isOrder(q)) { const all = items(q).map((t, n) => ({ t, n })); let s = shuffle(all); for (let k = 0; k < 8 && s.every((x, i) => x.n === i); k++) s = shuffle(all); return { ...o, opts: s }; } const opts = q.a.map((t, k) => ({ t, ok: k === q.c })).filter(x => x.t && x.t.trim()); return { ...o, opts: q.type === 'tf' ? opts : shuffle(opts) }; };
+  // a teacher can keep a game to the easier or the harder questions, as long as enough are left to play with
+  QI.levelQs = (set, lv) => { const ok = q => lv === 1 ? (q.lv || 1) < 3 : (q.lv || 1) > 1, l = set.questions.filter(q => QI.playable(q) && ok(q)); return lv && l.length >= 4 ? l : set.questions; };
   QI.makeDeck = function (set) {
     let order = [], i = 0;
     const ok = ((set && set.questions) || []).filter(QI.playable), qs = ok.length ? ok : D.MY_SETS[0].questions;
     return () => { if (i >= order.length) { const last = order[order.length - 1]; order = shuffle(qs.map((_, k) => k)); if (order.length > 1 && order[0] === last) order.push(order.shift()); i = 0; } return QI.deal(qs[order[i++]]); };
   };
-  QI.findSet = (S, id) => id === 'live' && QI.Net.set ? QI.Net.set : id === 'shared' && S.ctx.sharedSet ? S.ctx.sharedSet : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
+  QI.findSet = (S, id) => id === 'check' && S.ctx.checkSet ? S.ctx.checkSet : id === 'live' && QI.Net.set ? QI.Net.set : id === 'shared' && S.ctx.sharedSet ? S.ctx.sharedSet : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
 
   // "CleverPenguin" can break onto two lines instead of being cut off
   QI.wrapName = n => String(n).replace(/([a-z])([A-Z])/g, '$1\u200B$2');
@@ -422,7 +468,7 @@
       ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Blook} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
       <div className=${cx('flex items-center justify-between gap-3 min-h-[60px]', over && 'hidden')}>
         <button type="button" onClick=${speak} className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring"><${QI.Icon} n="Volume2" size=${16} />Read aloud</button>
-        ${q.again && picked === null && html`<span className="mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base">You missed this one. Try again!</span>`}
+        ${q.again && picked === null && html`<span className="mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base whitespace-nowrap"><span className="sm:hidden">Try it again!</span><span className="max-sm:hidden">You missed this one. Try again!</span></span>`}
         ${timer && html`<span className=${cx('relative w-14 h-14 shrink-0 grid place-items-center font-display font-bold text-xl tabular-nums', left <= 5 ? 'text-[#C43D3D] pulse-ring' : 'text-ink')} role="timer" aria-label=${Math.max(0, left) + ' seconds left'}>
           <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#fff" stroke="#E3E9F0" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke=${left <= 5 ? '#D9513F' : '#18808A'} stroke-width="7" stroke-linecap="round" stroke-dasharray=${2 * Math.PI * 23} stroke-dashoffset=${2 * Math.PI * 23 * (1 - Math.max(0, left) / T)} style=${{ transition: 'stroke-dashoffset 1s linear, stroke .3s' }}/><circle cx="28" cy="28" r="26.5" fill="none" stroke="#2B2A3A" stroke-width="2"/></svg>
           <span className="relative">${Math.max(0, left)}</span></span>`}
@@ -448,10 +494,11 @@
   };
 
   /* profile helpers for the student */
+  QI.useWide = q => { const [w, setW] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return w; };
   QI.unique = me => Object.keys(me.owned).filter(k => me.owned[k] > 0).length;
   QI.achStats = me => {
     const owned = Object.keys(me.owned).filter(k => me.owned[k] > 0);
-    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'ninja').length, arcade: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'arcade').length, legend: owned.filter(k => D.BLOOKS[k] && ['legendary', 'chroma'].includes(D.BLOOKS[k].rarity)).length };
+    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, town: me.town || 0, cups: me.cups || 0, lab: Object.keys(me.lab || {}).length, pets: Object.keys(me.pets || {}).length, big: Math.max(0, ...me.island.items.map(i => D.powerOf(i.id))), level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, flowers: Object.values(me.bloom || {}).reduce((a, b) => a + b, 0), hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'ninja').length, arcade: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'arcade').length, legend: owned.filter(k => D.BLOOKS[k] && ['legendary', 'chroma'].includes(D.BLOOKS[k].rarity)).length };
   };
   QI.earned = me => { const st = QI.achStats(me); return D.ACH.filter(a => (st[a.stat] || 0) >= a.need).map(a => a.id); };
   /* award: wraps a change to the student and announces new trophies */

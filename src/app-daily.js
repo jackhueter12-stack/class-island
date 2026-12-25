@@ -28,7 +28,7 @@
   QI.Today = function Today() {
     const { S, up, go } = QI.useApp();
     const list = QI.quests(S), n = QI.dayNum(), run = QI.streak(S.me), days = S.me.days || {}, dow = (new Date().getDay() + 6) % 7;
-    const act = { hw: () => { const c = QI.myClassesOf(S).find(c => QI.todo(S, c.id)); if (c) up(s => QI.setClass(s, c.id)); go('class'); }, fix: () => go('study', { study: { kind: 'fix', back: 'island' } }), give: () => go('class') };
+    const act = { hw: () => { const c = QI.myClassesOf(S).find(c => QI.todo(S, c.id)); if (c) up(s => QI.setClass(s, c.id)); go('class'); }, fix: () => go('garden'), give: () => go('class') };
     return html`<section className="card p-5 grid gap-5 md:grid-cols-[1fr_auto] md:gap-8 items-start"><div><h2 className="font-display font-bold text-xl text-ink">Today\u2019s quests</h2><ul className="mt-3 grid gap-2.5">${list.map((q, i) => { const ok = q.have >= q.need; return html`<li key=${i} className="flex items-center gap-3"><${QI.Pic} n=${ok ? 'Check' : 'Star'} size=${36} className="shrink-0" /><span className="flex-1 min-w-0"><span className=${cx('block font-bold', ok ? 'text-slate-600' : 'text-ink')}>${QI.questText(q)}</span>${!ok && q.need > 1 && html`<span className="block mt-1"><${QI.Bar} pct=${q.have / q.need * 100} color="#18808A" h="h-2.5" label=${QI.questText(q)} /></span>`}</span>${ok ? html`<span className="text-sm font-bold text-leaf">Done</span>` : act[q.k] ? html`<${QI.Btn} kind="white" size="sm" onClick=${act[q.k]}>Go</${QI.Btn}>` : html`<span className="text-sm font-bold text-slate-600 tabular-nums">${q.have}/${q.need}</span>`}</li>`; })}</ul><p className="text-sm font-semibold text-slate-600 mt-3">Each one gives 10 coins and 2 of every material.</p></div>
       <div><h2 className="font-display font-bold text-xl text-ink">${run ? `${run} ${run === 1 ? 'day' : 'days'} in a row` : 'This week'}</h2><ol className="mt-3 flex gap-1.5">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => { const k = n - dow + i, ok = (days[k] || {}).right >= 5; return html`<li key=${i} className="text-center"><span className=${cx('w-9 h-9 rounded-full grid place-items-center font-bold text-sm', ok ? 'bg-sun text-ink' : i === dow ? 'bg-white text-ink ring-[3px] ring-inset ring-sun' : 'bg-slate-100 text-slate-600')}>${ok ? html`<${QI.Icon} n="Check" size=${18} label="Done" />` : l}</span></li>`; })}</ol><p className="text-sm font-semibold text-slate-600 mt-2 max-w-[260px]">${(days[n] || {}).right >= 5 ? 'Today counts!' : `${5 - ((days[n] || {}).right || 0)} more right answers and today counts.`}</p></div></section>`;
   };
@@ -45,7 +45,7 @@
       (c.ideas || []).filter(i => i.st === 'yes' && i.who === me.name).forEach(i => add('idea' + i.id, 'Lightbulb', 'Your question is in the class set', i.q, { r: 'class', cid }, i.at));
       if (QI.classRoom(S, cid)) add('game' + QI.classRoom(S, cid).code, 'Play', `${c.name} is playing a game now`, 'Tap to join', { r: 'class', cid });
     });
-    const due = QI.due(me).length; if (due) add('due' + QI.dayNum(), 'RefreshCw', `${due} ${due === 1 ? 'mistake is' : 'mistakes are'} ready to fix`, 'Practice', { r: 'practice' });
+    const due = QI.due(me).length; if (due) add('due' + QI.dayNum(), 'Leaf', `${due} ${due === 1 ? 'plant is' : 'plants are'} thirsty`, 'Fix old mistakes in your garden', { r: 'garden' });
     if (me.visitor !== QI.today()) add('vis' + QI.dayNum(), 'Smile', `A ${D.BLOOKS[QI.visitorOf(S).id].n.toLowerCase()} is visiting your island`, 'It has a question for you', { r: 'island' });
     return out.sort((a, b) => b.at - a.at);
   };
@@ -59,15 +59,10 @@
   };
 
   /* ---------- practice page: what to work on, and profile: past work ---------- */
-  QI.FixCard = function FixCard() {
-    const { S, go } = QI.useApp();
-    const due = QI.due(S.me).length, all = S.me.miss.length; if (!all) return null;
-    return html`<section className="card p-4 sm:p-5 mb-6 flex flex-wrap items-center gap-4"><${QI.Pic} n="RefreshCw" size=${56} className="shrink-0" /><div className="flex-1 min-w-[200px]"><h2 className="font-display font-bold text-xl text-ink">Fix my mistakes</h2><p className="text-slate-600 font-semibold">${due ? `${due} ready now` : `Nothing ready today. ${all} coming back later`}. Questions you miss come back until you know them.</p></div>${due > 0 && html`<${QI.Btn} kind="purple" size="lg" onClick=${() => go('study', { study: { kind: 'fix', back: 'practice' } })}>Start</${QI.Btn}>`}</section>`;
-  };
   QI.PastWork = function PastWork() {
     const { S } = QI.useApp();
     const [see, setSee] = useState(null), [all, setAll] = useState(false), list = S.me.results.filter(r => r.mode !== 'visitor'), r = list.find(x => x.id === see);
-    const name = m => m === 'fix' ? 'Fixing mistakes' : m === 'review' ? 'Review' : QI.hwMode(m).n;
+    const name = m => m === 'fix' ? 'Garden' : m === 'review' ? 'Review' : QI.hwMode(m).n;
     return html`<section><h2 className="font-display font-bold text-2xl text-ink mb-3">Past games</h2>${list.length ? html`<ul className="card divide-y-2 divide-slate-100">${list.slice(0, all ? 30 : 5).map(r => html`<li key=${r.id}><button type="button" onClick=${() => setSee(r.id)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 focus-ring"><${QI.Pic} n=${(D.SUBJECTS[r.subj] || D.SUBJECTS.Math).icon} size=${40} className="shrink-0" /><span className="flex-1 min-w-0"><span className="block font-bold text-ink truncate">${r.title}</span><span className="block text-sm font-semibold text-slate-600">${name(r.mode)}, ${new Date(r.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></span><span className="font-display font-bold text-ink tabular-nums">${r.right} of ${r.tries}</span><${QI.Icon} n="ChevronRight" size=${18} className="text-slate-600" /></button></li>`)}</ul>${list.length > 5 && html`<button type="button" onClick=${() => setAll(a => !a)} className="mt-2 py-2 font-bold text-brand underline underline-offset-2 focus-ring rounded">${all ? 'Show fewer' : 'Show more'}</button>`}` : html`<p className="card p-5 text-slate-600 font-semibold">Play something and you can look back at your answers here.</p>`}
       ${r && html`<${QI.Modal} open onClose=${() => setSee(null)} title=${r.title}><p className="font-display font-bold text-2xl text-ink mb-4">${r.right} of ${r.tries} right</p><${QI.AnswerList} log=${r.log} /></${QI.Modal}>`}</section>`;
   };

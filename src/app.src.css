@@ -402,3 +402,39 @@ body.ground { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www
 .coin-spill { animation: coinspill 1.2s .4s ease-in both; }
 @media (prefers-reduced-motion: reduce) { .v-hop, .v-aw, .puff-dash, .coin-spill { animation: none; } .coin-spill { opacity: 0; } }
 .tower-sky { height: clamp(300px, 46vh, 420px); } @media (min-width: 1024px) { .tower-sky { height: clamp(320px, calc(100vh - 290px), 560px); } }
+
+/* ---------- 3.0: the world, animals, building ---------- */
+.silh-pet :is(path, ellipse, circle, rect, polygon)[fill]:not([fill="none"]) { fill: #3B4A5E; } .silh-pet [stroke]:not([stroke="none"]) { stroke: #3B4A5E; } .silh-pet { opacity: .62; }
+.spin-ring { animation: ringpulse 1.1s ease-in-out infinite alternate; } @keyframes ringpulse { from { transform: scale(.94); } to { transform: scale(1.05); } }
+.ghost-bob { animation: ghostbob .8s ease-in-out infinite alternate; opacity: .93; } @keyframes ghostbob { from { transform: translateY(0); } to { transform: translateY(-7%); } }
+.dancing { animation: dancing .46s ease-in-out infinite alternate; transform-origin: 50% 100%; } @keyframes dancing { from { transform: translateY(0) rotate(-9deg) scale(1.05, .95); } to { transform: translateY(-22%) rotate(9deg) scale(.96, 1.05); } }
+.firework { position: absolute; width: 10px; height: 10px; border-radius: 50%; color: var(--fc); opacity: 0; animation: firework 1.7s ease-out infinite; }
+@keyframes firework { 0% { opacity: 0; box-shadow: 0 0 0 0 var(--fc); } 12% { opacity: 1; box-shadow: 0 0 0 2px var(--fc); } 70% { opacity: 1; } 100% { opacity: 0; box-shadow: 0 -74px 0 -2px var(--fc), 52px -52px 0 -2px #fff, 74px 0 0 -2px var(--fc), 52px 52px 0 -2px #fff, 0 74px 0 -2px var(--fc), -52px 52px 0 -2px #fff, -74px 0 0 -2px var(--fc), -52px -52px 0 -2px #fff; } }
+.fog { animation: fogdrift 7s ease-in-out infinite alternate; } @keyframes fogdrift { from { transform: translateX(-5px); } to { transform: translateX(6px); } }
+.trip-ship { animation: tripship 9s ease-in-out infinite alternate; } @keyframes tripship { from { transform: translateX(0); } to { transform: translateX(46px); } }
+.qi-hop-in { animation: hopin .8s cubic-bezier(.3,.7,.4,1) both .15s; } @keyframes hopin { 0% { transform: translateX(-130%); } 25% { transform: translate(-90%, -26%); } 50% { transform: translate(-46%, 0); } 75% { transform: translate(-14%, -20%); } 100% { transform: none; } }
+.calm :is(.spin-ring, .ghost-bob, .dancing, .firework, .fog, .trip-ship, .qi-hop-in) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .spin-ring, .ghost-bob, .dancing, .firework, .fog, .trip-ship, .qi-hop-in { animation: none; } }
+.town-best { animation: townbest .7s ease-in-out infinite alternate; } @keyframes townbest { from { box-shadow: 0 0 0 0 rgba(255,214,92,0); } to { box-shadow: 0 0 0 5px #FFD65C; } }
+.river { background: #4AA3D6; } .river::before { content: ''; position: absolute; inset: 0 -84px 0 0; background: repeating-linear-gradient(90deg, #4AA3D6 0 42px, #54ADDE 42px 84px); animation: river 1.6s linear infinite; } @keyframes river { to { transform: translateX(-84px); } }
+.paddling { transform-origin: 50% 20%; animation: paddling .7s ease-in-out infinite alternate; } @keyframes paddling { from { transform: rotate(-34deg); } to { transform: rotate(26deg); } }
+.wake { animation: wake .7s ease-out infinite; } @keyframes wake { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-16px); } }
+.calm .town-best, .calm .river::before, .calm .paddling, .calm .wake { animation: none; } @media (prefers-reduced-motion: reduce) { .town-best, .river::before, .paddling, .wake { animation: none; } } .calm .town-best { box-shadow: 0 0 0 5px #FFD65C; }
+
+.drip { animation: drip 1.5s ease-in-out infinite; } @keyframes drip { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 7px); } }
+.grow-up { transform-origin: 50% 94%; animation: grow-up .8s cubic-bezier(.3,1.5,.5,1) both; } @keyframes grow-up { from { transform: scale(.35); } to { transform: none; } }
+.calm .drip, .calm .grow-up { animation: none; } .drip { transform: translate(-50%, 0); } @media (prefers-reduced-motion: reduce) { .drip, .grow-up { animation: none; } }
+
+.print-sheet { display: none; }
+@media print {
+  @page { margin: 16mm; }
+  body.printing { background: #fff !important; } body.printing > *:not(.print-sheet) { display: none !important; }
+  body.printing .print-sheet { display: block; color: #000; font: 400 12pt/1.45 'Londrina Solid', sans-serif; }
+  .print-sheet h1 { font-size: 24pt; line-height: 1.1; } .print-sheet h2 { font-size: 15pt; margin-top: 14pt; } .print-sheet table { margin-top: 10pt; border-collapse: collapse; } .print-sheet th, .print-sheet td { color: #000 !important; border-bottom: 1px solid #999; padding: 4pt 7pt; }
+  .print-sheet ol { list-style: decimal; padding-left: 18pt; } .print-sheet li { margin-top: 6pt; } .print-sheet .foot { margin-top: 20pt; font-size: 10pt; } .print-sheet .lines i { display: block; height: 24pt; border-bottom: 1px solid #999; }
+}
+
+@media (max-width: 480px) { .tabs-5 { gap: 1px; padding: 4px; } .tabs-5 > button { padding: 0 3px; font-size: 14.5px; } }
+
+.cloud-gone { animation: cloud-gone .7s ease-in both; pointer-events: none; } @keyframes cloud-gone { to { transform: translateX(120%) rotate(8deg); opacity: 0; } }
+.peek-on { box-shadow: inset 0 0 0 6px #FFD65C; } .calm .cloud-gone { animation: none; opacity: 0; } @media (prefers-reduced-motion: reduce) { .cloud-gone { animation: none; opacity: 0; } }

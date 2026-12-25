@@ -2,7 +2,7 @@
 
 Classroom quiz games where every right answer helps build an island.
 
-Teachers make classes and question sets, host games and see reports. Students play ten game modes, collect 42 characters and grow an island all year.
+Teachers make classes and question sets, host games and see reports. Students play fourteen games, collect 42 characters and 24 animals, grow an island, and sail a class ship to eight regions over the year.
 
 Play it: https://jackhueter12-stack.github.io/class-island/
 

@@ -99,6 +99,7 @@
               <div className="flex gap-2"><${QI.Btn} kind="white" size="sm" icon="Upload" onClick=${() => coverFile.current.click()} className="flex-1">Cover image</${QI.Btn}>${d.cover && html`<${QI.Btn} kind="white" size="sm" icon="X" onClick=${() => upd(x => { x.cover = null; })} label="Remove cover image" className="!px-3" />`}</div>
               <input ref=${coverFile} type="file" accept="image/*" className="hidden" onChange=${onCover} />
               <label className="field" htmlFor="subj">Subject<select id="subj" value=${d.subject} onChange=${e => upd(x => { x.subject = e.target.value; })}>${Object.keys(D.SUBJECTS).map(s => html`<option key=${s}>${s}</option>`)}</select></label>
+              <label className="field" htmlFor="aim">Learning goal (optional)<input id="aim" maxLength="90" value=${d.aim || ''} placeholder="I can\u2026" onInput=${e => upd(x => { x.aim = e.target.value; })} /></label>
             </div>
           </section>
           <section className="card p-4 hidden lg:block"><div className="font-display font-bold text-ink px-1 mb-2">Questions</div>

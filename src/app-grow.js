@@ -12,7 +12,7 @@
   /* everything standing on the plaza: landmarks along the back, class builds in the middle */
   QI.plazaItems = c => {
     const BP = [[-0.58, -0.2], [-0.06, -0.36], [0.5, -0.2], [-0.92, 0.22], [0.9, 0.2], [-0.32, 0.12], [0.36, 0.1], [-0.66, 0.5]], LP = [[-0.98, -0.38], [-0.52, -0.82], [0, -0.98], [0.52, -0.82], [0.98, -0.4]], GP = [[-0.3, 0.72], [0.24, 0.42], [-0.74, 0.16], [0.7, 0.06], [0.24, -0.5], [-0.32, -0.5]];
-    return [{ id: 'board', pos: [-0.02, 0.36], w: 0.2 }].concat(MARKS.map((m, i) => ({ id: QI.markId(c, m[0]), pos: LP[i], w: 0.25 })), c.built.map((id, k) => ({ id, pos: BP[k], w: 0.25 })), c.current ? [{ id: 'scaffold', pos: [0.64, 0.5], w: 0.22 }] : [], (c.decos || []).map((d, k) => ({ id: d.id, pos: GP[k], w: 0.2 })));
+    return [{ id: 'board', pos: [-0.02, 0.36], w: 0.2 }].concat(MARKS.map((m, i) => ({ id: QI.markId(c, m[0]), pos: LP[i], w: 0.25 })), c.built.map((id, k) => { const lv = (c.lvls || {})[id]; return { id: lv > 1 ? `${id}_${lv}` : id, pos: BP[k], w: lv > 1 ? 0.25 + lv * 0.02 : 0.25 }; }), c.current ? [{ id: 'scaffold', pos: [0.64, 0.5], w: 0.22 }] : [], (c.decos || []).map((d, k) => ({ id: d.id, pos: GP[k], w: 0.2 })));
   };
   QI.Landmarks = function Landmarks() {
     const { S } = QI.useApp();
@@ -28,30 +28,33 @@
     if (z > (saw.size || 0)) return { k: 'size', from: saw.size || 0, to: z };
     for (const c of QI.myClasses(S)) {
       const w = (saw.cls || {})[c.id]; if (!w) continue;
-      if (c.built.length > w.built) return { k: 'built', c, id: c.built[c.built.length - 1] };
+      if (c.voy && c.voy.open.length > (w.open || c.voy.open.length)) return { k: 'land', c, id: c.voy.open[w.open] };
+      if (c.built.length > w.built) return { k: 'built', c, id: c.built[c.built.length - 1] }; if ((c.grew || []).length > (w.grew || 0)) return { k: 'built', c, id: c.grew[c.grew.length - 1] };
       if (QI.stageOf(c).i > w.stage) return { k: 'stage', c };
       const m = MARKS.find(m => QI.markLv((c.marks || {})[m[0]]) > (w.marks[m[0]] || 0)); if (m) return { k: 'mark', c, m };
       if (c.goal && c.goal.done && w.goal !== c.goal.done) return { k: 'goal', c };
     } return null;
   }
-  QI.sawNow = s => { const cls = {}; QI.myClasses({ ...s, auth: { role: 'student' } }).forEach(c => { cls[c.id] = { built: c.built.length, stage: QI.stageOf(c).i, goal: (c.goal && c.goal.done) || 0, marks: Object.fromEntries(MARKS.map(m => [m[0], QI.markLv((c.marks || {})[m[0]])])) }; }); return { size: QI.sizeOf(s.me.xp).i, cls }; };
+  QI.hasNews = news;
+  QI.sawNow = s => { const cls = {}; QI.myClasses({ ...s, auth: { role: 'student' } }).forEach(c => { cls[c.id] = { open: QI.voyOf(c).open.length, built: c.built.length, grew: (c.grew || []).length, stage: QI.stageOf(c).i, goal: (c.goal && c.goal.done) || 0, marks: Object.fromEntries(MARKS.map(m => [m[0], QI.markLv((c.marks || {})[m[0]])])) }; }); return { size: QI.sizeOf(s.me.xp).i, cls }; };
   QI.Celebrate = function Celebrate() {
     const { S, up, sfx } = QI.useApp();
-    const ids = (S.me.classes || []).join(), n = ['play', 'class', 'island', 'profile', 'market', 'practice'].includes(S.route) ? news(S) : null;
+    const ids = (S.me.classes || []).join(), n = ['play', 'class', 'island', 'profile', 'market', 'practice', 'map', 'blooks', 'garden'].includes(S.route) ? news(S) : null;
     // first visit, or a newly joined class: remember how things look now, without a party
     React.useEffect(() => { const saw = S.me.saw; if (!saw || (S.me.classes || []).some(id => !(saw.cls || {})[id])) up(s => { const now = QI.sawNow(s); s.me.saw = s.me.saw ? { size: s.me.saw.size, cls: { ...now.cls, ...s.me.saw.cls } } : now; }); }, [ids]);
     React.useEffect(() => { if (n && n.k !== 'size') sfx('fanfare'); }, [!!n]);
     if (!n) return null;
-    const close = () => up(s => { const now = QI.sawNow(s), w = s.me.saw; if (n.k === 'size') w.size = now.size; else { const a = w.cls[n.c.id], b = now.cls[n.c.id]; if (n.k === 'built') a.built = b.built; if (n.k === 'stage') a.stage = b.stage; if (n.k === 'mark') a.marks[n.m[0]] = b.marks[n.m[0]]; if (n.k === 'goal') a.goal = b.goal; } });
+    const close = () => up(s => { const now = QI.sawNow(s), w = s.me.saw; if (n.k === 'size') w.size = now.size; else { const a = w.cls[n.c.id], b = now.cls[n.c.id]; if (n.k === 'land') a.open = (a.open || 1) + 1; if (n.k === 'built') { a.built = b.built; a.grew = b.grew; } if (n.k === 'stage') a.stage = b.stage; if (n.k === 'mark') a.marks[n.m[0]] = b.marks[n.m[0]]; if (n.k === 'goal') a.goal = b.goal; } });
+    if (n.k === 'land') return html`<${QI.Landfall} c=${n.c} id=${n.id} onClose=${close} />`;
     if (n.k === 'size') return html`<${QI.GrowthMoment} show=${{ from: n.from + 1, to: n.to + 1 }} onClose=${close} />`;
     const T = n.k === 'size' ? [`Your island is a ${A.SIZES[n.to][1]} now!`, 'All from questions you got right. There\u2019s more room to build.'] : n.k === 'built' ? [`The ${D.BUILDS[n.id].toLowerCase()} is finished!`, `${n.c.name} built it together.${n.c.reward ? ' Reward: ' + n.c.reward + '.' : ''}`] : n.k === 'stage' ? [`${n.c.name} is a ${QI.stageOf(n.c).n.toLowerCase()} now!`, `${QI.fmt(n.c.total)} right answers, together.`] : n.k === 'goal' ? ['Class goal reached!', `${n.c.name} got ${n.c.goal.need} right.${n.c.goal.reward ? ' Reward: ' + n.c.goal.reward + '.' : ''} Everyone gets 20 coins.`] : [`${n.m[2]}, level ${QI.markLv(n.c.marks[n.m[0]])}!`, `${n.c.name} is getting good at ${n.m[0]}.`];
     const mini = i => A.miniIsland({ n: S.me.name, xp: (A.SIZES[i][0] - 1) * 100, theme: S.me.theme, blook: S.me.blook, items: S.me.island.items.map(x => x.id) });
     return ReactDOM.createPortal(html`<div className="fixed inset-0 z-[80] grid place-items-center p-4 fade-in" style=${{ background: 'rgba(12,60,68,.82)' }} role="dialog" aria-modal="true" aria-label=${T[0]}><${QI.Confetti} n=${60} /><div className="bg-white rounded-[2rem] w-full max-w-md p-6 sm:p-8 text-center grid gap-4 justify-items-center reveal-pop">
       ${n.k === 'size' ? html`<div className="flex items-center gap-2 w-full"><${QI.Svg} svg=${mini(n.from)} className="w-2/5 rounded-2xl overflow-hidden aspect-[120/84]" /><${QI.Icon} n="ArrowRight" size=${28} className="text-ink shrink-0" /><${QI.Svg} svg=${mini(n.to)} className="flex-1 rounded-2xl overflow-hidden aspect-[120/84]" /></div>` : n.k === 'built' || n.k === 'mark' ? html`<${QI.Svg} svg=${A.itemSvg(n.k === 'built' ? n.id : QI.markId(n.c, n.m[0]))} className="w-36 h-52 drop-in" />` : html`<${QI.Pic} n=${n.k === 'goal' ? 'Flag' : 'Castle'} size=${96} className="shrink-0 drop-in" />`}
-      <h2 className="font-display font-bold text-3xl text-ink">${T[0]}</h2><p className="text-slate-600 font-semibold">${T[1]}</p><${QI.Btn} kind="purple" size="lg" autoFocus=${true} onClick=${close}>Nice!</${QI.Btn}></div></div>`, document.body);
+      <h2 className="font-display font-bold text-3xl text-ink">${T[0]}</h2><p className="text-slate-600 font-semibold">${T[1]}</p><${QI.Btn} kind="purple" size="lg" autoFocus=${true} data-esc="1" onClick=${close}>Nice!</${QI.Btn}></div></div>`, document.body);
   };
 
   /* ---------- upgrades ---------- */
-  QI.UPS = { tent: 'hut', hut: 'cottage', cottage: 'villa', boat: 'ship', rock: 'mountain', lamp: 'lighthouse' };
+  QI.UPS = D.UPS;
   QI.upCost = id => { const to = D.thing(QI.UPS[id]), from = D.thing(id).mats || {}, c = {}; Object.keys(to.mats).forEach(k => { const n = to.mats[k] - (from[k] || 0); if (n > 0) c[k] = n; }); return c; };
 })();

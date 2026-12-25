@@ -3,7 +3,7 @@
   const { useEffect, useLayoutEffect, useRef } = React;
   const { html } = QI;
   const TEACHER = { classes: 'Classes', sets: 'MySets', discover: 'Discover', favorites: 'Favorites', history: 'History', stats: 'Stats', class: 'ClassIsland', edit: 'Editor', hostSelect: 'ModeSelect', soloSelect: 'ModeSelectSolo', shared: 'SharedSet', lobby: 'Lobby', live: 'LiveHost', podium: 'Podium', game: 'GameScreen', study: 'Study', cards: 'Cards', teams: 'TeamGame' };
-  const STUDENT = { play: 'PlayHome', class: 'StudentClass', island: 'MyIsland', market: 'Market', blooks: 'Blooks', practice: 'Practice', profile: 'Profile', join: 'JoinFlow', shared: 'SharedSet', soloSelect: 'ModeSelectSolo', game: 'GameScreen', study: 'Study', cards: 'Cards' };
+  const STUDENT = { play: 'PlayHome', class: 'StudentClass', island: 'MyIsland', map: 'World', market: 'Market', blooks: 'Collection', practice: 'Practice', garden: 'Garden', profile: 'Profile', join: 'JoinFlow', shared: 'SharedSet', soloSelect: 'ModeSelectSolo', game: 'GameScreen', study: 'Study', cards: 'Cards' };
   QI.ModeSelectSolo = () => html`<${QI.ModeSelect} solo=${true} />`;
 
   QI._set = (location.hash.match(/^#set=([\w-]+)$/) || [])[1] || null;
@@ -34,7 +34,7 @@
     // walking away from a live game closes the room, or gives up your seat in it
     useEffect(() => { const N = QI.Net, G = S.ctx.game; if (route === 'game' && G && G.live && N.role !== 'player') { go('join', { joinCode: G.code, joinStep: 'wait' }); return; } if (N.state === 'finding' && ['home', 'play'].includes(route)) return; if ((N.role === 'host' && !['lobby', 'live', 'podium'].includes(route)) || (N.role === 'player' && !['join', 'game'].includes(route))) N.close(); }, [route]);
     const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);
-    useEffect(() => { document.title = route === 'home' ? 'Class Island' : 'Class Island: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', blooks: 'Characters', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
+    useEffect(() => { document.title = route === 'home' ? 'Class Island' : 'Class Island: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', blooks: 'Collection', map: 'World map', garden: 'My garden', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
     if (info) return html`<${QI.InfoPage} id=${info} onBack=${() => { try { history.replaceState(null, '', '#' + route); } catch (e) { } setInfo(null); }} />`;
     if (!map) return html`<${QI.Landing} />`;
     const C = QI[map[route]];

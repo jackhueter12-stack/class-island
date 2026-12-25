@@ -24,10 +24,13 @@
   QI.due = me => (me.miss || []).filter(m => m.due <= dayNum());
   function track(me, a) {
     const i = me.miss.findIndex(m => QI.keyOf(m.q) === QI.keyOf(a.src)), m = me.miss[i];
-    if (!a.ok) { if (m) { m.box = 0; m.due = dayNum(); m.n++; } else { me.miss.unshift({ q: slim(a.src), subj: a.subj, box: 0, due: dayNum(), n: 1 }); me.miss = me.miss.slice(0, 120); } return false; }
+    if (!a.ok) { if (m) { m.box = Math.max(0, m.box - 1); m.due = dayNum(); m.n++; } else { me.miss.unshift({ q: slim(a.src), subj: a.subj, box: 0, due: dayNum(), n: 1, at: dayNum() }); me.miss = me.miss.slice(0, 120); } return false; }
+    // "I guessed": a right answer that was luck doesn't grow. It comes back tomorrow
+    if (a.guess) { if (m) m.due = dayNum() + 1; else { me.miss.unshift({ q: slim(a.src), subj: a.subj, box: 0, due: dayNum() + 1, n: 0, at: dayNum() }); me.miss = me.miss.slice(0, 120); } return false; }
     if (!m || m.due > dayNum()) return false;
-    m.box++; if (m.box >= WAIT.length) me.miss.splice(i, 1); else m.due = dayNum() + WAIT[m.box];
-    return true;
+    const old = m.at !== dayNum(); // missing something and fixing it in the same breath isn't fixing an old mistake
+    m.box++; if (m.box >= WAIT.length) { me.miss.splice(i, 1); me.bloom = { ...(me.bloom || {}), [m.subj]: ((me.bloom || {})[m.subj] || 0) + 1 }; me.tokens += 5; } else m.due = dayNum() + WAIT[m.box];
+    return old;
   }
 
   /* ---------- quests: three small goals a day, all about learning ---------- */
@@ -41,7 +44,7 @@
     return list.slice(0, 3).map(q => ({ ...q, have: 0 }));
   };
   QI.myClassesOf = S => (S.me.classes || []).map(id => S.classes.find(c => c.id === id)).filter(c => c && !c.archived);
-  QI.questText = q => ({ right: `Get ${q.need} questions right`, hw: 'Finish some homework', fix: `Fix ${q.need} mistakes`, subj: `Get ${q.need} ${q.subj} questions right`, row: `Get ${q.need} right in a row`, give: `Give ${q.need} materials to a class`, games: `Play ${q.need} games` }[q.k]);
+  QI.questText = q => ({ right: `Get ${q.need} questions right`, hw: 'Finish some homework', fix: `Water ${q.need} plants in your garden`, subj: `Get ${q.need} ${q.subj} questions right`, row: `Get ${q.need} right in a row`, give: `Give ${q.need} materials to a class`, games: `Play ${q.need} games` }[q.k]);
   QI.quest = (s, k, n, subj) => {
     const list = QI.quests(s); s.me.quest = { day: dayNum(), list };
     list.forEach(q => { if (q.k !== k || (q.subj && q.subj !== subj) || q.have >= q.need) return; q.have = k === 'row' ? Math.max(q.have, Math.min(n, q.need)) : Math.min(q.need, q.have + n); if (q.have >= q.need) { s.me.tokens += 10; Object.keys(D.MATS).forEach(m => { s.me.mats[m] = (s.me.mats[m] || 0) + 2; }); s.me.questsDone = (s.me.questsDone || 0) + 1; QI._questDone = QI.questText(q); } });
@@ -62,13 +65,18 @@
   };
   QI.record = (s, { answers, set, mode, win, best, pay, hw, cls }) => {
     const me = s.me, day = QI.today_(me), subj = set.subject || 'Math'; let fixed = 0;
-    answers.forEach(a => { if (track(me, { ...a, subj })) fixed++; });
-    me.tokens += pay.coins; day.coins += pay.coins; me.xp += pay.xp; Object.keys(pay.mats).forEach(k => { me.mats[k] = (me.mats[k] || 0) + pay.mats[k]; });
+    answers.forEach(a => { if (track(me, { ...a, subj: a.subj || subj })) fixed++; });
+    const first = !day.sailed && mode !== 'visitor', weeks = QI.myClassesOf(s).map(c => QI.weekOf(c.id === s.cls.id ? s.cls : c)).filter(Boolean);
+    me.tokens += pay.coins; day.coins += pay.coins; me.xp += pay.xp; const more = weeks.some(w => w.k === 'build') ? 2 : 1; Object.keys(pay.mats).forEach(k => { me.mats[k] = (me.mats[k] || 0) + pay.mats[k] * more; });
+    if (pay.right >= 5) me.mats[D.SUBMAT[subj] || 'wood'] += QI.learnBonus(me);
     day.right += pay.right; day.tries += pay.tries; day.games++; day.subj[subj] = (day.subj[subj] || 0) + pay.right;
-    me.stats.right += pay.right; me.stats.tries = (me.stats.tries || 0) + pay.tries; me.stats.games++; if (win) me.stats.wins++; me.stats.best = Math.max(me.stats.best, best || 0); me.stats.fixed = (me.stats.fixed || 0) + fixed;
-    const log = answers.map(a => ({ q: a.q, pick: a.pick, right: a.right, ok: a.ok, x: a.x }));
+    me.stats.right += pay.right; me.stats.tries = (me.stats.tries || 0) + pay.tries; me.stats.games++; if (win) me.stats.wins++; me.stats.best = Math.max(me.stats.best, best || 0); me.stats.fixed = (me.stats.fixed || 0) + fixed; day.fixed = (day.fixed || 0) + fixed;
+    const log = answers.map(a => ({ q: a.q, pick: a.pick, right: a.right, ok: a.ok, x: a.x, s: a.subj || subj }));
     if (answers.length) { me.results.unshift({ id: 'r' + Date.now(), title: set.title, subj, mode, at: Date.now(), right: pay.right, tries: pay.tries, log: log.slice(0, 40), hw: hw || null }); me.results = me.results.slice(0, 30); }
     QI.quest(s, 'right', pay.right); QI.quest(s, 'subj', pay.right, subj); QI.quest(s, 'row', best || 0); if (pay.right) QI.quest(s, 'games', 1); if (fixed) QI.quest(s, 'fix', fixed);
+    // every class this student is in gets the wind from this game, and the animal they're looking for gets closer
+    if (answers.length && mode !== 'visitor') { if (answers.length >= 3) day.sailed = 1; QI.myClassesOf(s).forEach(c => QI.sail(s, c.id, QI.windFor({ tries: pay.tries, right: pay.right, fixed, first, subj, week: QI.weekOf(c.id === s.cls.id ? s.cls : c) }), me.name)); }
+    QI.petStep(s, pay.right, subj, weeks.some(w => w.k === 'animals'));
     let doneHw = false; const a = hw && s.assign.find(x => x.id === hw);
     if (a) {
       const id = a.cls || 'c1', p = me.hwp[a.id] = me.hwp[a.id] || { log: [] }; p.log = p.log.concat(log);
@@ -79,11 +87,12 @@
   };
 
   /* ---------- homework ---------- */
-  QI.CALM = { id: 'calm', n: 'Calm practice', d: 'No timer and no rivals. Missed questions come back at the end.', icon: 'Leaf', color: '#18808A', tags: [] };
-  QI.ANYMODE = { id: 'any', n: 'Student picks the game', icon: 'Shuffle', color: '#3F4659', tags: [] };
-  QI.hwMode = id => id === 'calm' ? QI.CALM : id === 'any' ? QI.ANYMODE : QI.modeOf(id);
+  QI.CALM = { id: 'calm', n: 'Quiet practice', d: 'No timer and no rivals. Missed questions come back at the end.', icon: 'Leaf', color: '#18808A', tags: [] };
+  QI.ANYMODE = { id: 'any', n: 'Students pick', icon: 'Shuffle', color: '#3F4659', tags: [] };
+  QI.GARDENHW = { id: 'garden', n: 'Their own mistakes', d: 'Everyone waters the questions they missed.', icon: 'Leaf', color: '#2F8A4B', tags: [] };
+  QI.hwMode = id => id === 'calm' ? QI.CALM : id === 'garden' ? QI.GARDENHW : id === 'any' ? QI.ANYMODE : QI.modeOf(id);
   QI.hwLeft = (S, a) => Math.max(0, a.goal - ((S.me.hwp[a.id] || { log: [] }).log.length));
-  QI.startHw = (go, a, back = 'class') => a.mode === 'any' ? go('soloSelect', { soloSetId: a.setId, soloHw: a.id, soloBack: back }) : a.mode === 'calm' ? go('study', { study: { kind: 'calm', setId: a.setId, hw: a.id, back } }) : go('game', { game: { setId: a.setId, mode: a.mode, solo: true, back, hw: a.id } });
+  QI.startHw = (go, a, back = 'class') => a.mode === 'garden' ? go('study', { study: { kind: 'fix', hw: a.id, back } }) : a.mode === 'any' ? go('soloSelect', { soloSetId: a.setId, soloHw: a.id, soloBack: back }) : a.mode === 'calm' ? go('study', { study: { kind: 'calm', setId: a.setId, hw: a.id, back } }) : go('game', { game: { setId: a.setId, mode: a.mode, solo: true, back, hw: a.id } });
   // the latest work each student handed in
   QI.handedIn = (S, hw) => { const seen = {}, out = []; (S.subs || []).filter(u => u.hw === hw).sort((a, b) => b.at - a.at).forEach(u => { const k = u.who.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(u); } }); return out; };
   /* made-up work for the sample classes, so results pages have something real to show */
@@ -112,14 +121,20 @@
     const { go } = QI.useApp();
     return html`<div className="min-h-[100dvh]"><${QI.Ground} route=${place} /><header className="bar bar-wave sticky top-0 z-30"><div className="max-w-3xl mx-auto px-4 h-[68px] flex items-center gap-3"><${QI.Btn} kind="white" icon="X" label="Leave" className="!px-3" onClick=${back} /><div className="min-w-0 flex-1"><h1 className="font-display font-bold text-xl text-ink leading-tight">${title}</h1><p className="text-sm text-slate-600 font-semibold truncate">${sub}</p></div>${bar}</div></header><main className="max-w-3xl mx-auto px-4 py-6 grid gap-4">${children}</main></div>`;
   }
+  // garden homework: the thirsty plants first, then the rest of the garden, then easy ones from this class's own sets
+  const gardenHw = (S, a) => {
+    if (!a) return []; const n = Math.max(1, QI.hwLeft(S, a)), out = S.me.miss.slice().sort((x, y) => x.due - y.due).map(m => m.q), have = new Set(out.map(QI.keyOf));
+    if (out.length < n) { const all = S.sets.concat(S.discover), ids = S.assign.filter(x => (x.cls || 'c1') === (a.cls || 'c1')).map(x => x.setId), sets = all.filter(s => ids.includes(s.id)); (sets.length ? sets : all.slice(0, 3)).forEach(s => s.questions.filter(QI.playable).forEach(q => { if (out.length < n && !have.has(QI.keyOf(q))) { have.add(QI.keyOf(q)); out.push(q); } })); }
+    return out.slice(0, n);
+  };
   QI.Study = function Study() {
     const { S, up, go, sfx, toast } = QI.useApp();
     const st = S.ctx.study || { kind: 'calm', setId: S.sets[0].id }, isStu = S.auth.role === 'student';
-    const set = useMemo(() => st.kind === 'fix' ? { title: 'Your mistakes', subject: null, questions: (st.qs || QI.due(S.me).map(m => m.q)).slice(0, 10) } : QI.findSet(S, st.setId), []);
+    const set = useMemo(() => st.kind === 'fix' ? { title: st.hw ? 'Homework' : 'Questions you missed before', subject: null, questions: st.hw ? gardenHw(S, S.assign.find(a => a.id === st.hw)) : (st.qs || QI.due(S.me).map(m => m.q)).slice(0, 10) } : QI.findSet(S, st.setId), []);
     const hwA = st.hw && S.assign.find(a => a.id === st.hw);
     const want = st.kind === 'fix' ? set.questions.length : Math.min(hwA ? QI.hwLeft(S, hwA) || hwA.goal : 10, Math.max(set.questions.filter(QI.playable).length, hwA ? 99 : 0));
     const [run, setRun] = useState(() => { const deck = QI.makeDeck(set); return { list: Array.from({ length: want }, () => deck()), i: 0, answers: [], again: 0, best: 0, row: 0 }; });
-    const [picked, setPicked] = useState(false), [end, setEnd] = useState(null);
+    const [picked, setPicked] = useState(false), [end, setEnd] = useState(null), [plan, setPlan] = useState([]);
     const back = () => { if (run.answers.length && !end) finish(true); else go(st.back || (isStu ? 'practice' : 'sets')); };
     const q = run.list[run.i];
     const onPick = (ok, i, left, typed) => {
@@ -129,22 +144,25 @@
       setRun({ ...r });
     };
     const finish = leaving => {
-      const subj = set.subject || (() => { const m = QI.due(S.me)[0]; return (m && m.subj) || 'Math'; })();
-      if (isStu) { const pay = QI.payout(S.me, { answers: run.answers, win: false, best: run.best, subject: subj }); up(s => QI.withTrophies(s, () => QI.record(s, { answers: run.answers, set: { ...set, subject: subj }, mode: st.kind, best: run.best, pay, hw: st.hw }), toast)); setEnd(pay); if (leaving) go(st.back || 'practice'); }
+      // a garden mixes subjects, so every answer carries its own
+      if (!set.subject) { const all = S.sets.concat(S.discover); run.answers.forEach(a => { const k = QI.keyOf(a.src), m = S.me.miss.find(m => QI.keyOf(m.q) === k), from = !m && all.find(s => s.questions.some(q => QI.keyOf(q) === k)); a.subj = m ? m.subj : from ? from.subject : null; }); }
+      const subj = set.subject || (() => { const n = {}; run.answers.forEach(a => { if (a.subj) n[a.subj] = (n[a.subj] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'Math'; })();
+      if (isStu) { setPlan(QI.gardenPlan(S.me, run.answers)); const pay = QI.payout(S.me, { answers: run.answers, win: false, best: run.best, subject: subj }); up(s => QI.withTrophies(s, () => QI.record(s, { answers: run.answers, set: { ...set, subject: subj }, mode: st.kind, best: run.best, pay, hw: st.hw }), toast)); setEnd(pay); if (leaving) go(st.back || 'practice'); }
       else setEnd({ right: run.answers.filter(a => a.ok).length, tries: run.answers.length }); sfx('win');
     };
-    const next = () => { setPicked(false); if (run.i + 1 >= run.list.length) finish(); else setRun({ ...run, i: run.i + 1 }); };
+    const next = () => { setPicked(false); run.guess = false; if (run.i + 1 >= run.list.length) finish(); else setRun({ ...run, i: run.i + 1 }); };
     useEffect(() => { if (!picked || end) return; const k = e => { if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); next(); } }; const t = setTimeout(() => addEventListener('keydown', k), 250); return () => { clearTimeout(t); removeEventListener('keydown', k); }; });
-    if (!set.questions.length) return html`<${Frame} title="Fix my mistakes" sub="" back=${() => go('practice')}><${QI.Empty} icon="CircleCheck" title="Nothing to fix today">Questions you miss in any game show up here, and come back later so they stick.</${QI.Empty}></${Frame}>`;
-    if (end) return html`<${Frame} title=${st.kind === 'fix' ? 'Fix my mistakes' : 'Calm practice'} sub=${set.title} back=${() => go(st.back || (isStu ? 'practice' : 'sets'))}>
+    if (!set.questions.length) return html`<${Frame} title="My garden" sub="" back=${() => go('garden')}><${QI.Empty} icon="CircleCheck" title="Nothing to water today">Questions you miss in any game get planted here, and come back later so they stick.</${QI.Empty}></${Frame}>`;
+    if (end) return html`<${Frame} title=${st.kind === 'fix' ? 'Watering your garden' : 'Quiet practice'} sub=${set.title} back=${() => go(st.back || (isStu ? 'practice' : 'sets'))}>
       <div className="card p-6 text-center grid gap-4 justify-items-center"><${QI.Blook} id=${isStu ? S.me.blook : 'owl'} className="w-28 h-28" /><h2 className="font-display font-bold text-3xl text-ink">${end.right} of ${end.tries} on the first try</h2>
         ${end.mats && html`<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-display font-bold text-lg"><span className="text-brand">+${end.xp} XP</span><span className="text-[#8A6100]">+${end.coins} coins</span><${QI.Mats} m=${end.mats} /></div>`}
-        ${st.kind === 'fix' && html`<p className="text-slate-600 font-semibold">The ones you got right come back tomorrow, then in 3 days, then in a week. After that they\u2019re yours.</p>`}
+        ${isStu && plan.length > 0 && html`<${QI.GardenGrew} plan=${plan} />`}
         <${QI.Btn} kind="purple" size="lg" onClick=${() => go(st.back || (isStu ? 'practice' : 'sets'))}>Done</${QI.Btn}></div><${QI.AnswerList} log=${run.answers} /></${Frame}>`;
-    return html`<${Frame} title=${st.kind === 'fix' ? 'Fix my mistakes' : 'Calm practice'} sub=${set.title} back=${back} bar=${html`<span className="font-display font-bold text-ink tabular-nums">${run.i + 1} of ${run.list.length}</span>`}>
+    return html`<${Frame} title=${st.kind === 'fix' ? 'Watering your garden' : 'Quiet practice'} sub=${set.title} back=${back} bar=${html`<span className="font-display font-bold text-ink tabular-nums">${run.i + 1} of ${run.list.length}</span>`}>
       <${QI.Bar} pct=${run.i / run.list.length * 100} color="#18808A" h="h-3" label="Progress" />
       ${q.retry && html`<p className="font-bold text-ink">Second try at one you missed</p>`}
       <${QI.QuestionCard} key=${q.key} q=${q} onPick=${onPick} />
+      ${picked && isStu && run.last && !q.retry && html`<button type="button" aria-pressed=${!!run.guess} onClick=${() => { const r = run, a = r.answers[r.answers.length - 1]; a.guess = r.guess = !r.guess; sfx('pop'); setRun({ ...r }); }} className=${cx('justify-self-center chip', run.guess && 'chip-on')}>${run.guess ? 'Marked as a guess. It comes back tomorrow.' : 'I guessed'}</button>`}
       ${picked && html`<${QI.Btn} kind="yellow" size="lg" className="w-full" onClick=${next}>${run.i + 1 >= run.list.length ? 'Finish' : 'Next'}</${QI.Btn}>`}
       <${QI.Buddy} mood=${!picked ? 'think' : run.last ? 'yes' : 'no'} n=${run.i} />
     </${Frame}>`;

@@ -172,5 +172,8 @@ window.QI_THINGS = (function () {
      hidden. So one copy of each is kept at the top of the page, where nothing can hide it. */
   const kept = {}; let shelf = null;
   const keep = (id, svg) => { if (kept[id]) return svg; kept[id] = 1; const c = svg.match(/<clipPath[\s\S]*?<\/clipPath>/g); if (!c || !document.body) return svg; if (!shelf) { shelf = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); shelf.setAttribute('width', 0); shelf.setAttribute('height', 0); shelf.setAttribute('aria-hidden', 'true'); shelf.style.cssText = 'position:absolute;width:0;height:0'; document.body.prepend(shelf); } shelf.insertAdjacentHTML('beforeend', c.join('')); return svg; };
-  return { ids: Object.keys(T), big, build, pen, C, keep, leafy, spruce, deep };
+  // more things in the same style, drawn with these parts (art-regions.js)
+  const K = { C, s, rp, rr, el, puff, fl, ln, rope, g, flip, sh, txt, eyes, bloom, bush, door, win, rnd, gable, flag, book, smoke, column, leafy, spruce };
+  const out = { ids: Object.keys(T), big, build, pen, C, keep, leafy, spruce, deep, T, K, add: (o, b) => { Object.assign(T, o); big.push(...b); out.ids = Object.keys(T); } };
+  return out;
 })();
