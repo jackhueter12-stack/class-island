@@ -58,6 +58,9 @@
     }
   }
 
+  // How wide the scroll bar is, so wide pictures stop exactly at the menu.
+  const bar = () => document.documentElement.style.setProperty('--bar', Math.max(0, innerWidth - document.documentElement.clientWidth) + 'px');
+  bar(); if (window.ResizeObserver) new ResizeObserver(bar).observe(document.documentElement); else addEventListener('resize', bar);
   const root = ReactDOM.createRoot(document.getElementById('root'));
   root.render(html`<${QI.Provider}><${Guard}><${App} /></${Guard}></${QI.Provider}>`);
 })();
