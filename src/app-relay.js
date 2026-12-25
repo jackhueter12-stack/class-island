@@ -4,11 +4,12 @@
 
    MAIN is Supabase Realtime: fill in the project URL and publishable key to switch to it. Both are meant to be public.
    Never put a secret or service_role key here.
-   Until then STAND_INS are used: two public MQTT services meant for testing. They come with no promises, so they are
-   not for real schools. Both are tried at once and the first to answer wins. */
+   Until then STAND_INS are used: three public MQTT services meant for testing. They come with no promises, so they are
+   not for real schools. All are tried at once and the first to answer wins. shiftr.io is there because it uses port 443,
+   the same as every web page: strict networks block the other two. Its name and password are the public ones it gives everybody. */
 (function () {
   const MAIN = { url: '', key: '' };
-  const STAND_INS = [{ mqtt: 'wss://broker.emqx.io:8084/mqtt' }, { mqtt: 'wss://broker.hivemq.com:8884/mqtt' }];
+  const STAND_INS = [{ mqtt: 'wss://broker.emqx.io:8084/mqtt' }, { mqtt: 'wss://broker.hivemq.com:8884/mqtt' }, { mqtt: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }];
   const roads = () => { const o = window.QI_RELAY; if (o) return o.off ? [] : o.roads || [o]; return MAIN.url && MAIN.key ? [MAIN] : STAND_INS; };
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -46,7 +47,7 @@
   }
 
   /* the same thing over MQTT 3.1.1, just the few packets this needs */
-  function mqtt({ mqtt: url }, onUp, onDown) {
+  function mqtt({ mqtt: url, user, pass }, onUp, onDown) {
     const rooms = new Map(); let ws, dead = false, beat, pid = 0, buf = new Uint8Array(0);
     const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
     const packet = (head, ...parts) => { const n = parts.reduce((a, p) => a + p.length, 0), h = [head]; let x = n; do { h.push((x % 128) | (x > 127 ? 128 : 0)); x = x >> 7; } while (x); const u = new Uint8Array(h.length + n); u.set(h); let o = h.length; parts.forEach(p => { u.set(p, o); o += p.length; }); try { ws.send(u); } catch (e) { } };
@@ -62,7 +63,7 @@
     const give = setTimeout(() => { if (!L.up) down(); }, 9000);
     try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(down, 0); return L; }
     let heard = Date.now(); ws.binaryType = 'arraybuffer';
-    ws.onopen = () => { if (!dead) packet(0x10, str('MQTT'), [4, 2, 0, 60], str('ci' + rid())); };
+    ws.onopen = () => { if (!dead) packet(0x10, str('MQTT'), [4, user ? 194 : 2, 0, 60], str('ci' + rid()), user ? str(user).concat(str(pass)) : []); };
     ws.onclose = down; ws.onerror = () => { };
     ws.onmessage = e => {
       heard = Date.now(); const add = new Uint8Array(e.data), b = new Uint8Array(buf.length + add.length); b.set(buf); b.set(add, buf.length); buf = b;
@@ -138,7 +139,7 @@
   /* all the services at once: the teacher waits on every one, a player takes whichever answers first */
   QI.Relay = {
     get on() { return !!(roads().length && window.crypto && crypto.subtle && window.WebSocket); },
-    get who() { return roads().some(s => s.mqtt) ? [['EMQX', 'https://www.emqx.com/en/policy/privacy-policy'], ['HiveMQ', 'https://www.hivemq.com/legal/privacy-policy/']] : [['Supabase', 'https://supabase.com/privacy']]; },
+    get who() { return roads().some(s => s.mqtt) ? [['EMQX', 'https://www.emqx.com/en/policy/privacy-policy'], ['HiveMQ', 'https://www.hivemq.com/legal/privacy-policy/'], ['shiftr.io', 'https://www.shiftr.io']] : [['Supabase', 'https://supabase.com/privacy']]; },
     host(code, onPlayer, onState) {
       let all = [], over = false; const up = roads().map(() => null), say = () => onState(up.includes(true) ? true : up.includes(null) ? null : false);
       room(code).then(base => { if (!over) all = roads().map((s, i) => one.host(s, base, onPlayer, v => { up[i] = v; if (!over) say(); })); }).catch(() => onState(false));
