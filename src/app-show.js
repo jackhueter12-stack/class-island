@@ -20,15 +20,6 @@
     </div>`;
   };
 
-  /* how the run is going: one shell for each question, gold when it was right */
-  QI.Track = function Track({ log, streak, total }) {
-    const n = total || Math.max(8, log.length + 1), from = Math.max(0, log.length - (total ? total : 9)), cells = Array.from({ length: Math.min(n, total || 10) }, (_, i) => log[from + i]);
-    const lvl = streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
-    return html`<div className="flex items-center gap-2.5 px-1" role="img" aria-label=${`${log.filter(a => a.ok).length} of ${log.length} right so far${streak > 1 ? `, ${streak} in a row` : ''}${total ? `, ${total} questions in all` : ''}`}>
-      <span className="flex-1 flex gap-1 sm:gap-1.5">${cells.map((a, i) => html`<span key=${i} className=${cx('flex-1 max-w-[46px] h-4 rounded-full border-[3px] border-ink', a ? (a.ok ? 'bg-sun' : 'bg-coral') : from + i === log.length ? 'bg-white track-now' : 'bg-[#0F5F69]', a && from + i === log.length - 1 && 'bump')}></span>`)}</span>
-      ${streak >= 2 && html`<span key=${streak} className="flex items-center gap-1 text-xl leading-none bump"><span className=${cx('flame inline-flex', lvl && 'scale-110')}><${QI.Pic} n="flame" size=${[26, 30, 34, 38][lvl]} /></span>${streak} in a row</span>`}</div>`;
-  };
-
   function Count({ to, plus }) {
     const [n, setN] = useState(QI.calm ? to : 0);
     useEffect(() => { if (QI.calm || !to) { setN(to); return; } const t0 = performance.now() + 450; let r; const f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 700)); setN(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) r = requestAnimationFrame(f); }; r = requestAnimationFrame(f); return () => cancelAnimationFrame(r); }, [to]);

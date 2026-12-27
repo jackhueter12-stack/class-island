@@ -19,6 +19,8 @@
     </article>`;
   }
 
+  // "1 person", "2 people"
+  QI.unit = (m, n) => { const u = m.unit.split(' ')[0]; return Math.round(n) !== 1 ? u : u === 'people' ? 'person' : u.length > 3 ? u.replace(/s$/, '') : u; };
   /* how big the question is on student screens. Only for the games that can do both */
   QI.QSize = ({ mode, className }) => { const { S, up } = QI.useApp(), v = S.host.qsize || 'game'; return !['classic', 'tower', 'cup'].includes(mode) && html`<div className=${className}><div className="font-bold text-ink mb-1.5">Question on student screens</div><${QI.Seg} label="Question on student screens" value=${v} onChange=${x => up(s => { s.host.qsize = x; })} options=${[['game', 'On top of the game'], ['full', 'Full screen']]} /><p className="text-base text-slate-600 mt-1.5 leading-snug">${v === 'full' ? 'The question fills the screen, then it cuts to the game. Good when the game is up on your board.' : 'The game fills the screen with the question at the bottom.'}</p></div>`; };
 
@@ -244,7 +246,7 @@
               <${QI.Blook} id=${p.blook} className="w-11 h-11 shrink-0" />
               <span className="font-display font-bold text-lg truncate flex-1 min-w-0 sm:flex-none sm:w-44">${p.n}${p.on === false ? html`<span className="text-slate-600"> (away)</span>` : ''}</span>
               <div className="flex-1 h-4 rounded-full bg-white border-2 border-ink overflow-hidden hidden sm:block"><div className="h-full rounded-full transition-[width] duration-700" style=${{ width: (p.score / top * 100) + '%', background: m.color }}></div></div>
-              <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${m.unit.split(' ')[0]}</span></span>
+              <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${QI.unit(m, p.score)}</span></span>
             </div>`; })}
           </div>`}
         </section></div>
@@ -308,7 +310,7 @@
               ${i === 0 && html`<span className="-mb-3 bump relative z-10"><${QI.Pic} n="crown" size=${60} /></span>`}
               <${QI.Blook} bare=${1} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
               <span className=${cx('font-display font-bold truncate max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${p.n}</span>
-              <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${m.unit.split(' ')[0]}</span>
+              <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${QI.unit(m, p.score)}</span>
             </div>` : html`<div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-ink/25 border-[3px] border-ink/40 grid place-items-center letter text-5xl text-white mb-8">?</div>`}
             <div className=${cx('w-full rounded-t-[1.2rem] mt-2 grid place-items-start justify-center pt-3 letter text-5xl text-ink podium-rise border-4 border-b-0 border-ink relative', hgt[i])} style=${{ background: col[i], animationDelay: (2 - i) * 0.12 + 's' }}><span className="absolute inset-x-0 top-0 h-3 bg-green border-b-4 border-ink rounded-t-[.9rem]" aria-hidden="true"></span><span className="mt-2" style=${{ color: '#2B2A3A', WebkitTextFillColor: '#2B2A3A' }}>${i + 1}</span></div>
           </div>`; })}
