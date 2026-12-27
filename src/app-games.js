@@ -37,12 +37,16 @@
     const [msg, setMsg] = useState(null);
     const [res, setRes] = useState(null);
     const [popStreak, setPopStreak] = useState(null);
+    // a message goes away by itself, so it never holds up the next question
+    useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(m => m === msg ? null : m), phase === 'after' || phase === 'show' ? 9000 : 2300); return () => clearTimeout(t); }, [msg, phase]);
     useEffect(() => { if (!popStreak) return; const t = setTimeout(() => setPopStreak(null), 1300); return () => clearTimeout(t); }, [popStreak && popStreak.id]);
     const [, force] = useState(0);
     const st = useRef(null), TOP = 15, GOAL = 12, LOCKQ = 16;
-    // the first time someone plays a game, show how it works
-    const [how, setHow] = useState(() => !G0.live && M !== 'tower' && !(S.prefs.how || {})[M]);
-    const howDone = () => { setHow(false); if (!(S.prefs.how || {})[M]) up(s => { s.prefs.how = { ...(s.prefs.how || {}), [M]: 1 }; }); };
+    // "Do you know how to play?" comes first. In a hosted game that's asked while you wait for the teacher
+    const [how, setHow] = useState(() => G0.live && S.ctx.asked === G0.code ? '' : 'ask');
+    const howDone = () => { setHow(''); if (G0.live && S.ctx.asked !== G0.code) up(s => { s.ctx.asked = G0.code; }); if (M === 'tower' && !g.nd.started) { QI.audioCtx(); g.nd.started = true; refresh(); } };
+    /* the question on top of the game, or filling the screen. The teacher's pick for a hosted game, unless you change it */
+    const stage = QI.useStage(), both = !['classic', 'tower', 'cup'].includes(M), pref = S.prefs.qfull, full = M === 'classic' || (both && (pref === undefined || pref === null ? !!(LV && net.opt.qf) : !!pref)), [cut, setCut] = useState(false);
     const myBlook = LV && net.me ? net.me.b : isStudent ? S.me.blook : 'owl', myName = LV && net.me ? net.me.n : isStudent ? S.me.name : 'You';
     if (!st.current || st.current.run !== run) {
       const roster = (S.roster.length >= 7 ? S.roster : D.ROSTER).filter(r => r.n !== myName);
@@ -52,8 +56,8 @@
       all.forEach(p => { p.score = 0; p.gold = 0; p.pos = 0; p.up = true; p.hit = null; p.h = 0; });
       const s0 = LV ? net.start : 0; me.score = me.gold = me.pos = s0;
       st.current = { run, all, me, bots, right: 0, tries: 0, streak: 0, best: 0, n: 0, left: M === 'treasure' ? 180 : 0, hp: 720, max: 720, shield: 100, charged: false, wave: false, over: false,
-        nd: QI.ninjaState(), trek: QI.trekState(), cs: QI.caseState(), tw: QI.stackState(), dv: QI.diveState(s0), cl: QI.climbState(s0), lk: QI.lockState(s0), bank: s0, nr: 0, dmg: 0, boss: QI.bossFor(LV ? net.code || 1 : 0), px: P ? P.state(s0) : null };
-      if (LV) { st.current.left = net.left; st.current.cs.pts = s0; if (M === 'boss') st.current.hp = st.current.max = 0; }
+        nd: QI.ninjaState(), trek: QI.trekState(), cs: QI.caseState(), tw: QI.stackState(), dv: QI.diveState(s0), cl: QI.climbState(s0), lk: QI.lockState(s0), bank: s0, nr: 0, dmg: 0, boss: QI.bossFor(LV ? net.code || 1 : 0), px: P ? P.state(s0, S.me && S.auth && S.auth.role === 'student' && !S.auth.guest ? S.me.lab : undefined) : null };
+      if (LV) { st.current.nd.started = true; st.current.left = net.left; st.current.cs.pts = s0; if (M === 'boss') st.current.hp = st.current.max = 0; }
       if (M === 'trek' && phase === 'q') setPhase('path');
     }
     const slow = !!(S.prefs && S.prefs.slow), g = st.current, me = g.me, refresh = () => force(x => x + 1);
@@ -80,9 +84,13 @@
     const endIn = (f, ms) => { g.ending = true; setTimeout(() => { if (st.current === g) f(); }, ms); };
     // a question you miss comes back a few questions later, which is when trying again helps most
     const deal = () => { if (LV && net.opt.n) return deck(); const i = (g.redo || []).findIndex(r => g.n >= r.at); if (i < 0) return deck(); const r = g.redo.splice(i, 1)[0]; return { ...QI.deal(r.src), again: true }; };
-    const nextQ = () => { if (g.over || g.ending || g.tw.live || (P && g.px.rest)) return; if (LV && net.opt.n && (g.answers || []).length >= net.opt.n) { setPhase('done'); setMsg(null); return; } if (P && P.total && !LV && g.n >= P.total) { me.gold = mine(); P.end(api); return; } if (LV && M === 'trek' && (g.trek.at >= 8 || g.trek.sup <= 0)) { g.bank += g.trek.loot; g.trek = QI.trekState(); } setQ(deal()); setPhase(M === 'trek' && !g.trek.cur ? 'path' : 'q'); setMsg(null); refresh(); };
+    const nextQ = keep => { if (g.over || g.ending || g.tw.live || (P && g.px.rest)) return; setCut(false); const wipe = () => { if (keep !== true) setMsg(null); }; if (LV && net.opt.n && (g.answers || []).length >= net.opt.n) { setPhase('done'); wipe(); return; } if (P && P.total && !LV && g.n >= P.total) { me.gold = mine(); P.end(api); return; } if (LV && M === 'trek' && (g.trek.at >= 8 || g.trek.sup <= 0)) { g.bank += g.trek.loot; g.trek = QI.trekState(); } setQ(deal()); setPhase(M === 'trek' && !g.trek.cur ? 'path' : 'q'); wipe(); refresh(); };
     // move on after a moment, unless the player already pressed Next; wait longer when there's a reason to read
-    const nextIn = (ms, ok) => { const k = live.current.key; setTimeout(() => { if (st.current === g && live.current.key === k) nextQ(); }, !ok && q.x ? Math.max(ms, 1500 + q.x.length * 45) : ms); };
+    const same = (f, ms) => { const k = live.current.key; setTimeout(() => { if (st.current === g && !g.over && live.current.key === k) f(); }, ms); }, SHOW = M === 'classic' ? 2300 : 1300;
+    const nextIn = (ms, ok) => { const read = ok ? Math.min(ms, full ? 850 : 1050) : q.x ? Math.max(ms, 1500 + q.x.length * 45) : ms; if (full) { same(() => setCut(true), read); same(nextQ, read + SHOW); } else same(nextQ, read); };
+    // you've picked what to do, so the next question comes straight away. With full-screen questions you see it happen first
+    const move = () => { if (g.over || g.ending) return; if (full) { setPhase('show'); refresh(); same(() => nextQ(), SHOW); } else nextQ(true); };
+    const skip = () => { if (full && !cut && phase === 'after') { setCut(true); return; } nextQ(); };
     const settle = (win, quiet) => {
       const answers = g.answers || []; if (!isStudent || !answers.length || g.paid || (LV && !net.opt.rw)) return null; g.paid = true;
       const keep = P ? s => { if (P.keep) P.keep(s, g.px, win); } : M === 'case' ? s => { s.me.cases = (s.me.cases || 0) + g.cs.solved; } : M === 'stack' ? s => { s.me.stack = Math.max(s.me.stack || 0, g.tw.floors.length); } : () => {};
@@ -111,11 +119,11 @@
     const placeTitle = r => r === 1 ? 'You won!' : r === 2 ? '2nd place!' : r === 3 ? '3rd place!' : `${nth(r)} place`;
 
     // let them see the right answer light up, then ask what they want to do with it
-    const choose = () => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) setPhase('pick'); }, 1100); };
+    const choose = () => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) { setCut(false); setPhase('pick'); } }, 800); };
     // same idea for the games that go straight on to something else
-    const later = f => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) { f(); refresh(); } }, 1100); };
+    const later = f => { setMsg(null); setPhase('after'); setTimeout(() => { if (st.current === g && !g.over && !g.ending) { setCut(false); f(); refresh(); } }, 800); };
     /* what a game in app-new-games.js can use */
-    const api = { g, px: g.px, me, LV, S, set, phase, slow: slow || QI.calm, solo: !!G0.solo, student: isStudent, sfx, refresh, choose, nextQ, rank, nth, finish, setPhase, place: r => placeTitle(r), over: () => g.over || st.current !== g, say: (good, t) => { setMsg({ good, t }); setPhase('after'); refresh(); }, next: (ms, ok) => nextIn(ms, ok), wait: ms => nextIn(ms, true) };
+    const api = { g, px: g.px, me, LV, S, set, phase, slow: slow || QI.calm, solo: !!G0.solo, student: isStudent, sfx, refresh, choose, nextQ, rank, nth, finish, setPhase, place: r => placeTitle(r), over: () => g.over || st.current !== g, say: (good, t) => { setMsg({ good, t }); setPhase('after'); refresh(); }, next: (ms, ok) => nextIn(ms, ok), wait: ms => same(nextQ, ms), move };
     /* ----- answers ----- */
     const onPick = (ok, i, left, typed) => {
       g.tries++; g.n++; (g.answers = g.answers || []).push({ src: q.src, q: q.q, pick: typed || (q.opts[i] || {}).t || '', right: q.right, ok, x: q.x, lv: q.lv });
@@ -129,8 +137,8 @@
         bots.forEach(b => { if (Math.random() < b.acc) b.score += 500 + rand(0, 450); });
         setMsg(ok ? { good: true, t: `+${500 + Math.round(Math.min(1, (left || 0) / q.t) * 500)} points` } : { good: false, t: 'No points for that one.' });
         setPhase('after');
-        if (!LV && g.n >= 10) endIn(() => { const r = rank(p => p.score); finish(r <= 3, placeTitle(r), `You scored ${me.score.toLocaleString()} points.`); }, 1300);
-        else nextIn(1800, ok);
+        if (!LV && g.n >= 10) { same(() => setCut(true), ok ? 850 : 1300); endIn(() => { const r = rank(p => p.score); finish(r <= 3, placeTitle(r), `You scored ${me.score.toLocaleString()} points.`); }, 3000); }
+        else nextIn(ok ? 850 : 1300, ok);
       }
       if (M === 'trek') {
         const r = QI.trekAnswer(g.trek, ok); me.gold = g.trek.loot; bots.forEach(b => { if (Math.random() < b.acc) b.gold += rand(6, 20); });
@@ -158,7 +166,7 @@
       }
       if (M === 'hack') {
         bots.forEach(b => { if (Math.random() < b.acc * 0.3) b.gold += pick([100, 80, 80, 60]); });
-        if (ok) choose(); else { setMsg({ good: false, t: 'No try this time.' }); setPhase('after'); if (!LV && g.n >= LOCKQ) endIn(lockEnd, 1500); else nextIn(1300, ok); }
+        if (ok) { if (g.lk.open) QI.lockNext(g.lk); choose(); } else { setMsg({ good: false, t: 'No try this time.' }); setPhase('after'); if (!LV && g.n >= LOCKQ) endIn(lockEnd, 1500); else nextIn(1300, ok); }
       }
       if (M === 'race') {
         if (ok && g.wave) { g.wave = false; me.pos += 3; setMsg({ good: true, t: 'Whoosh! The wave took you 3 steps!' }); sfx('win'); setPhase('after'); raceOn(1300, ok); }
@@ -167,7 +175,7 @@
       }
       if (M === 'lava') {
         const c = g.cl;
-        if (ok) { const two = g.streak % 3 === 0; c.h += two ? 2 : 1; c.best = Math.max(c.best, c.h); c.jump = Date.now(); setMsg({ good: true, t: two ? 'Three in a row! Double jump!' : 'Up you go!' }); if (!LV && c.h >= TOP) { c.h = TOP; endIn(() => finish(true, 'You made it to the top!', `You climbed all ${TOP} rocks and the lava never caught you for long.`), 1100); setPhase('after'); refresh(); return; } }
+        if (ok) { const two = g.streak % 3 === 0; c.h += two ? 2 : 1; c.best = Math.max(c.best, c.h); c.jump = Date.now(); setTimeout(() => sfx('step'), 260); setMsg({ good: true, t: two ? 'Three in a row! Double jump!' : 'Up you go!' }); if (!LV && c.h >= TOP) { c.h = TOP; endIn(() => finish(true, 'You made it to the top!', `You climbed all ${TOP} rocks and the lava never caught you for long.`), 1100); setPhase('after'); refresh(); return; } }
         else setMsg({ good: false, t: 'Not that one. The lava waits while you read.' });
         setPhase('after'); nextIn(ok ? 1200 : 1600, ok);
       }
@@ -185,41 +193,41 @@
     };
     /* ----- Detective Cove: ask, think, accuse ----- */
     const CASEQ = 14, caseEnd = () => { const r = rank(p => p.gold); finish(g.cs.solved > 0 && r <= 4, g.cs.solved ? `${g.cs.solved} ${g.cs.solved === 1 ? 'case' : 'cases'} solved!` : 'The thief got away', g.cs.solved ? `${fmt(g.cs.pts)} points. You came ${['1st', '2nd', '3rd'][r - 1] || r + 'th'}.` : 'You\u2019ll catch them next time.'); };
-    const caseAsk = k => { const c = QI.caseAsk(g.cs, k); sfx('coin'); setMsg(null); g.acc = false; setPhase('think'); refresh(); };
+    const caseAsk = k => { const c = QI.caseAsk(g.cs, k); sfx('join'); setMsg(null); g.acc = false; setPhase('think'); refresh(); };
     const caseAccuse = id => { const r = QI.caseAccuse(g.cs, id); g.acc = false; sfx(r.ok ? 'fanfare' : 'bad'); if (r.ok) { me.gold = g.cs.pts; setMsg({ good: true, t: `Got them! +${r.p} points` }); } else setMsg({ good: false, t: `It wasn\u2019t ${D.BLOOKS[id].n}. ${r.why}` }); setPhase('think'); refresh(); };
     const caseGo = () => { if (g.cs.done) QI.caseNext(g.cs); if (!LV && (g.cs.solved >= 3 || g.n >= CASEQ)) { caseEnd(); return; } nextQ(); };
     /* ----- Tower Up: the floor lands where you let go ----- */
-    const STACKQ = 12, towerDrop = () => { const r = QI.stackDrop(g.tw); if (!r) return; me.gold = g.tw.floors.length; sfx(r.miss ? 'bad' : r.perfect ? 'win' : 'coin'); setMsg(r.miss ? { good: false, t: 'Missed! That floor is in the sea.' } : r.perfect ? { good: true, t: r.perfect > 1 ? 'Perfect again! Your tower gets wider.' : 'Perfect! Right on top.' } : { good: true, t: 'It\u2019s up! The edge fell off.' }); setPhase('after'); refresh(); towerNext(1000, true); };
-    const towerNext = (ms, ok) => { if (LV) { const top = g.tw.floors[g.tw.floors.length - 1]; if (top.w < 40) top.w = 40; } if (!LV && g.n >= STACKQ) endIn(() => { const f = g.tw.floors.length, r = rank(p => p.gold); finish(r <= 3, f >= 12 ? 'What a tower!' : placeTitle(r), `Your tower is ${f} floors high.`); }, ms + 300); else nextIn(ms, ok); };
+    const STACKQ = 12, towerDrop = () => { const r = QI.stackDrop(g.tw); if (!r) return; me.gold = g.tw.floors.length; sfx(r.miss ? 'bad' : 'land'); if (r.perfect) setTimeout(() => sfx('coin'), 130); setMsg(r.miss ? { good: false, t: 'Missed! That floor is in the sea.' } : r.perfect ? { good: true, t: r.perfect > 1 ? 'Perfect again! Your tower gets wider.' : 'Perfect! Right on top.' } : { good: true, t: 'It\u2019s up! The edge fell off.' }); setPhase('show'); refresh(); towerNext(0, true); };
+    const towerNext = (ms, ok) => { if (LV) { const top = g.tw.floors[g.tw.floors.length - 1]; if (top.w < 40) top.w = 40; } if (!LV && g.n >= STACKQ) endIn(() => { const f = g.tw.floors.length, r = rank(p => p.gold); finish(r <= 3, f >= 12 ? 'What a tower!' : placeTitle(r), `Your tower is ${f} floors high.`); }, (ms || 800) + 300); else ms ? nextIn(ms, ok) : move(); };
     /* ----- Treasure Dive ----- */
-    const swimUp = () => { const got = QI.diveUp(g.dv); me.gold = mine(); sfx('coin'); setMsg({ good: true, t: `Safe! ${got} gold is yours.` }); setPhase('after'); refresh(); nextIn(1000, true); };
-    const deeper = () => { sfx('whoosh'); nextQ(); };
+    const swimUp = () => { const got = QI.diveUp(g.dv); me.gold = mine(); sfx('coin'); setMsg({ good: true, t: `Safe! ${got} gold is yours.` }); move(); };
+    const deeper = () => { sfx('plunge'); nextQ(); };
     /* ----- Island Race: 15 steps to the island ----- */
-    const raceOn = (ms, ok) => { if (LV) { const L = 12; if (!net.opt.goal && Math.floor(me.pos / L) > Math.floor((g.was || 0) / L)) setMsg({ good: true, t: `You reached the island! Lap ${Math.floor(me.pos / L) + 1} starts now.` }); g.was = me.pos; nextIn(ms, ok); } else if (me.pos >= GOAL) { me.pos = GOAL; endIn(() => finish(true, 'You won the race!', 'You reached the island first.'), 700); } else nextIn(ms, ok); };
-    const steady = () => { me.pos += 1; sfx('pop'); setMsg({ good: true, t: 'Steady as she goes. 1 step.' }); setPhase('after'); refresh(); raceOn(700, true); };
+    const raceOn = (ms, ok) => { if (LV) { const L = 12; if (!net.opt.goal && Math.floor(me.pos / L) > Math.floor((g.was || 0) / L)) setMsg({ good: true, t: `You reached the island! Lap ${Math.floor(me.pos / L) + 1} starts now.` }); g.was = me.pos; ms ? nextIn(ms, ok) : move(); } else if (me.pos >= GOAL) { me.pos = GOAL; endIn(() => finish(true, 'You won the race!', 'You reached the island first.'), 700); } else ms ? nextIn(ms, ok) : move(); };
+    const steady = () => { me.pos += 1; sfx('splash'); setMsg({ good: true, t: 'Steady as she goes. 1 step.' }); if (!LV && me.pos >= GOAL) { setPhase('show'); refresh(); } raceOn(0, true); };
     const waitWave = () => { g.wave = true; sfx('whoosh'); nextQ(); };
     /* ----- Boss Battle ----- */
     const HIT = LV ? 10 : 30, BIG = LV ? 30 : 90;
     const bossTurn = (dmg, miss, said) => {
       g.dmg += dmg; g.lastDmg = dmg; g.fx = Date.now(); let team = 0, slips = miss;
       if (!LV) { g.bots.forEach(b => { b.hit = Math.random() < b.acc; if (b.hit) team += 12; else slips++; }); g.hp = Math.max(0, g.hp - dmg - team); g.shield = Math.max(0, g.shield - slips * 4); }
-      g.lastMiss = miss; setMsg({ good: !miss, t: LV ? said : `${said} The team hit it for ${team}.` }); setPhase('after'); refresh();
+      g.lastMiss = miss; setMsg({ good: !miss, t: LV ? said : `${said} The team hit it for ${team}.` }); setPhase(miss ? 'after' : 'show'); refresh();
       if (!LV && g.hp <= 0) endIn(() => finish(true, `${g.boss.n} defeated!`, g.boss.bye), 1500);
       else if (!LV && g.shield <= 0) endIn(() => finish(false, 'The shield broke', `${QI.bossSays(g.boss)} got through this time. Fix the shield a little sooner.`), 1000);
-      else nextIn(1500, !miss);
+      else if (miss) nextIn(1500, false); else move();
     };
     const bossPick = what => {
-      if (what === 'hit') { const d = g.charged ? BIG : HIT, was = g.charged; g.charged = false; sfx(was ? 'win' : 'coin'); bossTurn(d, 0, was ? `Charged strike! ${d} damage!` : `You hit ${g.boss.it} for ${d}.`); }
-      if (what === 'charge') { g.charged = true; sfx('whoosh'); bossTurn(0, 0, 'You\u2019re charged up.'); }
-      if (what === 'fix') { if (LV) net.tell({ t: 'fix' }); else g.shield = Math.min(100, g.shield + 20); sfx('good'); bossTurn(0, 0, 'You mended the shield.'); }
+      if (what === 'hit') { const d = g.charged ? BIG : HIT, was = g.charged; g.charged = false; sfx(was ? 'bighit' : 'hit'); bossTurn(d, 0, was ? `Charged strike! ${d} damage!` : `You hit ${g.boss.it} for ${d}.`); }
+      if (what === 'charge') { g.charged = true; sfx('charge'); bossTurn(0, 0, 'You\u2019re charged up.'); }
+      if (what === 'fix') { if (LV) net.tell({ t: 'fix' }); else g.shield = Math.min(100, g.shield + 20); sfx('build'); bossTurn(0, 0, 'You mended the shield.'); }
     };
     /* ----- Code Breaker ----- */
     const lockEnd = () => { const n = g.lk.opened, r = rank(p => p.gold); finish(n > 0 && r <= 4, n ? `${n} ${n === 1 ? 'safe' : 'safes'} open!` : 'The safe held', n ? `You came ${nth(r)} with ${fmt(g.lk.pts)} points.` : 'You were getting closer. Check which symbols turned green or yellow.'); };
     const lockGo = () => {
-      const r = QI.lockTry(g.lk); me.gold = mine(); sfx(r.open ? 'fanfare' : 'pop'); setPhase('after');
+      const r = QI.lockTry(g.lk); me.gold = mine(); sfx(r.open ? 'unlock' : 'tick'); setPhase('show');
       setMsg(r.open ? { good: true, t: `Click! The safe is open. +${r.worth} points` } : { good: true, t: r.near ? `${r.near} in the right spot.${r.else ? ` ${r.else} in the wrong spot.` : ''}` : r.else ? `${r.else} in the code, but in the wrong spot.` : 'None of those are in the code. That helps too!' }); refresh();
       const done = !LV && (g.lk.opened >= 3 || g.n >= LOCKQ);
-      setTimeout(() => { if (st.current !== g || g.over) return; if (r.open && !done) QI.lockNext(g.lk); refresh(); if (done) lockEnd(); else nextQ(); }, r.open ? 1900 : 1700);
+      if (done) { endIn(lockEnd, 1700); return; } if (r.open) { const L = g.lk, n = L.n; setTimeout(() => { if (st.current === g && !g.over && L.open && L.n === n) { QI.lockNext(L); refresh(); } }, 1700); } move();
     };
 
     /* ----- timers ----- */
@@ -245,7 +253,7 @@
     const tick = useRef(null); tick.current = dt => { if (P && P.tick && !g.over && !g.ending && !document.hidden && !paused.current && !res) P.tick(api, dt); };
     useEffect(() => { if (!P || !P.tick) return; let was = performance.now(); const t = setInterval(() => { const n = performance.now(), dt = Math.min(1, (n - was) / 1000); was = n; tick.current(dt); }, P.every || 500); return () => clearInterval(t); }, [run]);
     // the lava only rises while a question is waiting for you, never while you read why an answer was right
-    const paused = useRef(false); paused.current = how || (LV && (net.paused || net.state === 'lost'));
+    const paused = useRef(false); paused.current = !!how || (LV && (net.paused || net.state === 'lost'));
     useEffect(() => {
       if (M !== 'lava') return;
       const avg = Math.max(10, set.questions.reduce((a, x) => a + (x.t || 20), 0) / Math.max(1, set.questions.length));
@@ -260,7 +268,7 @@
     useEffect(() => { if (LV || M !== 'lava') return; const t = setInterval(() => { if (g.over || document.hidden || paused.current) return; g.bots.forEach(b => { if (Math.random() < b.acc * 0.1) b.h = Math.min(TOP - 1, b.h + 1); else if (Math.random() < (1 - b.acc) * 0.05) b.h = Math.max(0, b.h - 2); }); }, 1000); return () => clearInterval(t); }, [run]);
 
     const again = () => { setRes(null); st.current = null; setRun(r => r + 1); };
-    useEffect(() => { if (run) { setQ(deck()); setPhase(M === 'trek' ? 'path' : 'q'); setMsg(null); } }, [run]);
+    useEffect(() => { if (run) { setCut(false); setQ(deck()); setPhase(M === 'trek' ? 'path' : 'q'); setMsg(null); } }, [run]);
     // someone who only typed a Game ID goes back to the front page, not into another student's home
     const out = () => { if (LV && S.auth && S.auth.guest) { try { sessionStorage.removeItem('class-island-guest'); } catch (e) { } up(s => { s.auth = null; s.route = 'home'; }); } else go(G0.back || (isStudent ? 'play' : 'sets')); };
     const leave = () => { if (!g.over) { const pay = settle(false); if (pay && pay.right) toast(`Saved: ${pay.right} right, +${pay.xp} XP.`, 'good'); } out(); };
@@ -275,62 +283,60 @@
     // the scenes have room for eight animals: you and the seven in front
     const crowd = g.all.length <= 8 ? g.all : [me].concat(g.bots.slice().sort((a, b) => b.pos - a.pos).slice(0, 7));
     const lap = LV && !net.opt.goal ? 12 : 0, raceEnd = LV && net.opt.goal || 12, along = p => lap ? p.pos % 12 / 12 : Math.min(1, p.pos / raceEnd);
-    const arena = () => {
-      if (P) return P.arena(api);
-      if (M === 'classic') return html`<div className="card p-3 sm:p-4">${!(LV && net.opt.pv) && html`<${QI.PillarStage} players=${g.all} val=${p => p.score} />`}<div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-xl text-ink">${LV && net.opt.pv ? 'So far' : 'Leaderboard'}</h2><span className="font-bold text-slate-600">Question ${LV ? g.n + (phase === 'q' ? 1 : 0) : Math.min(g.n + (phase === 'q' ? 1 : 0), 10) + ' of 10'}</span></div><${Board} players=${g.all} val=${p => p.score} unit="pts" /></div>`;
-      if (M === 'trek') return html`<${QI.TrekMap} t=${g.trek} blook=${myBlook} board=${!G0.solo && html`<div className="px-4 pb-4"><${Board} players=${g.all} val=${p => p.gold} unit="" me=${me} /></div>`} />`;
-      if (M === 'hack') return html`<div className="card overflow-hidden"><${QI.LockBoard} L=${g.lk} /><div className="p-4"><${Board} players=${g.all} val=${p => p.gold} unit="points" /></div></div>`;
-      if (M === 'treasure') return html`<div className="card overflow-hidden"><${QI.DiveBoard} dv=${g.dv} blook=${myBlook} />
-        <div className="p-4 sm:p-5">${!LV && html`<p className=${cx('mb-2 text-lg flex items-center gap-1.5 tabular-nums', g.left <= 15 ? 'text-[#C43D3D]' : 'text-slate-600')}><${QI.Icon} n="Timer" size=${20} />${clockText} left</p>`}<${Board} players=${g.all} val=${p => p.me ? mine() : p.gold} unit="gold" /></div></div>`;
-      if (M === 'race') return html`<div className="card p-3 sm:p-4"><div className="relative rounded-2xl overflow-hidden water">
-          <div className="absolute right-[-5%] inset-y-[-4%] w-[16%] rounded-l-[45%] bg-[#F3CF86] border-l-4 border-[#81652F]"></div><div className="absolute right-[1%] inset-y-[8%] w-[6%] rounded-l-[40%] bg-[#6DBE55] border-l-4 border-[#28652E]"></div><div className="absolute right-[10.5%] inset-y-0 w-[6px]" style=${{ background: 'repeating-linear-gradient(180deg,#2B2A3A 0 8px,#fff 8px 16px)' }}></div><div className="absolute right-[5%] top-1 w-1 h-9 bg-[#8A5A34] rounded-full"></div><div className="absolute right-[5%] top-1 translate-x-1 w-6 h-4 bg-sun border-2 border-ink rounded-r-md flag"></div>
-          ${crowd.map((p, i) => html`<div key=${p.id} className=${cx('relative h-14 sm:h-16 border-b-2 border-dashed border-white/50 last:border-0', p.me && 'bg-white/20')}>
-            <span className=${cx('absolute left-1.5 top-1/2 -translate-y-1/2 text-sm sm:text-base !leading-none w-[68px] sm:w-[92px] px-1.5 py-1 rounded-lg border-2 border-ink z-10 max-h-[90%] overflow-hidden line-clamp-2', p.me ? 'bg-sun text-ink' : 'bg-white text-ink')}>${p.me ? 'You' : QI.wrapName(p.n)}${lap && p.pos >= 12 ? ` (lap ${Math.floor(p.pos / 12) + 1})` : ''}</span>
-            <div className="absolute top-[44%] -translate-y-1/2 transition-[left] duration-700 ease-out" style=${{ left: `calc(${27 + along(p) * 59}% - 12px)` }}><div className=${cx('w-9 h-9 sm:w-12 sm:h-12 relative')}><span className="absolute -left-[46%] top-[70%] w-[30%] h-[3px] rounded-full bg-white/80"></span><span className="absolute -left-[34%] top-[86%] w-[22%] h-[3px] rounded-full bg-white/60"></span><${QI.Svg} svg=${BOAT(SAILS[i % SAILS.length])} className="absolute -left-[30%] -right-[30%] bottom-[-26%] rock-boat" /><${QI.Blook} bare=${1} id=${p.blook} className="relative w-full h-full bob" /></div></div>
-          </div>`)}
-        </div><p className="text-lg leading-tight text-ink mt-2 px-1">${lap ? `You\u2019ve sailed ${me.pos} ${me.pos === 1 ? 'step' : 'steps'}. The farthest boat wins when time runs out.` : `First to ${raceEnd} wins.`}${g.wave ? ' A big wave is coming. Get this one right!' : ''}${g.all.length > crowd.length ? ` Showing you and the 7 in front, out of ${g.all.length}.` : ''}</p></div>`;
-      if (M === 'lava') return html`<div className="card overflow-hidden"><${QI.ClimbBoard} c=${g.cl} blook=${myBlook} others=${g.bots} top=${LV ? 0 : TOP} hearts=${LV ? undefined : 3 - g.cl.splash} />${LV && html`<div className="p-4"><${Board} players=${g.all} val=${p => p.me ? g.cl.h : p.h} unit="rocks" /></div>`}</div>`;
-      if (M === 'boss') return html`<div className="card p-3 sm:p-4"><${QI.BossBoard} boss=${g.boss} hp=${g.hp} max=${g.max || g.hp} shield=${Math.round(g.shield)} crew=${g.all} charged=${g.charged} out=${g.max && g.hp <= 0 ? 'won' : ''} />
-        <div className="grid gap-2.5 mt-3 px-1"><${QI.BossBar} label=${g.boss.n} v=${g.hp} max=${g.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${Math.round(g.shield)} max=${100} color="#2A86C2" /></div></div>`;
-      if (M === 'case') return html`<div className="grid gap-4"><${QI.CaseBoard} c=${g.cs} accuse=${phase === 'think' && g.acc} onAccuse=${caseAccuse} refresh=${refresh} />${!G0.solo && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.gold} unit="pts" /></div>`}</div>`;
-      if (M === 'stack') return html`<div className="grid gap-4 sm:max-lg:grid-cols-[minmax(0,1fr)_216px] xl:grid-cols-[minmax(0,1fr)_216px] items-start"><${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} /><div className="card p-3 hidden sm:block"><h2 className="font-bold text-xl text-ink mb-2 px-1">Tallest</h2><${Board} players=${g.all} val=${p => p.gold || 1} unit="" /></div></div>`;
-      if (M === 'tower') return html`<div className="grid gap-4"><${QI.NinjaBoard} key=${run + '-' + g.nr} g=${g} onFinish=${LV ? again2 : finish} />${LV && html`<div className="card p-4"><${Board} players=${g.all} val=${p => p.me ? mine() : p.gold} unit="stopped" /></div>`}</div>`;
+    /* the whole-screen picture for each game. bg: what's behind it. hud: numbers in the corner. val: what the score list counts */
+    const goalLine = p => lap ? p.pos % 12 / 12 : Math.min(1, p.pos / raceEnd);
+    const picture = () => {
+      const { fit, w, h } = stage, sz = { w, h };
+      if (P) return { val: p => p.me ? Math.round(P.score(g.px)) : p.gold, ...P.scene(api, fit, sz) };
+      if (M === 'classic') return { bg: '#BDE7F5', sea: '#2A86C2', hud: [], el: LV && net.opt.pv ? html`<div className="absolute inset-0 grid place-items-center"><div className="text-center"><${QI.Float} blook=${myBlook} className="w-52 mx-auto" /><p className="letter ink-text text-white text-6xl sm:text-8xl leading-none mt-4 tabular-nums">${fmt(me.score)}</p><p className="letter ink-text text-white text-3xl">points</p></div></div>` : html`<div className="absolute inset-x-0 top-0" style=${{ height: h }}><${QI.PillarStage} box players=${g.all} val=${p => p.score} /></div>` };
+      if (M === 'trek') return { bg: '#1C9BB5', val: p => p.gold, hud: [['Treasure', g.trek.loot], ['Stop', `${Math.min(g.trek.at + 1, 8)} of 8`], ['Supplies', html`<span className="flex gap-1 py-0.5" role="img" aria-label=${g.trek.sup + ' supplies left'}>${[0, 1, 2, 3, 4].map(i => html`<span key=${i} className=${i < g.trek.sup ? '' : 'opacity-25 grayscale'}><${QI.Pic} n="pack" size=${24} /></span>`)}</span>`]], el: html`<${QI.TrekMap} t=${g.trek} blook=${myBlook} box=${fit(380 / 260, 1100, 4)} />` };
+      if (M === 'hack') return { bg: '#0F5F69', val: p => p.gold, hud: [['Points', g.lk.pts]], say: 0.7, el: html`<${QI.LockBoard} L=${g.lk} box=${{ height: h }} />` };
+      if (M === 'treasure') return { bg: '#CDEBF0', val: p => p.me ? mine() : p.gold, hud: !LV ? [['Time', clockText, g.left <= 15]] : [], low: true, el: html`<${QI.DiveBoard} dv=${g.dv} blook=${myBlook} box=${fit(400 / 372, 9999, 0)} />` };
+      if (M === 'race') { const rows = Math.max(3, Math.min(crowd.length, Math.floor(h / 62))), show = crowd.length <= rows ? crowd : crowd.filter((p, i) => p.me || i < rows); return { bg: '#2FA3B8', cls: 'water', hud: [], el: html`<div className="absolute inset-x-0 top-0 flex flex-col" style=${{ height: h }}>
+          <div className="absolute right-[-3%] inset-y-[-6%] w-[15%] rounded-l-[45%] bg-[#F3CF86] border-l-[5px] border-[#81652F]"></div><div className="absolute right-[-2%] inset-y-[6%] w-[9%] rounded-l-[45%] bg-[#6DBE55] border-l-[5px] border-[#28652E]"></div><div className="absolute right-[12%] inset-y-0 w-[8px]" style=${{ background: 'repeating-linear-gradient(180deg,#2B2A3A 0 10px,#fff 10px 20px)' }}></div><div className="absolute right-[1.5%] top-[42%] w-[6.4%] max-w-[90px]"><${QI.Svg} svg=${A.itemSvg('palm')} className="w-full aspect-square" /></div>
+          ${show.map((p, i) => html`<div key=${p.id} className=${cx('relative flex-1 border-b-[3px] border-dashed border-white/50 last:border-0', p.me && 'bg-white/20')}><span className=${cx('absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 text-base sm:text-xl !leading-none max-w-[24%] px-2 py-1.5 rounded-xl border-[3px] border-ink z-10 truncate', p.me ? 'bg-sun text-ink' : 'bg-white text-ink')}>${p.me ? 'You' : QI.wrapName(p.n)}${lap && p.pos >= 12 ? ` (lap ${Math.floor(p.pos / 12) + 1})` : ''}</span>
+            <div className="absolute top-[46%] -translate-y-1/2 transition-[left] duration-700 ease-out" style=${{ left: `${w < 640 ? 32 + goalLine(p) * 44 : 22 + goalLine(p) * 61}%` }}><div className="relative" style=${{ width: Math.min(74, h / show.length * 0.8), height: Math.min(74, h / show.length * 0.8) }}><span className="absolute -left-[46%] top-[70%] w-[30%] h-[4px] rounded-full bg-white/80"></span><${QI.Svg} svg=${BOAT(SAILS[i % SAILS.length])} className="absolute -left-[30%] -right-[30%] bottom-[-26%] rock-boat" /><${QI.Blook} bare=${1} id=${p.blook} className="relative w-full h-full bob" /></div></div></div>`)}</div>` }; }
+      if (M === 'lava') return { bg: '#4A2B45', val: p => p.me ? g.cl.h : p.h, hud: [], lead: LV, low: true, el: html`<${QI.ClimbBoard} c=${g.cl} blook=${myBlook} others=${g.bots} top=${LV ? 0 : TOP} hearts=${LV ? undefined : 3 - g.cl.splash} box=${{ left: Math.max(0, (w - Math.min(w, h * 1.3)) / 2), width: Math.min(w, h * 1.3), height: h }} />` };
+      if (M === 'boss') return { bg: g.boss.sea, hud: [], el: html`<${QI.BossBoard} boss=${g.boss} hp=${g.hp} max=${g.max || g.hp} shield=${Math.round(g.shield)} crew=${g.all} charged=${g.charged} out=${g.max && g.hp <= 0 ? 'won' : ''} box=${(b => ({ ...b, top: Math.max(b.top, h - b.height) }))(fit(400 / 270, 9999, 0))} /><div className="absolute left-1/2 -translate-x-1/2 top-3 z-[5] w-[min(560px,94%)] inked bg-white px-3 sm:px-4 py-2.5 grid gap-2"><${QI.BossBar} label=${g.boss.n} v=${g.hp} max=${g.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${Math.round(g.shield)} max=${100} color="#2A86C2" /></div>` };
+      if (M === 'case') return { bg: '#2E3A66', hud: [], el: html`<${QI.CaseBoard} c=${g.cs} accuse=${phase === 'think' && g.acc} onAccuse=${caseAccuse} refresh=${refresh} box=${{ height: h }} />` };
+      if (M === 'stack') return { bg: '#F9B58E', sea: '#1C9BB5', val: p => p.gold || 1, hud: [['Floors', g.tw.floors.length]], el: html`<${QI.StackBoard} s=${g.tw} onDrop=${towerDrop} box=${(b => ({ ...b, top: h - b.height }))(fit(300 / 400, 9999, 0))} />` };
+      if (M === 'tower') return { bg: '#E8CF9A', hud: [], el: html`<div className="absolute inset-x-0 top-0 overflow-y-auto no-bar" style=${{ height: h }}><${QI.NinjaBoard} key=${run + '-' + g.nr} g=${g} onFinish=${LV ? again2 : finish} room=${{ h, w }} /></div>` };
     };
 
-    return html`<div className="min-h-full"><${QI.Ground} route=${'g-' + M} />
+    const pic = picture(), other = P && P.view(api), asking = !other && (phase === 'q' || phase === 'after'), cover = full && asking && !cut, total = LV ? net.opt.n : P ? P.total : { classic: 10, case: CASEQ, stack: STACKQ, hack: LOCKQ }[M], at = g.n + (phase === 'q' ? 1 : 0);
+    const nextBtn = (phase === 'after' || (phase === 'show' && full)) && !g.over && !g.ending && !(phase === 'after' && ['hack', 'treasure'].includes(M) && msg && msg.good) && (msg || M === 'classic');
+    const panel = other ? other
+      : M === 'treasure' && phase === 'pick' ? html`<${QI.DiveChoose} dv=${g.dv} onUp=${swimUp} onDown=${deeper} />`
+      : phase === 'done' ? html`<${QI.Pick} title="All done!" sub="Look up at the board. Your teacher will show how the class did."><${QI.Blook} id=${myBlook} className="w-32 h-32 mx-auto qi-hop" /></${QI.Pick}>`
+      : M === 'race' && phase === 'pick' ? html`<${QI.RaceChoose} onSteady=${steady} onWave=${waitWave} />`
+      : M === 'boss' && phase === 'pick' ? html`<${QI.BossChoose} charged=${g.charged} shield=${Math.round(g.shield)} hit=${HIT} big=${BIG} onPick=${bossPick} />`
+      : M === 'hack' && phase === 'pick' ? html`<${QI.LockChoose} L=${g.lk} onTry=${lockGo} refresh=${refresh} />`
+      : M === 'case' && phase === 'ask' ? html`<${QI.CaseAsk} c=${g.cs} onAsk=${caseAsk} />`
+      : M === 'case' && phase === 'think' ? html`<${QI.CaseThink} refresh=${refresh} c=${g.cs} accuse=${g.acc} onName=${() => { g.acc = true; sfx('pop'); refresh(); }} onCancel=${() => { g.acc = false; refresh(); }} onNext=${caseGo} />`
+      : M === 'stack' && phase === 'drop' ? html`<div className="text-center"><button type="button" onPointerDown=${e => { e.preventDefault(); towerDrop(); }} onClick=${e => { if (!e.detail) towerDrop(); }} className="btn btn-yellow !h-20 !px-14 !text-4xl focus-ring">Drop</button><p className="inked bg-white text-ink w-fit mx-auto mt-2.5 px-4 py-1.5 text-lg leading-tight">Wait until it turns green, then press Drop.</p></div>`
+      : M === 'trek' && phase === 'path' ? html`<${QI.TrekChoose} t=${g.trek} onPick=${k => { sfx('pop'); QI.trekPick(g.trek, k); setMsg(null); setPhase('q'); refresh(); }} />`
+      : asking && !(full && cut) ? html`<${QI.QuestionCard} look=${cover ? 'cover' : 'dock'} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} who=${myBlook} kid=${!!set.read} read=${!!set.read && !LV && !how} onNext=${nextBtn && phase === 'after' ? skip : null} />` : null;
+    return html`<div className=${cx('stage', 'stage-' + M, cover && 'stage-cover', stage.side && !cover && 'stage-side')} style=${{ '--dock': stage.H - stage.h + 'px' }}>
       ${popStreak && html`<div key=${popStreak.id} className="fixed inset-x-0 top-24 z-40 grid place-items-center pointer-events-none"><div className="reveal-pop px-6 py-3 inked !border-4 bg-sun text-ink font-display font-bold text-3xl sm:text-5xl flex items-center gap-2"><span className="flame inline-flex"><${QI.Icon} n="Flame" size=${34} /></span>${popStreak.n} in a row!</div></div>`}
-      <header className="bar bar-wave sticky top-0 z-30">
-        <div className="max-w-[1300px] mx-auto px-4 sm:px-6 h-[68px] flex items-center gap-3">
-          <${QI.Btn} kind="white" icon="X" onClick=${leave} label="Leave the game" className="!px-3" />
-          <span className="max-sm:hidden"><${QI.Pic} n=${mode.icon} size=${42} /></span>
-          <div className="min-w-0 flex-1"><h1 className="font-display font-bold text-xl text-ink leading-tight">${LV && net.opt.n ? 'Quick check' : mode.n}</h1><p className="text-sm text-slate-600 font-semibold truncate">${set.title}${G0.solo ? (M === 'trek' ? '' : html`<span className="max-sm:hidden">, against computer players</span>`) : `, Game ID ${G0.code || ''}`}</p></div>
+      <header className="bar relative z-30 border-b-4 border-ink shrink-0">
+        <div className="px-3 sm:px-5 h-[60px] flex items-center gap-2 sm:gap-3">
+          <${QI.Btn} kind="white" icon="X" onClick=${leave} label="Leave the game" className="!px-3 !h-11" />
+          <span className="max-sm:hidden"><${QI.Pic} n=${mode.icon} size=${38} /></span>
+          <div className="min-w-0 flex-1"><h1 className="font-display font-bold text-xl text-ink leading-tight truncate">${LV && net.opt.n ? 'Quick check' : mode.n}</h1><p className="text-sm sm:text-base text-ink/80 leading-none truncate">${total ? `Question ${Math.min(Math.max(1, at), total)} of ${total}` : G0.solo ? set.title : `Game ID ${G0.code || ''}`}</p></div>
           ${LV && html`<span className=${cx('h-11 px-3 rounded-xl border-[3px] border-ink font-display font-bold text-lg flex items-center gap-1.5 tabular-nums shrink-0', g.left !== null && g.left <= 15 ? 'bg-coral text-white' : 'bg-white text-ink')}><${QI.Icon} n=${g.left === null ? 'Target' : 'Timer'} size=${20} />${clockText}</span>`}
-          <${QI.Btn} kind="white" onClick=${() => setHow(true)} label="How to play" className="!px-3"><${QI.Icon} n="CircleHelp" size=${22} /></${QI.Btn}>
-          <span className="hidden sm:flex h-11 px-3 rounded-xl bg-green/10 text-leaf font-display font-bold items-center gap-1.5 tabular-nums"><${QI.Icon} n="Check" />${g.right} right</span>
-          ${M === 'tower' && g.streak >= 2 && html`<span key=${'s' + g.streak} className="max-sm:!hidden h-11 px-3 rounded-xl bg-coral/10 text-[#C43D3D] font-display font-bold flex items-center gap-1 tabular-nums bump" title=${g.streak + ' right in a row'}><span className="flame inline-flex"><${QI.Icon} n="Flame" /></span>${g.streak}</span>`}
+          <span className="hidden sm:flex h-11 px-3 rounded-xl bg-white border-[3px] border-ink text-leaf font-display font-bold items-center gap-1.5 tabular-nums"><${QI.Icon} n="Check" />${g.right} right</span>
+          ${both && html`<${QI.Btn} kind="white" onClick=${() => { sfx('pop'); setCut(false); up(s => { s.prefs.qfull = !full; }); }} label=${full ? 'Show the game behind the question' : 'Make the question fill the screen'} className="!px-3 !h-11"><${QI.Icon} n=${full ? 'Minimize' : 'Maximize'} size=${22} /></${QI.Btn}>`}
+          <${QI.Btn} kind="white" onClick=${() => setHow('help')} label="How to play" className="!px-3 !h-11"><${QI.Icon} n="CircleHelp" size=${22} /></${QI.Btn}>
         </div>
       </header>
-      <main className=${cx('max-w-[1300px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 gap-5 items-start', M === 'tower' ? '!max-w-[1500px] lg:grid-cols-[minmax(0,0.55fr)_minmax(0,1.45fr)]' : 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]')}>
-        ${M !== 'tower' && html`<div className="lg:col-span-2 max-lg:order-first -mb-2 min-h-[12px]"><${QI.Track} log=${g.answers || []} streak=${g.streak} total=${LV ? undefined : P ? P.total : { classic: 10, case: CASEQ, stack: STACKQ }[M]} /></div>`}
-        <div className="grid gap-3">
-          ${P && P.view(api) ? P.view(api)
-          : M === 'treasure' && phase === 'pick' ? html`<${QI.DiveChoose} dv=${g.dv} onUp=${swimUp} onDown=${deeper} />`
-          : phase === 'done' ? html`<${QI.Pick} title="All done!" sub="Look up at the board. Your teacher will show how the class did."><${QI.Blook} id=${myBlook} className="w-32 h-32 mx-auto qi-hop" /></${QI.Pick}>`
-          : M === 'race' && phase === 'pick' ? html`<${QI.RaceChoose} onSteady=${steady} onWave=${waitWave} />`
-          : M === 'boss' && phase === 'pick' ? html`<${QI.BossChoose} charged=${g.charged} shield=${Math.round(g.shield)} hit=${HIT} big=${BIG} onPick=${bossPick} />`
-          : M === 'hack' && phase === 'pick' ? html`<${QI.LockChoose} L=${g.lk} onTry=${lockGo} refresh=${refresh} />`
-          : M === 'case' && phase === 'ask' ? html`<${QI.CaseAsk} c=${g.cs} onAsk=${caseAsk} />`
-          : M === 'case' && phase === 'think' ? html`<${QI.CaseThink} refresh=${refresh} c=${g.cs} accuse=${g.acc} onName=${() => { g.acc = true; sfx('pop'); refresh(); }} onCancel=${() => { g.acc = false; refresh(); }} onNext=${caseGo} />`
-          : M === 'stack' && phase === 'drop' ? html`<${QI.Pick} title="Drop it!" sub="Wait until it turns green, then press Drop."><button type="button" onPointerDown=${e => { e.preventDefault(); towerDrop(); }} onClick=${e => { if (!e.detail) towerDrop(); }} className="btn btn-yellow !h-20 !px-12 !text-3xl focus-ring mx-auto">Drop</button></${QI.Pick}>`
-          : M === 'trek' && phase === 'path' ? html`<${QI.TrekChoose} t=${g.trek} onPick=${k => { sfx('pop'); QI.trekPick(g.trek, k); setMsg(null); setPhase('q'); refresh(); }} />`
-          : html`<${QI.QuestionCard} q=${q} onPick=${onPick} locked=${phase !== 'q'} timer=${M === 'classic' && !how && !(LV && net.paused)} hide=${LV && !net.opt.show} compact=${M === 'tower'} who=${myBlook} kid=${!!set.read} read=${!!set.read && !LV && !how} />`}
-          ${msg && html`<div key=${msg.t} className=${cx('pop-in inked px-5 py-3.5 font-display font-bold text-lg sm:text-xl flex items-center gap-2', msg.good ? 'bg-sun text-ink' : 'bg-white text-ink')}><${QI.Icon} n=${msg.good ? 'CircleCheck' : 'Info'} />${msg.t}<span className="ml-auto">${phase === 'after' && !g.over && !g.ending && !(['hack', 'treasure'].includes(M) && msg.good) && html`<button type="button" onClick=${nextQ} className="h-10 px-4 rounded-xl border-[3px] border-ink bg-white !text-ink text-base hover:bg-white/35 text-white font-bold text-sm focus-ring">Next</button>`}</span></div>`}
-          ${!g.over && html`<${QI.GameGuide} mode=${M} live=${LV} />`}
-        </div>
-        <div className=${cx('lg:sticky lg:top-[88px]', ((M === 'stack' && phase === 'drop') || (M === 'hack' && phase === 'pick' && g.lk.tries.length > 0) || M === 'lava' || (M === 'case' && phase === 'think') || (['town', 'peek'].includes(M) && phase === 'pick') || M === 'cup') && 'max-lg:order-first')}>${arena()}</div>
+      <main ref=${stage.body} className=${cx('relative flex-1 min-h-0 overflow-hidden', pic.cls)} style=${{ background: pic.bg }}>
+        ${pic.sea && html`<div className="absolute inset-x-0 bottom-0" style=${{ top: stage.h - 2, background: pic.sea }}></div>`}
+        <div className=${cx('absolute inset-0', cover && 'invisible', stage.side && panel && 'overflow-hidden')} style=${stage.side && panel ? { right: '56%' } : undefined} aria-hidden=${cover ? 'true' : undefined}>${pic.el}${!cover && html`<div className=${pic.low ? 'stage-low' : 'contents'}><${QI.StageHud} items=${pic.hud || []} /></div>`}${!cover && pic.val && pic.lead !== false && g.all.length > 1 && stage.h > 250 && html`<${QI.LeadMini} players=${g.all} val=${pic.val} /><${QI.RankChip} players=${g.all} val=${pic.val} />`}</div>
+        ${msg && !cover && html`<div className="absolute inset-x-0 z-[8] grid place-items-center px-3 pointer-events-none" style=${{ right: stage.side && panel ? '56%' : 0, top: M === 'classic' ? '9%' : M === 'boss' ? 104 : `calc((100% - var(--dock)) * ${panel ? pic.say || (stage.w < 640 ? 0.36 : 0.12) : 0.3})` }}><div key=${msg.t} role="status" className=${cx('pop-in inked !border-4 px-5 py-2.5 font-display font-bold flex items-center gap-2.5 max-w-[min(720px,100%)] leading-tight', (M === 'classic' || !panel) && M !== 'boss' ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl', msg.good ? 'bg-sun text-ink' : 'bg-white text-ink')}><${QI.Icon} n=${msg.good ? 'CircleCheck' : 'Info'} size=${26} />${msg.t}</div></div>`}
+        <div ref=${stage.dock} className=${cx('absolute inset-x-0 bottom-0 z-10', cover ? 'top-0' : 'stage-dock')}>${panel}${!panel && nextBtn && html`<div className="text-center pb-1"><${QI.Btn} kind="white" size="lg" onClick=${skip}>Next question</${QI.Btn}></div>`}</div>
       </main>
       ${LV && !res && (net.paused || net.state === 'lost') && html`<div className="fixed inset-0 z-[60] grid place-items-center p-6 fade-in" style=${{ background: 'rgba(15,60,68,.78)' }} role="alertdialog" aria-label=${net.state === 'lost' ? 'Reconnecting' : 'Paused'}><div className="text-center text-white grid gap-3 justify-items-center"><${QI.Float} blook=${myBlook} className="w-44" /><h2 className="ink-text letter text-5xl sm:text-6xl leading-none">${net.state === 'lost' ? 'Lost the connection' : 'Paused'}</h2><p className="text-2xl dots">${net.state === 'lost' ? 'Trying to get you back in' : 'Waiting for your teacher'}</p></div></div>`}
-      ${how && !res && html`<${QI.HowTo} mode=${M} onClose=${howDone} start=${!g.n} />`}
+      ${how && !res && (how === 'help' && M === 'tower' ? html`<${QI.HowTo} mode=${M} onClose=${howDone} />` : html`<${QI.KnowHow} key=${how} mode=${M} live=${LV} start=${how === 'ask' ? 'ask' : 'cards'} last=${how === 'ask' ? 'Play' : 'Back to the game'} onDone=${howDone} />`)}
       ${res && html`<${QI.Results} res=${res} onAgain=${again} onBack=${leave} onFix=${() => go('study', { study: { kind: 'fix', qs: res.fix, back: G0.back || 'practice' } })} />`}
     </div>`;
   };

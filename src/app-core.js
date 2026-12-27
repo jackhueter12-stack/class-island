@@ -89,7 +89,7 @@
       subs: null, assign: [{ id: 'a1', setId: 's4', title: 'Multiplication Facts', mode: 'race', due: (() => { const d = new Date(); d.setDate(d.getDate() + 2); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 2 * 86400000 }, { id: 'a2', setId: 's5', title: 'States of Matter', mode: 'classic', due: (() => { const d = new Date(); d.setDate(d.getDate() + 5); return QI.localDate(d); })(), goal: 8, cls: 'c2', at: Date.now() - 86400000 }, { id: 'a3', setId: 's1', title: '5th Grade Fractions', mode: 'any', due: (() => { const d = new Date(); d.setDate(d.getDate() - 1); return QI.localDate(d); })(), goal: 10, cls: 'c1', at: Date.now() - 6 * 86400000 }],
       sets: clone(D.MY_SETS), discover: clone(D.DISCOVER), history: seedHistory(),
       classes: clone(D.CLASSES), ...openClass(clone(D.CLASSES[0])),
-      host: { end: 'time', minutes: 5, goal: null, randomNames: false, late: true, showAnswers: true, rewards: true, lv: 0, private: false },
+      host: { end: 'time', minutes: 5, goal: null, randomNames: false, late: true, showAnswers: true, rewards: true, lv: 0, private: false, qsize: 'game' },
       me: { classes: ['c1', 'c2'], name: 'Maya', blook: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, ...demoPast(), days: {}, quest: null, visitor: '', seen: null, album: [], pets: { hermit: Date.now() - 4 * 86400000 }, lab: { ice: 1, steam: 1, sand: 1 }, track: { find: 'toucan', n: { toucan: 5 } } }
     };
   }
@@ -155,6 +155,8 @@
     const swap = v => { if (!v || typeof v !== 'object') return; if (typeof v.blook === 'string') v.blook = newId(v.blook); Object.values(v).forEach(swap); };
     [n.classes, n.cls, n.roster, n.history, n.subs].forEach(swap);
     if (n.ctx && n.ctx.host && Array.isArray(n.ctx.host.players)) n.ctx.host.players.forEach(p => { p.blook = newId(p.blook); });
+    // two regions were swapped for new ones: a class that had the old ones open has the new ones open
+    [n.cls].concat(n.classes).forEach(k => { if (k.voy && D.OLDPLACE) { const m = x => D.OLDPLACE[x] || x; k.voy.open = [...new Set((k.voy.open || ['tropical']).map(m))]; k.voy.to = m(k.voy.to); if (k.voy.open.includes(k.voy.to)) k.voy.to = (D.REGIONS.find(r => !k.voy.open.includes(r.id)) || {}).id || null; } });
     n.v = 1; return n;
   }
   QI.migrate = migrate;
@@ -218,36 +220,9 @@
   }
   QI.fresh = () => migrate(fresh());
 
-  /* ---------- sound ---------- */
+  /* ---------- sound (the sounds themselves are in app-sounds.js) ---------- */
   let ac = null; QI.vol = 1; // set from the volume slider: 70 on the slider is the normal loudness
   QI.loud = v => (v === undefined ? 70 : v) / 70;
-  function tone(freq, t0, dur, type = 'sine', vol = 0.08) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime + t0);
-    g.gain.setValueAtTime(0.0001, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * QI.vol), ac.currentTime + t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t0 + dur);
-    o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur + 0.02);
-  }
-  const SFX = {
-    click: () => tone(660, 0, 0.06, 'triangle', 0.05),
-    good: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, i === 3 ? 0.34 : 0.14, 'triangle', 0.1)); },
-    bad: () => { tone(196, 0, 0.2, 'sawtooth', 0.05); tone(147, 0.2, 0.38, 'sawtooth', 0.05); },
-    coin: () => { tone(1320, 0, 0.08, 'square', 0.035); tone(1760, 0.07, 0.16, 'square', 0.035); },
-    pop: () => tone(520, 0, 0.09, 'sine', 0.07),
-    join: () => { tone(880, 0, 0.07, 'sine', 0.05); tone(1175, 0.06, 0.09, 'sine', 0.05); },
-    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.22, 'triangle', 0.07)),
-    open: () => { for (let i = 0; i < 6; i++) tone(400 + i * 120, i * 0.05, 0.08, 'triangle', 0.04); },
-    tick: () => tone(1500, 0, 0.025, 'square', 0.025),
-    whoosh: () => { tone(300, 0, 0.25, 'sine', 0.05); tone(600, 0.05, 0.25, 'sine', 0.03); },
-    zoomout: () => { tone(600, 0, 0.18, 'sine', 0.04); tone(380, 0.06, 0.2, 'sine', 0.03); },
-    drum: () => { for (let i = 0; i < 14; i++) tone(90 + (i % 2) * 8, i * 0.07, 0.06, 'triangle', 0.05 + i * 0.004); },
-    cymbal: () => { tone(1800, 0, 0.5, 'sawtooth', 0.012); tone(2400, 0, 0.45, 'square', 0.008); },
-    build: () => { [330, 392, 494, 659].forEach((f, i) => tone(f, i * 0.06, 0.16, 'triangle', 0.07)); tone(110, 0, 0.12, 'square', 0.03); },
-    splash: () => { for (let i = 0; i < 5; i++) tone(700 - i * 110, i * 0.03, 0.08, 'sine', 0.04); },
-    find: () => [659, 880, 1109, 1319].forEach((f, i) => tone(f, i * 0.09, 0.2, 'sine', 0.06)),
-    cheer: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.14, 'sine', 0.05)),
-    fanfare: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, [0, .12, .24, .36, .6, .72, .84, 1.0][i], i === 7 ? 0.5 : 0.11, 'triangle', 0.07))
-  };
-
   QI.audioCtx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; } };
   /* Only the teacher's screen ever plays music. A room full of students' devices all playing a tune is just noise. */
   QI.canMusic = S => !!(S.auth && S.auth.role === 'teacher' && !S.auth.guest && !(QI.Net && QI.Net.role === 'player'));
@@ -267,7 +242,7 @@
     const up = useCallback(fn => setS(prev => { const n = clone(prev); fn(n); save(n); return n; }), []);
     const go = useCallback((route, ctx) => { const turn = () => { up(s => { s.route = route; if (ctx) s.ctx = { ...s.ctx, ...ctx }; }); try { window.scrollTo({ top: 0 }); } catch (e) { } }; if (['game', 'live', 'teams'].includes(route)) QI.wipe(turn); else turn(); }, [up]);
     const toast = useCallback((msg, kind = 'info') => { const id = Math.random(); setToasts(t => [...t.slice(-2), { id, msg, kind }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3200); }, []);
-    const sfx = useCallback(k => { if (!Sref.current.sound || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SFX[k] && SFX[k](); } catch (e) { } }, []);
+    const sfx = useCallback(k => { if (!Sref.current.sound || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); QI.playSound(k); } catch (e) { } }, []);
     /* Two tabs in one browser share one save. When the other tab saves, take what changed, but keep who is signed in here,
        the page this tab is on and the class it has open. Nothing is written back, so tabs can't answer each other forever. */
     useEffect(() => { const hear = e => {
@@ -439,7 +414,7 @@
   // "CleverPenguin" can break onto two lines instead of being cut off
   QI.wrapName = n => String(n).replace(/([a-z])([A-Z])/g, '$1\u200B$2');
 
-  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide, read, kid, who }) {
+  QI.QuestionCard = function QuestionCard({ q, onPick, locked, timer, compact, topRight, hide, read, kid, who, look, onNext }) {
     const [picked, setPicked] = useState(null);
     // a teacher can keep the right answer hidden after a miss
     const rev = !hide || (picked !== null && (picked >= 0 && q.opts[picked] && !['short', 'order'].includes(q.type) ? q.opts[picked].ok : picked === 1));
@@ -464,11 +439,11 @@
     const speak = () => { try { const u = new SpeechSynthesisUtterance(q.q + (short ? '' : '. ') + q.opts.map((o, i) => ord ? o.t : ANS[i].name + ': ' + o.t).join('. ')); speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } };
     useEffect(() => { const onKey = e => { const k = +e.key; if (k >= 1 && k <= q.opts.length && !e.target.closest('input, textarea')) (ord ? tap : choose)(k - 1); }; addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); });
     const over = picked !== null, won = over && (short || ord ? picked === 1 : !!(q.opts[picked] && q.opts[picked].ok));
-    return html`<div className=${cx('card p-4 sm:p-6 grid gap-3 sm:gap-4 relative', over && (won ? 'is-right' : 'is-wrong'))}>
-      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Blook} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
-      <div className=${cx('flex items-center justify-between gap-3 min-h-[60px]', over && 'hidden')}>
-        <button type="button" onClick=${speak} className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring"><${QI.Icon} n="Volume2" size=${16} />Read aloud</button>
-        ${q.again && picked === null && html`<span className="mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base whitespace-nowrap"><span className="sm:hidden">Try it again!</span><span className="max-sm:hidden">You missed this one. Try again!</span></span>`}
+    return html`<div className=${cx('card p-4 sm:p-6 grid gap-3 sm:gap-4 relative', look && 'q-' + look, look && q.opts.length === 4 && !short && !ord && q.opts.every(o => o.t.length <= 26) && 'q-row', look && q.q.length > 90 && 'q-long', over && (won ? 'is-right' : 'is-wrong'))}>
+      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${look && onNext && html`<button type="button" onClick=${onNext} className="q-next focus-ring">Next</button>`}${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Blook} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
+      <div className=${cx('q-top flex items-center justify-between gap-3 min-h-[60px]', over && 'hidden')}>
+        <button type="button" onClick=${speak} className="q-read inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring" aria-label="Read aloud"><${QI.Icon} n="Volume2" size=${look ? 20 : 16} /><span>Read aloud</span></button>
+        ${q.again && picked === null && html`<span className="q-again mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base whitespace-nowrap"><span className=${look === 'dock' ? '' : 'sm:hidden'}>Try it again!</span>${look !== 'dock' && html`<span className="max-sm:hidden">You missed this one. Try again!</span>`}</span>`}
         ${timer && html`<span className=${cx('relative w-14 h-14 shrink-0 grid place-items-center font-display font-bold text-xl tabular-nums', left <= 5 ? 'text-[#C43D3D] pulse-ring' : 'text-ink')} role="timer" aria-label=${Math.max(0, left) + ' seconds left'}>
           <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#fff" stroke="#E3E9F0" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke=${left <= 5 ? '#D9513F' : '#18808A'} stroke-width="7" stroke-linecap="round" stroke-dasharray=${2 * Math.PI * 23} stroke-dashoffset=${2 * Math.PI * 23 * (1 - Math.max(0, left) / T)} style=${{ transition: 'stroke-dashoffset 1s linear, stroke .3s' }}/><circle cx="28" cy="28" r="26.5" fill="none" stroke="#2B2A3A" stroke-width="2"/></svg>
           <span className="relative">${Math.max(0, left)}</span></span>`}
@@ -480,7 +455,7 @@
       ${ord && html`<div className="grid gap-2.5"><p className="text-center text-slate-600 text-lg -mt-1">${picked !== null ? '' : seq.length ? 'Tap one again to take it back.' : 'Tap them in order, first to last.'}</p>
         <div ref=${grid} className=${cx('grid gap-2.5', compact ? 'grid-cols-1' : 'sm:grid-cols-2')}>${(picked !== null ? seq.concat(q.opts.map((_, i) => i).filter(i => !seq.includes(i))) : q.opts.map((_, i) => i)).map((i, row) => { const at = seq.indexOf(i), done = picked !== null, good = done && at >= 0 && q.opts[i].n === at; return html`<button key=${i} type="button" disabled=${done || locked} onClick=${() => tap(i)} aria-label=${`${q.opts[i].t}${at >= 0 ? `, number ${at + 1}` : ''}`} className=${cx('inked flex items-center gap-3 min-h-[60px] px-3 py-2 text-left text-xl leading-tight text-ink focus-ring transition active:scale-[.98]', done ? (good ? 'bg-[#CDEBC4]' : 'bg-[#FFD9CF]') : at >= 0 ? 'bg-sun' : 'bg-white hover:bg-foam')}><span className=${cx('w-10 h-10 shrink-0 rounded-full border-[3px] border-ink grid place-items-center text-xl tabular-nums', at >= 0 ? 'bg-white' : 'bg-foam')}>${at >= 0 ? at + 1 : ''}</span><span className="flex-1">${q.opts[i].t}</span>${done && html`<${QI.Icon} n=${good ? 'CircleCheck' : 'CircleX'} size=${26} />`}</button>`; })}</div>
         ${picked === null && html`<${QI.Btn} kind="yellow" size="lg" className="mx-auto" disabled=${seq.length < q.opts.length || locked} onClick=${finishOrder}>Check</${QI.Btn}>`}</div>`}
-      <div key=${'a' + q.q} ref=${ord ? undefined : grid} className=${cx('grid gap-2.5 sm:gap-3 grid-cols-2', compact && 'lg:grid-cols-1 lg:!gap-2', !compact && 'ans-big', kid && 'ans-kid', (short || ord) && 'hidden')}>
+      <div key=${'a' + q.q} ref=${ord ? undefined : grid} className=${cx('q-ans grid gap-2.5 sm:gap-3 grid-cols-2', compact && !look && 'lg:grid-cols-1 lg:!gap-2', !compact && 'ans-big', kid && 'ans-kid', (short || ord) && 'hidden')}>
         ${!ord && q.opts.map((o, i) => {
           const done = picked !== null, st = !done ? '' : o.ok && rev ? 'ans-ok' : i === picked ? 'ans-no' : 'ans-dim';
           return html`<button key=${i} type="button" onClick=${() => choose(i)} disabled=${done || locked} className=${cx('ans', !done && 'ans-in', st)} style=${{ '--c': ANS[i].c, '--d': ANS[i].d }} aria-label=${ANS[i].name + ': ' + o.t}>
@@ -489,7 +464,7 @@
           </button>`;
         })}
       </div>
-      ${picked !== null && rev && (q.x || (ord && picked !== 1)) && html`<div className="rounded-xl bg-slate-100 px-4 py-3 text-ink font-semibold pop-in" role="status">${ord && picked !== 1 && html`<b>The right order is ${q.right}. </b>`}${q.x}</div>`}
+      ${picked !== null && rev && !(look === 'dock' && won) && (q.x || (ord && picked !== 1)) && html`<div className="q-why rounded-xl bg-slate-100 px-4 py-3 text-ink font-semibold pop-in" role="status">${ord && picked !== 1 && html`<b>The right order is ${q.right}. </b>`}${q.x}</div>`}
     </div>`;
   };
 

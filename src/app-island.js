@@ -7,6 +7,8 @@
   const still = () => QI.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- sky ---------- */
+  // the same light on things that stand outside the picture, like the Quick Play sign
+  QI.skyMix = part => { const t = SKY[part]; if (!t) return null; const n = parseInt(t[0].slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => 1 - (1 - v / 255) * t[1]); };
   const SKY = { day: null, dawn: ['#FFE0C2', 0.55], dusk: ['#FFB98F', 0.75], night: ['#4C5FA8', 0.82] };
   QI.partOfDay = (S, h = new Date().getHours()) => { const want = S && S.me.island.sky; if (want && want !== 'auto') return want; return h < 5 || h >= 20 ? 'night' : h < 7 ? 'dawn' : h >= 18 ? 'dusk' : 'day'; };
   // the weather is the same for everyone on the same day: mostly fine, sometimes rain, and snow in the winter months
@@ -42,21 +44,22 @@
   }
 
   /* scene: what art.js drew. crew: animal ids. works: index of a thing being built right now. */
-  QI.LiveIsland = function LiveIsland({ scene, crew = [], works, className, part, weather, items = [], fill, inner, children, quiet, dance }) {
+  QI.LiveIsland = function LiveIsland({ scene, crew = [], works, className, part, weather, items = [], fill, inner, spot, mine, children, quiet, dance }) {
     const lit = part === 'night' || part === 'dusk', tint = SKY[part], g = scene.geo, box = useRef(null);
     const lamps = useMemo(() => !lit ? [] : items.map((it, j) => ({ it, j })).filter(({ it }) => A.HOUSES.concat(['campfire', 'lamp', 'lighthouse', 'tent', 'lantern', 'cabinet']).includes(it.id)).map(({ it, j }) => { const [u, v] = it.pos || A.SLOTS[j % A.SLOTS.length]; return [scene.at(u, v), it.id === 'campfire' ? 15 : 11]; }), [lit, items, scene]);
     return html`<div ref=${box} className=${cx('relative overflow-hidden', className)} style=${{ background: scene.sea }}>
-      <div className=${cx('relative z-0', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)}>
+      <div className=${spot ? 'absolute z-0' : cx('relative z-0', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)} style=${spot}>
         <${QI.Svg} svg=${scene.svg} className="absolute inset-0 w-full h-full" />
         ${crew.map((id, i) => html`<${Walker} key=${id} id=${id} i=${i} at=${scene.at} size=${Math.min(11.5, g.rx * (id.startsWith('p_') ? 0.044 : i ? 0.052 : 0.064))} sleepy=${part === 'night' && i > 0} dance=${dance} />`)}
         ${works && html`<div key=${works.k} className="absolute z-[60] pointer-events-none build-site" style=${{ left: works.at[0] + '%', top: works.at[1] + '%', width: '13%' }}><div dangerouslySetInnerHTML=${{ __html: site }}></div>${[0, 1, 2].map(k => html`<span key=${k} className="absolute w-[44%] dust" style=${{ left: [-20, 32, 78][k] + '%', bottom: '-8%', animationDelay: 0.75 + k * 0.05 + 's' }} dangerouslySetInnerHTML=${{ __html: puff }}></span>`)}</div>`}
       </div>
       ${(weather === 'cloudy' || weather === 'rain' || weather === 'snow') && html`<div className="absolute inset-0 pointer-events-none z-[55]" aria-hidden="true"><span className="cloud-shade" style=${{ top: '18%' }}></span><span className="cloud-shade" style=${{ top: '58%', animationDelay: '-24s', width: '34%' }}></span></div>`}
       ${tint && html`<div className="absolute inset-0 pointer-events-none z-[56]" style=${{ background: tint[0], opacity: tint[1], mixBlendMode: 'multiply' }} aria-hidden="true"></div>`}
-      ${lamps.length > 0 && html`<div className="absolute inset-0 pointer-events-none z-[57]" aria-hidden="true"><div className=${cx('relative', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)}>${lamps.map(([[x, y], w], k) => html`<span key=${k} className="absolute lamp-light" style=${{ left: x + '%', top: y - 4 + '%', width: w + '%', animationDelay: -k * 0.6 + 's' }}></span>`)}</div></div>`}
+      ${lamps.length > 0 && html`<div className="absolute inset-0 pointer-events-none z-[57]" aria-hidden="true"><div className=${spot ? 'absolute' : cx('relative', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)} style=${spot}>${lamps.map(([[x, y], w], k) => html`<span key=${k} className="absolute lamp-light" style=${{ left: x + '%', top: y - 4 + '%', width: w + '%', animationDelay: -k * 0.6 + 's' }}></span>`)}</div></div>`}
       ${weather === 'rain' && html`<div className="absolute inset-0 pointer-events-none z-[58] fall-rain" dangerouslySetInnerHTML=${{ __html: rain }} aria-hidden="true"></div>`}
       ${weather === 'snow' && html`<div className="absolute inset-0 pointer-events-none z-[58] fall-snow" dangerouslySetInnerHTML=${{ __html: snow }} aria-hidden="true"></div>`}
       ${!quiet && part !== 'night' && weather !== 'rain' && html`<div className="absolute inset-0 pointer-events-none z-[59]" aria-hidden="true"><span className="gull" dangerouslySetInnerHTML=${{ __html: gull }}></span><span className="gull gull-2" dangerouslySetInnerHTML=${{ __html: gull }}></span></div>`}
+      ${mine && html`<div className="absolute inset-0 z-[60] pointer-events-none [&_button]:pointer-events-auto"><div className=${spot ? 'absolute' : cx('relative', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)} style=${spot}><${QI.MedalTaps} scene=${scene} /><${QI.DigSpot} scene=${scene} /></div></div>`}
       ${children}
     </div>`;
   };

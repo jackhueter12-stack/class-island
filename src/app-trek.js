@@ -29,16 +29,17 @@
     return html`<${QI.Pick} title=${t.at === 0 ? 'Where to first?' : t.at === STOPS - 1 ? 'You found the temple!' : 'Which way now?'} foot="A wrong answer uses up one supply. You keep your treasure.">
       <div className=${cx('grid gap-2 sm:gap-3', n === 1 ? 'max-w-[240px] w-full mx-auto' : n === 2 ? 'grid-cols-2' : 'grid-cols-3')}>${t.cols[t.at].map((k, i) => html`<${QI.Choice} key=${k} k=${i + 1} pic=${html`<${QI.Svg} svg=${A.itemSvg(T[k].art)} className="w-full h-full" />`} t=${T[k].n} d=${T[k].d} tag=${T[k].tag} onClick=${() => onPick(k)} />`)}</div></${QI.Pick}>`;
   };
-  QI.TrekMap = function TrekMap({ t, blook, board }) {
+  QI.TrekMap = function TrekMap({ t, blook, board, box }) {
     const svg = useMemo(() => {
       const L = `M20 236 Q44 226 ${XY[0]}` + XY.slice(1).map((p, i) => { const a = XY[i]; return ` Q${(a[0] + p[0]) / 2 + (i % 2 ? 12 : -12)} ${(a[1] + p[1]) / 2} ${p}`; }).join('');
-      let s = `<rect width="380" height="260" fill="#1C9BB5"/>` + A.G.sea(0, 0, 380, 260, 12, A.themeOf()); for (let i = 0; i < 9; i++) s += `<path d="M${(i * 97) % 360} ${(i * 61) % 250} q6 -4 12 0 t12 0" stroke="#9ADCE0" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      let s = `<rect x="-1200" y="-600" width="2800" height="1600" fill="#1C9BB5"/>` + A.G.sea(-700, -60, 1780, 420, 12, A.themeOf()); for (let i = 0; i < 9; i++) s += `<path d="M${(i * 97) % 360} ${(i * 61) % 250} q6 -4 12 0 t12 0" stroke="#9ADCE0" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
       s += A.land(192, 138, 168, 104, 23, true, null, { plain: true }) + `<path d="${L}" fill="none" stroke="#FFF3DE" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 12"/>`;
       s += A.itemAt(150, 112, 44, 'palm') + A.itemAt(60, 130, 34, 'palm') + A.itemAt(306, 178, 40, 'pines') + A.itemAt(196, 218, 34, 'flowers') + A.itemAt(196, 88, 60, 'mountain');
       XY.map((p, i) => ({ p, i })).sort((a, b) => a.p[1] - b.p[1]).forEach(({ p: [x, y], i }) => { const done = i < t.at, now = i === t.at, k = done ? t.past[i] : i === STOPS - 1 ? 'temple' : null; s += `<ellipse cx="${x}" cy="${y}" rx="15" ry="7.5" fill="${done ? '#2C9FA9' : now ? '#FFD65C' : '#FFFFFF'}" stroke="#2B2A3A" stroke-width="2"/>`; if (k) s += A.itemAt(x, y - 1, k === 'cliff' ? 34 : 30, T[k].art); else s += `<text x="${x}" y="${y + 4.6}" text-anchor="middle" font-family="Londrina Solid, sans-serif" font-weight="900" font-size="14" fill="#2B2A3A">${i + 1}</text>`; });
       const [bx, by] = t.at ? XY[Math.min(t.at, STOPS) - 1] : [26, 232]; s += A.itemAt(18, 244, 40, 'boat') + `<g class="bump">${A.blookAt(bx + (t.at ? 12 : 14), by + 7, 40, blook)}</g>`;
-      return `<svg viewBox="0 0 380 260" role="img" aria-label="Stop ${Math.min(t.at + 1, STOPS)} of ${STOPS}">${s}</svg>`;
+      return `<svg viewBox="0 0 380 260" overflow="visible" role="img" aria-label="Stop ${Math.min(t.at + 1, STOPS)} of ${STOPS}">${s}</svg>`;
     }, [t.at, blook]);
+    if (box) return html`<div className="absolute inset-0"><${QI.Svg} svg=${svg} className="absolute" style=${box} /></div>`;
     return html`<div className="card overflow-hidden"><${QI.Svg} svg=${svg} className="w-full aspect-[380/260]" /><div className="p-4 flex items-center justify-between gap-3"><div><div className="text-lg leading-none text-slate-600">Treasure</div><div key=${t.loot} className="font-display font-bold text-3xl text-ink tabular-nums bump w-fit">${t.loot}</div></div><div className="text-center"><div className="text-lg leading-none text-slate-600">Stop</div><div className="font-display font-bold text-3xl text-ink tabular-nums">${Math.min(t.at + 1, STOPS)}/${STOPS}</div></div><div className="text-right"><div className="text-lg leading-none text-slate-600">Supplies</div><div className="flex gap-1 mt-1.5 justify-end" role="img" aria-label=${t.sup + ' supplies left'}>${[0, 1, 2, 3, 4].map(i => html`<span key=${i} className=${cx('w-7 h-7 rounded-lg grid place-items-center', i < t.sup ? 'bg-[#F2A93B] text-white' : 'bg-slate-100 text-slate-300')}><${QI.Icon} n="Package" size=${17} /></span>`)}</div></div></div>${board}</div>`;
   };
 

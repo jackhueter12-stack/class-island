@@ -15,7 +15,7 @@
   /* ---------- class build ---------- */
   function GiveModal({ open, onClose }) {
     const { S, up, sfx, toast } = QI.useApp();
-    const c = S.cls, me = S.me, gifts = Object.keys(me.deco || {}).filter(k => me.deco[k] > 0);
+    const c = S.cls, me = S.me, gifts = Object.keys(me.deco || {}).filter(k => me.deco[k] > 0 && !QI.isStatue(k));
     const give = (k, n) => { sfx('coin'); up(s => { const q = Math.min(n, s.me.mats[k] || 0); s.me.mats[k] -= q; QI.addBricks(s, s.cls.id, q * 2); QI.quest(s, 'give', q); }); };
     const put = id => { sfx('pop'); up(s => { s.me.deco[id]--; s.cls.decos.push({ id, by: s.me.name }); s.cls.decos = s.cls.decos.slice(-6); }); toast(`Your ${D.thing(id).n.toLowerCase()} is on the class island now.`, 'good'); };
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="Help build">

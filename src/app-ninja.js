@@ -73,23 +73,11 @@
   // the hand that shows where to tap
   function hand(g, x, y, t) { const b = Math.abs(Math.sin(t * 3)) * 10; g.save(); g.translate(x + 6 + b * 0.5, y + 8 + b); g.rotate(-0.35); g.beginPath(); g.moveTo(-6, 4); g.lineTo(-6, 26); g.quadraticCurveTo(-18, 22, -20, 30); g.lineTo(-6, 48); g.quadraticCurveTo(0, 54, 12, 52); g.quadraticCurveTo(24, 50, 24, 36); g.lineTo(24, 26); g.quadraticCurveTo(20, 20, 15, 24); g.quadraticCurveTo(11, 19, 6, 22); g.lineTo(6, 4); g.quadraticCurveTo(0, -6, -6, 4); g.closePath(); A.fill(g, '#fff', 3.4); g.restore(); }
   /* ---------- sound effects ---------- */
-  function makeSfx(isOn) {
-    const last = {};
-    return k => {
-      if (!isOn()) return; const ac = QI.audioCtx(); if (!ac) return; const t = ac.currentTime; if (t - (last[k] || -1) < 0.05) return; last[k] = t;
-      const tone = (f, at, d, v, ty = 'square', f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(0.0008, t + at + d); o.connect(g).connect(ac.destination); o.start(t + at); o.stop(t + at + d + 0.02); };
-      const nz = (d, v, fq) => { const b = ac.createBuffer(1, ac.sampleRate * d | 0, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = fq; g.gain.value = v; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start(t); };
-      ({ heal: () => { tone(660, 0, 0.1, 0.05, 'triangle'); tone(880, 0.08, 0.14, 0.05, 'triangle'); }, up: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.14, 0.07, 'triangle')), throw: () => tone(900, 0, 0.07, 0.03, 'square', 500), hit: () => tone(240, 0, 0.05, 0.045, 'square', 140), clang: () => tone(1300, 0, 0.06, 0.035, 'triangle', 900),
-        place: () => { tone(392, 0, 0.08, 0.07, 'triangle'); tone(587, 0.06, 0.12, 0.07, 'triangle'); }, chi: () => { tone(880, 0, 0.06, 0.05, 'triangle'); tone(1320, 0.05, 0.1, 0.05, 'triangle'); },
-        boom: () => { nz(0.6, 0.5, 900); tone(120, 0, 0.4, 0.2, 'triangle', 35); }, ice: () => tone(1500, 0, 0.09, 0.03, 'triangle', 2200), die: () => { nz(0.16, 0.14, 1800); tone(300, 0, 0.18, 0.06, 'square', 70); },
-        gong: () => { for (const f of [98, 147, 233, 311]) tone(f, 0, 2, 0.12, 'triangle', f * 0.97); nz(0.3, 0.18, 700); }, bad: () => { tone(300, 0, 0.25, 0.1, 'square', 150); tone(200, 0.2, 0.4, 0.1, 'square', 80); },
-        no: () => tone(150, 0, 0.12, 0.08, 'square'), warn: () => { for (let i = 0; i < 3; i++) tone(i % 2 ? 587 : 440, i * 0.16, 0.14, 0.07, 'square'); }, leap: () => tone(300, 0, 0.16, 0.07, 'square', 900),
-        win: () => [0, 3, 7, 12, 15, 19].forEach((n, i) => tone(330 * Math.pow(2, n / 12), i * 0.12, 0.3, 0.08, 'triangle')) })[k]?.();
-    };
-  }
+  // its own sounds start with n_ in the sound file. The win is the same one every game has
+  const makeSfx = isOn => k => { if (isOn()) QI.playSound(k === 'win' ? 'win' : 'n_' + k); };
 
   /* ---------- the board ---------- */
-  QI.NinjaBoard = function NinjaBoard({ g, onFinish }) {
+  QI.NinjaBoard = function NinjaBoard({ g, onFinish, room }) {
     const { S } = QI.useApp();
     const nd = g.nd, cvRef = useRef(null), bgRef = useRef(null), [, force] = useState(0);
     const snd = useRef(true); snd.current = S.sound;
@@ -323,7 +311,7 @@
     const Pips = ({ n, l }) => html`<span className="flex items-center gap-1.5 text-base"><span className="w-[66px]">${l}</span><span className="flex gap-0.5" role="img" aria-label=${`${l} ${n} of 5`}>${[1, 2, 3, 4, 5].map(i => html`<span key=${i} className=${cx('w-4 h-3 rounded-[4px] border-2 border-ink', i <= n ? 'bg-sun' : 'bg-white')}></span>`)}</span></span>`;
     const chiDot = html`<span className="inline-block w-[1em] h-[1em] rounded-full bg-[#5EEAD4] border-2 border-ink align-[-.12em]" aria-hidden="true"></span>`;
 
-    return html`<div className="card p-2.5 sm:p-4 grid grid-cols-1 gap-2.5 sm:gap-3">
+    return html`<div className=${room ? cx('nd-stage grid grid-cols-1 gap-2 content-start mx-auto px-2 sm:px-4 py-2', room.w < 768 && room.h > room.w * .57 + 330 && 'nd-roomy') : 'card p-2.5 sm:p-4 grid grid-cols-1 gap-2.5 sm:gap-3'} style=${room ? { '--rh': room.h + 'px', maxWidth: room.w > 767 ? Math.max(720, Math.min(1240, (room.h - 132) * 1.767 + 290)) : undefined } : undefined}>
       <div className="flex items-center gap-2">
         <span key=${hudPop ? hudPop.id : 'c'} className=${cx('relative h-12 px-2 sm:px-3 rounded-xl bg-[#DDFBF5] border-[3px] border-ink text-ink letter text-2xl sm:text-3xl shrink-0 leading-none flex items-center gap-2 tabular-nums', hudPop && 'bump')} aria-label=${S2.chi + ' chi'}><span className="text-2xl leading-none">${chiDot}</span>${S2.chi}<span className="text-lg">chi</span>
           ${hudPop && html`<span key=${hudPop.id} className="absolute top-full left-3 mt-1 z-10 px-2 rounded-lg bg-white border-2 border-ink letter text-2xl leading-tight text-[#0F6E66] float-up">${hudPop.s}</span>`}</span>

@@ -21,7 +21,7 @@
 
   /* The zooming archipelago. Click an island: the camera flies to it, then the close-up fades in. */
   /* a student's own island, drawn the same way on My Island and on the class map */
-  QI.myScene = (me, extra) => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: me.theme, style: me.island.style, items: me.island.items.map(it => ({ ...it, n: D.thing(it.id).n })), blooks: [me.blook].concat(me.show.filter(x => x !== me.blook && me.owned[x] > 0)), name: me.island.name || me.name + '\u2019s island', seed: 7, ...extra });
+  QI.myScene = (me, extra) => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: me.theme, style: me.island.style, items: me.island.items.map(it => ({ ...it, n: D.thing(it.id).n })), blooks: [me.blook].concat(me.show.filter(x => x !== me.blook && me.owned[x] > 0)), name: me.island.name || me.name + '\u2019s island', seed: 7, ring: QI.ringOf(me), ...extra });
   QI.IslandWorld = function IslandWorld({ list, cls, openRef, onOpen, from, onHome, homeRef }) {
     const { S, sfx } = QI.useApp();
     const [sel, setSel] = useState(from === undefined ? null : from);

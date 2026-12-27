@@ -113,7 +113,7 @@
     // guests don't have a collection, so they pick from the common and uncommon animals
     const owned = guest ? Object.keys(D.BLOOKS).filter(k => ['common', 'uncommon'].includes(D.BLOOKS[k].rarity)) : Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
     const [pickB, setPickB] = useState(back && owned.includes(back.b) ? back.b : owned.includes(S.me.blook) ? S.me.blook : owned[0]);
-    const [why, setWhy] = useState(null);
+    const [why, setWhy] = useState(null), [how, setHow] = useState('');
     const enter = () => { up(s => { s.ctx.joinStep = 'wait'; s.ctx.game = { setId: 'live', mode: QI.Net.mode, solo: false, live: true, code, back: guest ? 'home' : 'play' }; }); go('game'); };
     const N = QI.useNet(ev => { if (ev.t === 'go') { sfx('win'); enter(); } if (ev.t === 'no') setWhy(ev.why); if (ev.t === 'hostgone') setWhy('none'); });
     const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
@@ -131,7 +131,7 @@
     if (N.role !== 'player' || N.state === 'finding') return html`<div className="min-h-[100dvh] text-white grid place-items-center p-6"><div className="text-center grid gap-4 justify-items-center"><${QI.Pic} n="spyglass" size=${96} className="bob" /><h1 className="letter text-4xl dots">Looking for game ${nice}</h1><${QI.Btn} kind="white" onClick=${quit}>Cancel</${QI.Btn}></div></div>`;
     return html`<div className="min-h-[100dvh] hero-purple text-white grid place-items-center p-4 relative overflow-hidden">
       <button type="button" onClick=${quit} className="absolute left-4 top-4 h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="ChevronLeft" />Leave</button>
-      <div className="w-full max-w-xl text-center grid gap-6 py-16">
+      <div className=${cx('w-full text-center grid gap-6 py-16', step === 'wait' ? 'max-w-4xl' : 'max-w-xl')}>
         <p className="text-xl text-white">Game ID ${nice}${N.info && N.info.title ? `, ${N.info.title}` : ''}</p>
         ${step === 'name' && html`<form onSubmit=${next} className="grid gap-5"><h1 className="font-display font-bold text-4xl sm:text-5xl">What's your nickname?</h1>
           <div className="flex gap-2 p-2 bg-white rounded-3xl shadow-lift"><label className="sr-only" htmlFor="nick">Nickname</label><input id="nick" autoFocus maxLength="16" autoComplete="off" value=${name} onInput=${e => setName(e.target.value)} placeholder="Nickname" className="w-0 flex-1 min-w-0 h-14 px-5 rounded-2xl bg-slate-50 font-display font-bold text-2xl text-ink outline-none focus:ring-4 focus:ring-brand/20" /><${QI.Btn} kind="yellow" size="lg" type="submit" icon="ArrowRight">Go</${QI.Btn}></div>
@@ -139,7 +139,10 @@
         ${step === 'blook' && html`<div className="grid gap-5"><h1 className="font-display font-bold text-4xl">Pick your character</h1>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1">${owned.map(id => html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setPickB(id); }} aria-pressed=${pickB === id} className=${cx('rounded-2xl p-2 bg-white/10 hover:bg-white/20 focus-ring transition', pickB === id && '!bg-white ring-4 ring-sun')}><${QI.Blook} id=${id} className="w-full aspect-square" /><span className=${cx('block text-sm font-bold truncate', pickB === id ? 'text-ink' : '')}>${D.BLOOKS[id].n}</span></button>`)}</div>
           <${QI.Btn} kind="yellow" size="xl" icon="Check" onClick=${ready} className="mx-auto">I'm ready</${QI.Btn}></div>`}
-        ${step === 'wait' && html`<div className="grid gap-4 justify-items-center"><${QI.Float} blook=${(N.me && N.me.b) || pickB} className="w-56" /><h1 className="ink-text letter text-5xl sm:text-6xl leading-none">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-2xl text-white dots">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p>${N.info && html`<div className="card p-4 sm:p-6 mt-2 text-ink w-full max-w-xl"><h2 className="letter text-3xl mb-3">How to play ${QI.modeOf(N.info.mode).n}</h2><${QI.HowList} mode=${N.info.mode} live /></div>`}</div>`}
+        ${step === 'wait' && html`<div className="grid gap-5"><div className="flex items-center justify-center gap-3 sm:gap-5 text-left"><${QI.Blook} id=${(N.me && N.me.b) || pickB} className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 bob" /><div className="min-w-0"><h1 className="ink-text letter text-4xl sm:text-6xl leading-none break-words">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-xl sm:text-2xl text-white dots mt-1">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p></div></div>
+          <${QI.WaitGame} blook=${(N.me && N.me.b) || pickB} />
+          ${N.info && html`<div><${QI.Btn} kind="white" icon="CircleHelp" onClick=${() => setHow('cards')}>How to play ${QI.modeOf(N.info.mode).n}</${QI.Btn}></div>`}
+          ${N.info && N.state === 'in' && (how || S.ctx.asked !== code) && html`<${QI.KnowHow} key=${how} mode=${N.info.mode} live start=${how || 'ask'} last="Done" onDone=${() => { setHow(''); up(s => { s.ctx.asked = code; }); }} />`}</div>`}
       </div>
     </div>`;
   };
@@ -152,39 +155,47 @@
     return p.items[0][0];
   }
   function odds(p) { const byR = {}; p.items.forEach(([, r]) => (byR[r] = (byR[r] || 0) + 1)); const total = Object.keys(byR).reduce((a, r) => a + D.RARITY[r].w, 0); return Object.keys(byR).map(r => ({ r, pct: D.RARITY[r].w / total * 100 })); }
+  /* ---------- opening a pack ----------
+     The tide comes in one color at a time: gray, green, blue, purple, gold, red. Each wave lifts the pack a little higher,
+     and it stops on the color of what's inside, so you know how rare it is before you see it. What you get is decided
+     before the first wave. The waves never hint at something better than what's really in there. Tap to skip ahead. */
+  const LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'chroma'], TIDE = { common: '#9AA5B1', uncommon: '#4DAE57', rare: '#2A86C2', epic: '#8A63C7', legendary: '#F2B93B', chroma: '#D9513F' }, WAIT = [620, 640, 720, 840, 1000, 1150];
+  const CREST = 'M0 26Q30 -4 60 18T120 18T180 18T240 18T300 18T360 18T420 18T480 18T540 18T600 18T660 18T720 18T780 18T840 18T900 18T960 18T1020 18T1080 18T1140 18T1200 18T1260 18T1320 18T1380 18T1440 18V60H0Z';
   function Opening({ pack, onClose }) {
     const { S, up, sfx, toast } = QI.useApp();
     const deco = !!pack.deco, bag = deco ? 'deco' : 'owned', info = id => deco ? D.DECOR[id] : D.BLOOKS[id];
-    const [phase, setPhase] = useState('shake');
-    const [got, setGot] = useState(null);
-    const [wasNew, setWasNew] = useState(false);
-    const [shake, setShake] = useState(1300);
+    const steps = useMemo(() => { const has = new Set(pack.items.map(i => i[1])); return LADDER.filter(r => has.has(r)); }, [pack.id]);
+    const [phase, setPhase] = useState('climb'), [at, setAt] = useState(-1), [got, setGot] = useState(null), [wasNew, setWasNew] = useState(false), [turn, setTurn] = useState(0), timers = useRef([]), said = useRef([]);   // badge messages wait, so they can't give it away
+    useEffect(() => { if (phase !== 'reveal') return; const t = setTimeout(() => { said.current.splice(0).forEach(a => toast(...a)); }, 1700); return () => { clearTimeout(t); }; }, [phase, turn]);
+    const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; }, later = (f, ms) => timers.current.push(setTimeout(f, ms));
+    const show = r => { clear(); setAt(steps.indexOf(r)); setPhase('burst'); sfx('burst'); later(() => { setPhase('reveal'); sfx(['legendary', 'chroma'].includes(r) ? 'fanfare' : r === 'epic' ? 'win' : 'prize'); }, QI.calm ? 60 : 480); };
     const open = () => {
       if (S.me.tokens < pack.price) { sfx('bad'); toast('Not enough coins yet. Play a game to earn more!', 'bad'); return; }
-      const id = rollPack(pack), isNew = !(S.me[bag][id] > 0) && !(deco && S.me.island.items.some(x => x.id === id));
-      setGot(id); setWasNew(isNew); setPhase('shake'); sfx('open');
-      up(s => QI.withTrophies(s, () => { s.me.tokens -= pack.price; s.me[bag][id] = (s.me[bag][id] || 0) + 1; s.me.stats.packs++; }, toast));
-      // Rarer characters take longer to come out, like Blooket's packs.
-      const r0 = info(id).rarity, dur = QI.calm ? 300 : ({ common: 1100, uncommon: 1300, rare: 1700, epic: 2200, legendary: 2800, chroma: 3200 })[r0] || 1300;
-      setShake(dur);
-      if (dur > 1500) { const ts = []; for (let t = 400; t < dur; t += 380) ts.push(setTimeout(() => sfx('tick'), t)); }
-      setTimeout(() => setPhase('burst'), dur);
-      setTimeout(() => { setPhase('reveal'); sfx(['legendary', 'chroma'].includes(r0) ? 'fanfare' : r0 === 'epic' ? 'win' : 'coin'); }, dur + 350);
+      const id = rollPack(pack), r = info(id).rarity, stop = steps.indexOf(r), isNew = !(S.me[bag][id] > 0) && !(deco && S.me.island.items.some(x => x.id === id));
+      clear(); setGot(id); setWasNew(isNew); setPhase('climb'); setAt(-1); setTurn(t => t + 1); sfx('open');
+      up(s => QI.withTrophies(s, () => { s.me.tokens -= pack.price; s.me[bag][id] = (s.me[bag][id] || 0) + 1; s.me.stats.packs++; }, (...a) => said.current.push(a)));
+      if (QI.calm) { later(() => show(r), 350); return; }
+      let ms = 520; for (let i = 0; i <= stop; i++) { const k = LADDER.indexOf(steps[i]); later(() => { setAt(i); sfx('climb' + k); }, ms); ms += WAIT[k]; }
+      later(() => show(r), ms + 60);
     };
-    useEffect(() => { open(); }, []);
-    const b = got && info(got), r = b && D.RARITY[b.rarity];
-    return html`<div className="fixed inset-0 z-[75] grid place-items-center p-4 fade-in overflow-hidden bg-[#18808A]" role="dialog" aria-modal="true" aria-label=${'Opening the ' + pack.n}>
-      <span className="burst-rays" style=${{ '--rc': phase === 'reveal' && r ? (r.color === '#0F5F69' || r.color === '#2C9FA9' ? '#2C9FA9' : r.color) : '#1F8E98' }} aria-hidden="true"></span>
-      ${phase !== 'reveal' && html`<div className=${cx('w-56 sm:w-64', phase === 'shake' ? 'pack-shake' : 'pack-burst')} style=${{ animationDuration: phase === 'shake' ? shake + 'ms' : undefined }}><${QI.Svg} svg=${A.pack(pack)} className="w-full aspect-[120/152]" /></div>`}
-      ${phase === 'reveal' && b && html`<div className="relative grid justify-items-center gap-4 text-center text-white">
-        ${['legendary', 'chroma', 'epic'].includes(b.rarity) && html`<${QI.Confetti} n=${80} />`}
-        <div className=${cx('relative w-64 sm:w-72 inked !border-[5px] px-6 pt-2 pb-8 bg-white reveal-pop')}>
-          ${wasNew && html`<span className="absolute -top-3 -right-3 h-9 px-3 rounded-xl border-[3px] border-ink bg-sun text-ink text-xl grid place-items-center rotate-6">New!</span>`}
-          ${deco ? html`<${QI.Svg} svg=${A.itemSvg(got)} className="relative w-full aspect-square" />` : html`<${QI.Blook} id=${got} className="relative w-full aspect-square" />`}
-        </div>
-        <span className="h-10 px-4 rounded-xl border-[3px] border-ink text-xl grid place-items-center bg-white" style=${{ color: r.ink }}>${r.n}</span>
-        <h2 className="letter text-6xl leading-none">${b.n}</h2>
-        <p className="text-white text-lg">${deco ? 'Place it from My Island, or give it to a class island.' : wasNew ? 'Added to your characters.' : `You now have ${S.me.owned[got]}. Extra ones can be sold for ${r.sell} coins each.`}</p>
+    useEffect(() => { open(); return clear; }, []);
+    const b = got && info(got), r = b && D.RARITY[b.rarity], color = at < 0 ? '#18808A' : TIDE[steps[at]], skip = () => { if (phase === 'climb' && b) show(b.rarity); }, wild = phase === 'reveal' && b && b.rarity === 'chroma';
+    useEffect(() => { const f = e => { if (phase === 'climb' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); skip(); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
+    const art = html`<${QI.Svg} svg=${A.pack(pack)} className="w-full aspect-[120/152]" />`;
+    return html`<div onClick=${skip} className="fixed inset-0 z-[75] grid place-items-center p-4 fade-in overflow-hidden bg-[#18808A]" role="dialog" aria-modal="true" aria-label=${'Opening the ' + pack.n}>
+      ${steps.slice(0, at + 1).map((k, i) => html`<div key=${turn + k} className=${cx('absolute inset-0 pointer-events-none', !QI.calm && 'tide-in')} style=${{ zIndex: i }} aria-hidden="true"><div className="absolute inset-x-0 -top-[58px] bottom-0" style=${{ '--tc': TIDE[k] }}><svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="absolute top-0 left-0 w-full h-[60px]"><path d=${CREST} fill=${TIDE[k]} /><path d=${CREST.replace('V60H0Z', '')} fill="none" stroke="#2B2A3A" strokeWidth="5" /></svg><div className="absolute inset-x-0 top-[58px] bottom-0" style=${{ background: TIDE[k] }}></div></div></div>`)}
+      ${phase === 'reveal' && html`<span className=${cx('burst-rays', wild && 'rays-wild')} style=${{ '--rc': `color-mix(in srgb, ${color} 72%, #fff)`, zIndex: 8 }} aria-hidden="true"></span>`}
+      ${phase !== 'reveal' && html`<div className="relative z-10 grid justify-items-center gap-6 sm:gap-8 select-none"><div className="relative w-48 sm:w-60" style=${{ transform: `translateY(${-Math.max(0, at) * 6}px) scale(${1 + Math.max(0, at) * 0.035})`, transition: 'transform .4s cubic-bezier(.2,1.6,.4,1)' }}>
+          ${phase === 'climb' ? html`<div key=${turn + 'p' + at} className=${QI.calm ? '' : at < 0 ? 'pack-land' : 'pack-lift'}>${art}</div>` : html`<div className="relative"><div className="absolute inset-0 pack-top" style=${{ clipPath: 'inset(-5% -5% 76% -5%)' }}>${art}</div><div className="pack-low" style=${{ clipPath: 'inset(24% -5% -5% -5%)' }}>${art}</div></div>`}</div>
+        <div className="h-16 grid place-items-center">${at >= 0 && html`<p key=${turn + 'n' + at} className="letter ink-text text-white text-5xl sm:text-6xl leading-none pop-in">${D.RARITY[steps[at]].n}</p>`}</div>
+        <div className="flex items-center gap-2.5 rounded-full border-[3px] border-ink bg-white px-4 py-2.5" aria-hidden="true">${steps.map((k, i) => html`<span key=${k} className="rounded-full border-[3px] border-ink transition-all duration-300" style=${{ width: i === at ? 30 : 20, height: i === at ? 30 : 20, background: i <= at ? TIDE[k] : '#E6EDF2' }}></span>`)}</div>
+        <p className=${cx('text-white text-lg font-semibold rounded-full px-4 py-1 bg-ink/80', phase !== 'climb' && 'invisible')}>Tap to skip</p></div>`}
+      ${phase === 'reveal' && b && html`<div className="relative z-10 grid justify-items-center gap-4 text-center" role="status">
+        ${['legendary', 'chroma', 'epic'].includes(b.rarity) && html`<${QI.Confetti} n=${b.rarity === 'epic' ? 60 : 130} />`}
+        <div className="relative w-[300px] sm:w-[340px] inked !border-[5px] bg-white reveal-pop"><span className="block rounded-t-[1.05rem] border-b-[4px] border-ink py-1.5 letter text-2xl leading-tight" style=${{ background: TIDE[b.rarity], color: b.rarity === 'legendary' ? '#2B2A3A' : '#fff' }}>${r.n}</span>
+          ${wasNew && html`<span className="absolute -top-4 -right-4 h-10 px-3 rounded-xl border-[3px] border-ink bg-sun text-ink text-xl grid place-items-center rotate-6">New!</span>`}
+          <div className="px-9 pt-2">${deco ? html`<${QI.Svg} svg=${A.itemSvg(got)} className="relative w-full aspect-square" />` : html`<${QI.Blook} id=${got} className="relative w-full aspect-square" />`}</div>
+          <div className="px-4 pb-4"><h2 className="letter text-5xl leading-none text-ink">${b.n}</h2><p className="text-slate-600 text-lg leading-snug mt-1.5">${deco ? 'Place it from My Island, or give it to a class island.' : wasNew ? 'Added to your characters.' : `You now have ${S.me.owned[got]}. Extra ones can be sold for ${r.sell} coins each.`}</p></div></div>
         <div className="flex gap-3 flex-wrap justify-center"><${QI.Btn} kind="yellow" size="lg" icon="Gift" disabled=${S.me.tokens < pack.price} onClick=${open}>Open another (${pack.price})</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${onClose}>Done</${QI.Btn}></div>
       </div>`}
     </div>`;
@@ -274,7 +285,7 @@
   QI.ThemeShop = function ThemeShop({ wide }) {
     const { S, up, sfx, toast } = QI.useApp();
     const me = S.me;
-    const open = QI.regionsOpen(S), mine = t => me.themes.includes(t.id) || (t.region && open.has(t.id)), list = D.ISLES.filter(t => !wide || t.price || t.id === 'tropical');
+    const open = QI.regionsOpen(S), mine = t => me.themes.includes(t.id) || (t.region && open.has(t.id)), list = D.ISLES.filter(t => !wide || t.price || t.id === 'tropical').concat(!wide && D.OLDPLACE[me.theme] ? [{ id: me.theme, n: me.theme === 'crystal' ? 'Crystal' : 'Mountain', price: 0, region: true }] : []);
     const pick = t => {
       const own = mine(t); if (me.theme === t.id) return;
       if (!own && !t.price) { sfx('pop'); toast(`Open ${D.region(t.id).n} on the world map to use this land.`); return; }

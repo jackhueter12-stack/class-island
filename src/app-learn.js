@@ -11,7 +11,7 @@
   const slim = q => ({ q: q.q, a: q.a, c: q.c, t: q.t, type: q.type, x: q.x, lv: q.lv, img: null });
 
   /* ---------- days and streak ---------- */
-  QI.today_ = me => { const k = dayNum(); me.days = me.days || {}; const d = me.days[k] = me.days[k] || { right: 0, tries: 0, games: 0, coins: 0, subj: {} }; const old = Object.keys(me.days).map(Number).sort((a, b) => a - b); while (old.length > 60) delete me.days[old.shift()]; return d; };
+  QI.today_ = me => { const k = dayNum(); me.days = me.days || {}; const d = me.days[k] = me.days[k] || { right: 0, tries: 0, games: 0, coins: 0, subj: {} }; const old = Object.keys(me.days).map(Number).sort((a, b) => a - b); while (old.length > 60) { const x = old.shift(); if (me.days[x].right >= 5) me.daysGone = (me.daysGone || 0) + 1; delete me.days[x]; } return d; };
   // a day counts once you get 5 questions right
   QI.streak = me => { const ok = n => ((me.days || {})[n] || {}).right >= 5; let n = dayNum(), c = 0; if (!ok(n)) n--; while (ok(n)) { c++; n--; } return c; };
 

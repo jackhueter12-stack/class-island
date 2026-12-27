@@ -133,4 +133,5 @@
   });
 
   TH.add(A, big);
+  TH.K2 = { wall, slab, dome, cone, awn, sign, lampion, fence, cren, smoke, feet, face, smile, body, both, belly };   // for art-play.js
 })();

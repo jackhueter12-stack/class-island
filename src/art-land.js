@@ -21,6 +21,19 @@ window.QI_LAND = function ({ shade, rng, blob }) {
     if (c.lay === 'flowers') for (let i = 0; i < 26; i++) { const t = i / 26 * 6.283, q = 1.02 + (i % 2) * 0.1, X = x + Math.cos(t) * a * q, Y = y + Math.sin(t) * b * q, col = ['#EF6A4C', '#FFFFFF', '#FFD65C', '#F595AB'][i % 4]; s += `<circle cx="${f(X)}" cy="${f(Y)}" r="3" fill="${c.low}"/><circle cx="${f(X)}" cy="${f(Y - 1.4)}" r="2.1" fill="${col}"/>`; }
     return s;
   }
+  // a sports field: stripes from the mower, then the white lines
+  function pitch(x, y, a, b, c, plain) {
+    const N = 8, w = 2 / N, h = u => Math.sqrt(Math.max(0, 1 - u * u)) * b, X = u => f(x + u * a), pt = (u, k) => `${X(u)} ${f(y + k * h(u))}`; let s = '';
+    for (let i = 0; i < N; i += 2) { const u0 = -1 + i * w, u = [0, 1, 2, 3, 4].map(k => u0 + w * k / 4); s += `<path d="M${u.map(q => pt(q, -1)).join('L')}L${u.slice().reverse().map(q => pt(q, 1)).join('L')}Z" fill="${c.lit}"/>`; }
+    const l = Math.max(0.9, a * 0.013), st = `fill="none" stroke="#fff" stroke-width="${f(l)}" stroke-linecap="round"`, box = (k, w2) => `<path d="M${X(k)} ${f(y - h(k) * 0.42)}H${X(k + w2)}V${f(y + h(k) * 0.42)}H${X(k)}" ${st}/>`;
+    return s + `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a * 0.9)}" ry="${f(b * 0.88)}" ${st}/>` + (plain ? '' : `<path d="M${f(x)} ${f(y - b * 0.88)}V${f(y + b * 0.88)}" ${st}/><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a * 0.24)}" ry="${f(b * 0.26)}" ${st}/><circle cx="${f(x)}" cy="${f(y)}" r="${f(l * 1.6)}" fill="#fff"/>` + box(-0.86, 0.22) + box(0.86, -0.22));
+  }
+  // square tiles, like the floor of an old game
+  function tiles(x, y, a, b, c) {
+    const n = 7, w = a / n, h = b / (n * 0.62); let s = '';
+    for (let j = -7; j <= 7; j++) for (let i = -n; i < n; i++) { if ((i + j) & 1) continue; const far = Math.max(Math.abs(i), Math.abs(i + 1)) * w / a, v = Math.max(Math.abs(j), Math.abs(j + 1)) * h / b; if (far * far + v * v < 1.04) s += `M${f(x + i * w)} ${f(y + j * h)}h${f(w)}v${f(h)}h${f(-w)}Z`; }
+    return `<path d="${s}" fill="${c.lit}" opacity=".75"/>`;
+  }
   function land(cx, cy, rx, ry, seed, water, c, o = {}) {
     const R = rng(seed * 7 + 3), big = rx > 70, tiny = rx < 30, n = tiny ? 14 : big ? 30 : 20;
     const w1 = R() * 6, w2 = R() * 6, amp = 0.045;
@@ -32,6 +45,8 @@ window.QI_LAND = function ({ shade, rng, blob }) {
     // beach, with a darker wet edge
     s += `<path d="${blob(cx + rx * 0.015, cy + ry * 0.15, rx * 1.0, ry * 0.94, seed, 0.05)}" fill="${c.edge}"/><path d="${blob(cx + rx * 0.01, cy + ry * 0.1, rx * 0.985, ry * 0.92, seed, 0.05)}" fill="${c.sand}"/>`;
     if (!tiny) s += [[-0.72, 0.66], [-0.34, 0.93], [0.3, 0.95], [0.7, 0.68]].map(([a, b]) => `<path d="M${f(cx + a * rx)} ${f(cy + b * ry)}q${f(rx * 0.03)} ${f(-rx * 0.016)} ${f(rx * 0.06)} 0" fill="none" stroke="${c.edge}" stroke-width="${f(Math.max(1, rx * 0.014))}" stroke-linecap="round"/>`).join('');
+    // lanes on a running track
+    if (c.turf && !tiny) s += [0.955, 0.905].map(k => `<path d="${blob(cx + rx * 0.01, cy + ry * 0.1, rx * 0.985 * k, ry * 0.92 * k, seed, 0.05)}" fill="none" stroke="#fff" stroke-width="${f(Math.max(0.8, rx * 0.009))}"/>`).join('');
     if (o.bare) return s;
     // the cliff: one flat face per bend, light from the left
     const top = ring(cx, ty, rx * 0.86, ry * 0.76, big ? 0.05 : 0.04), low = top.filter(p => p[2] > -0.01 && p[2] < Math.PI + 0.01), drop = low.map((p, i) => h * (0.55 + 0.5 * Math.sin(p[2])) * (0.9 + (i % 2) * 0.16));
@@ -46,7 +61,8 @@ window.QI_LAND = function ({ shade, rng, blob }) {
       s += `<path d="${blob(cx - rx * 0.36, ty - ry * 0.3, rx * 0.3, ry * 0.2, seed + 8, 0.12)}" fill="${c.lit}"/><path d="${blob(cx + rx * 0.45, ty + ry * 0.1, rx * 0.22, ry * 0.2, seed + 9, 0.12)}" fill="${c.lit}"/>`;
       if (c.path && !o.plain && c.lay !== 'none') { const pc = { cobble: '#C9CFD6', boards: '#B07B4C' }[c.lay] || c.path; s += `<path d="${blob(cx + rx * 0.02, ty + ry * 0.24, rx * 0.44, ry * 0.3, seed + 6, 0.1)}" fill="${pc}"/><path d="M${f(cx - rx * 0.1)} ${f(ty + ry * 0.46)}L${f(cx - rx * 0.17)} ${f(ty + ry * 0.72)}L${f(cx + rx * 0.03)} ${f(ty + ry * 0.74)}L${f(cx + rx * 0.1)} ${f(ty + ry * 0.46)}Z" fill="${pc}"/>` + (big ? laid(cx + rx * 0.02, ty + ry * 0.24, rx * 0.42, ry * 0.28, c, R) : ''); }
     }
-    if (big) for (let i = 0; i < 16; i++) { const t = R() * 6.283, d = 0.5 + R() * 0.42, x = cx + Math.cos(t) * d * rx * 0.8, y = ty + Math.sin(t) * d * ry * 0.7, k = rx * 0.013; s += `<path d="M${f(x - 2.6 * k)} ${f(y)}L${f(x - 1.6 * k)} ${f(y - 3 * k)}L${f(x - 0.5 * k)} ${f(y - 0.8 * k)}L${f(x + 0.3 * k)} ${f(y - 4 * k)}L${f(x + 1.1 * k)} ${f(y - 0.8 * k)}L${f(x + 2.4 * k)} ${f(y - 2.6 * k)}L${f(x + 2.8 * k)} ${f(y)}Z" fill="${i % 3 ? c.low : c.lit}"/>`; }
+    if (!tiny && (c.turf || c.tiles)) s += c.turf ? pitch(cx, ty, rx * 0.8, ry * 0.7, c, o.plain) : tiles(cx, ty, rx * 0.8, ry * 0.7, c);
+    if (big && !c.turf && !c.tiles) for (let i = 0; i < 16; i++) { const t = R() * 6.283, d = 0.5 + R() * 0.42, x = cx + Math.cos(t) * d * rx * 0.8, y = ty + Math.sin(t) * d * ry * 0.7, k = rx * 0.013; s += `<path d="M${f(x - 2.6 * k)} ${f(y)}L${f(x - 1.6 * k)} ${f(y - 3 * k)}L${f(x - 0.5 * k)} ${f(y - 0.8 * k)}L${f(x + 0.3 * k)} ${f(y - 4 * k)}L${f(x + 1.1 * k)} ${f(y - 0.8 * k)}L${f(x + 2.4 * k)} ${f(y - 2.6 * k)}L${f(x + 2.8 * k)} ${f(y)}Z" fill="${i % 3 ? c.low : c.lit}"/>`; }
     return s;
   }
 
