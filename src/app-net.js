@@ -101,7 +101,7 @@
   N.here = () => [...N.players.values()].filter(p => !p.out && (p.on || N.phase === 'live'));
   N.begin = left => { N.phase = 'live'; N.left = left; N.paused = false; N.players.forEach(p => Object.assign(p, { score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1, fix: 0 })); all({ t: 'go', left }); };
   N.pause = on => { N.paused = on; all({ t: 'pause', on }); };
-  let turn = 0; N.board = (rows, left, boss) => { N.left = left; const m = { t: 'board', rows: rows.slice(0, MAX + 10), left, boss }, full = turn++ % 3 === 0 || left === 0; N.players.forEach(p => p.on && (full || !(p.conn && p.conn.relay)) && send(p.conn, m)); };   // the backup road gets every third update
+  let turn = 0; N.board = (rows, left, boss) => { N.left = left; const m = { t: 'board', rows: rows.slice(0, MAX + 10), left, boss }, full = turn++ % 4 === 0 || left === 0; N.players.forEach(p => p.on && (full || !(p.conn && p.conn.relay)) && send(p.conn, m)); };   // the backup road gets every fourth update, to stay far under the service's limit
   N.end = (rows, won, pv) => { N.phase = 'end'; N.players.forEach(p => p.on && send(p.conn, { t: 'end', rank: pv ? 0 : rows.findIndex(r => r.id === p.id) + 1, of: rows.length, won, top: pv ? [] : rows.slice(0, 3).map(r => r.n) })); };
   N.lobby = info => { N.info = info; N.phase = 'lobby'; N.players.forEach((p, k) => { if (!p.on) N.players.delete(k); else Object.assign(p, { score: 0, right: 0, tries: 0 }); }); all({ t: 'lobby', mode: info.mode, title: info.title }); tell(); };
 

@@ -2,15 +2,16 @@
    message service over the same kind of connection web pages use. Messages are locked on the player's device and unlocked
    on the teacher's (ECDH + AES-GCM), so the service passes them along without being able to read them.
 
-   MAIN is Supabase Realtime: fill in the project URL and publishable key to switch to it. Both are meant to be public.
+   MAIN is Supabase Realtime, Class Island's own project. The address and the publishable key are both meant to be public.
    Never put a secret or service_role key here.
-   Until then STAND_INS are used: three public MQTT services meant for testing. They come with no promises, so they are
-   not for real schools. All are tried at once and the first to answer wins. shiftr.io is there because it uses port 443,
-   the same as every web page: strict networks block the other two. Its name and password are the public ones it gives everybody. */
+   SPARES are three public MQTT services meant for testing. They come with no promises, so they only open when MAIN doesn't
+   answer: a free Supabase project pauses after a quiet week, and a few networks may block it. shiftr.io is there because it
+   uses port 443, the same as every web page. Its name and password are the public ones it gives everybody. */
 (function () {
-  const MAIN = { url: '', key: '' };
-  const STAND_INS = [{ mqtt: 'wss://broker.emqx.io:8084/mqtt' }, { mqtt: 'wss://broker.hivemq.com:8884/mqtt' }, { mqtt: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }];
-  const roads = () => { const o = window.QI_RELAY; if (o) return o.off ? [] : o.roads || [o]; return MAIN.url && MAIN.key ? [MAIN] : STAND_INS; };
+  const MAIN = { url: 'https://yhlfzicsioqjewwzhbrd.supabase.co', key: 'sb_publishable_As2im1DmDLwHnA1fMEfhVQ_S6LGMgdX' };
+  const SPARES = [{ mqtt: 'wss://broker.emqx.io:8084/mqtt' }, { mqtt: 'wss://broker.hivemq.com:8884/mqtt' }, { mqtt: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }];
+  // [the ones to use, the ones to open if those don't answer]. window.QI_RELAY is for tests
+  const roads = () => { const o = window.QI_RELAY; if (o) return o.off ? [[], []] : [o.roads || [o], o.spares || []]; return MAIN.url && MAIN.key ? [[MAIN], SPARES] : [SPARES, []]; }, any = () => roads()[0].length;
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const rid = () => b64(crypto.getRandomValues(new Uint8Array(12))).replace(/[^a-zA-Z0-9]/g, 'x');
@@ -87,7 +88,7 @@
     const fire = (e, v) => on[e].slice().forEach(f => f(v));
     const c = {
       open: false, relay: true, on: (e, f) => { (on[e] = on[e] || []).push(f); },
-      ready: k => { if (c.open || c.gone) return; key = k; c.open = true; last = Date.now(); if (side === 'p') ping = setInterval(() => { if (Date.now() - last > 17000) c.end(); else L.say(topic, { s: side, g: 1 }); }, 5000); fire('open'); },   // the player checks the line is alive; the teacher's page answers at once
+      ready: k => { if (c.open || c.gone) return; key = k; c.open = true; last = Date.now(); if (side === 'p') ping = setInterval(() => { const quiet = Date.now() - last; if (quiet > 18000) c.end(); else if (quiet > 6500) L.say(topic, { s: side, g: 1 }); }, 3500); fire('open'); },   // when it's been quiet a while, the player checks the line is alive, and the teacher's page answers at once
       send: s => { w = w.then(async () => { if (!key || c.gone) return; const iv = crypto.getRandomValues(new Uint8Array(12)), d = b64(iv) + b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(s))), id = rid(), n = Math.ceil(d.length / PIECE); for (let i = 0; i < n; i++) L.say(topic, { s: side, id, i, n, d: d.slice(i * PIECE, (i + 1) * PIECE) }); }).catch(() => { }); },
       take: m => {
         if (m.s === side) return; last = Date.now(); if (m.x) { c.end(); return; } if (m.g) { if (side === 'h') L.say(topic, { s: side, g: 1 }); return; }
@@ -136,21 +137,34 @@
       return { close: () => { over = true; clearInterval(t); if (c.open) c.close(); setTimeout(() => L.close(), 200); } };
     }
   };
-  /* all the services at once: the teacher waits on every one, a player takes whichever answers first */
+  /* The teacher waits on every open road, and a player takes whichever answers first. The spares stay shut while the main
+     one works. The teacher opens them if it isn't up in 4 seconds, or drops. A player tries them after 2.5 seconds without an answer. */
+  const COMPANY = { 'broker.emqx.io': ['EMQX', 'https://www.emqx.com/en/policy/privacy-policy'], 'broker.hivemq.com': ['HiveMQ', 'https://www.hivemq.com/legal/privacy-policy/'], 'public.cloud.shiftr.io': ['shiftr.io', 'https://www.shiftr.io'] };
+  const names = l => l.map(s => s.mqtt ? COMPANY[new URL(s.mqtt).hostname] : ['Supabase', 'https://supabase.com/privacy']).filter(Boolean);
   QI.Relay = {
-    get on() { return !!(roads().length && window.crypto && crypto.subtle && window.WebSocket); },
-    get who() { return roads().some(s => s.mqtt) ? [['EMQX', 'https://www.emqx.com/en/policy/privacy-policy'], ['HiveMQ', 'https://www.hivemq.com/legal/privacy-policy/'], ['shiftr.io', 'https://www.shiftr.io']] : [['Supabase', 'https://supabase.com/privacy']]; },
+    get on() { return !!(any() && window.crypto && crypto.subtle && window.WebSocket); },
+    get who() { return names(roads()[0]); },
+    get spares() { return names(roads()[1]); },
     host(code, onPlayer, onState) {
-      let all = [], over = false; const up = roads().map(() => null), say = () => onState(up.includes(true) ? true : up.includes(null) ? null : false);
-      room(code).then(base => { if (!over) all = roads().map((s, i) => one.host(s, base, onPlayer, v => { up[i] = v; if (!over) say(); })); }).catch(() => onState(false));
-      return { close: () => { over = true; all.forEach(x => x.close()); } };
+      const [first, spare] = roads(), up = first.map(() => null), all = []; let over = false, base = null, t, opened = false;
+      const say = () => { if (!over) onState(up.includes(true) ? true : up.includes(null) ? null : false); };
+      const start = (s, i) => all.push(one.host(s, base, onPlayer, v => { up[i] = v; if (v === false && i < first.length) more(); say(); }));
+      const more = () => { if (opened || over || !base || up.slice(0, first.length).includes(true)) return; opened = true; spare.forEach((s, i) => { up.push(null); start(s, first.length + i); }); };
+      room(code).then(b => { if (over) return; base = b; first.forEach(start); if (spare.length) t = setTimeout(more, 4000); }).catch(() => onState(false));
+      return { close: () => { over = true; clearTimeout(t); all.forEach(x => x.close()); } };
     },
     join(code, onLine, lost) {
-      let all = [], over = false, won = false; const why = [];
-      room(code).then(base => { if (over) return; const list = roads(); all = list.map((s, i) => one.join(s, base, c => { if (won || over) { c.on('open', () => c.close()); return; } won = true; onLine(c); all.forEach((x, j) => { if (j !== i && x) x.close(); }); }, w => { why.push(w); if (!won && !over && why.length === list.length) lost(why.includes('none') ? 'none' : 'blocked'); })); }).catch(() => lost('blocked'));
-      return { close: () => { over = true; all.forEach(x => x.close()); } };
+      const [first, spare] = roads(), all = [], why = [], ends = []; let over = false, won = false, base = null, t, opened = false;
+      const start = s => { const i = all.length; all.push(null); all[i] = one.join(s, base, c => { if (won || over) { c.on('open', () => c.close()); return; } won = true; clearTimeout(t); onLine(c); all.forEach((x, j) => { if (j !== i && x) x.close(); }); }, w => { why.push(w); ends[i] = w; if (won || over) return; if (!opened && spare.length) { more(); return; } if (why.length === all.length) lost(ends[0] === 'blocked' || !why.includes('none') ? 'blocked' : 'none'); }); };
+      const more = () => { if (opened || won || over || !base) return; opened = true; spare.forEach(start); };
+      room(code).then(b => { if (over) return; base = b; first.forEach(start); if (spare.length) t = setTimeout(more, 2500); }).catch(() => lost('blocked'));
+      return { close: () => { over = true; clearTimeout(t); all.forEach(x => x && x.close()); } };
     },
     // can this device reach any of them?
-    test(done) { const list = roads(); let left = list.length, over = false; const ls = list.map(s => line(s, () => { if (!over) { over = true; done(true); } setTimeout(() => ls.forEach(l => l.close()), 0); }, () => { if (--left < 1 && !over) { over = true; done(false); } })); }
+    test(done) {
+      const [first, spare] = roads(); let over = false; const ls = [], end = v => { if (over) return; over = true; done(v); setTimeout(() => ls.forEach(l => l.close()), 0); };
+      const go = (list, then) => { let left = list.length; if (!left) { then(); return; } list.forEach(s => ls.push(line(s, () => end(true), () => { if (--left < 1 && !over) then(); }))); };
+      go(first, () => go(spare, () => end(false)));
+    }
   };
 })();
