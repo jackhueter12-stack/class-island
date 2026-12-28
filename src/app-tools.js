@@ -1,4 +1,4 @@
-/* Class Island: teacher tools. Folders, combining sets, printing, spreadsheets, the QR code for joining, full screen,
+/* Tropiquiz: teacher tools. Folders, combining sets, printing, spreadsheets, the QR code for joining, full screen,
    and looking after your account. */
 (function () {
   const { useState, useEffect, useRef } = React, { html, D, cx } = QI;
@@ -44,7 +44,7 @@
     return ReactDOM.createPortal(html`<div id="paper" aria-hidden="true"><header><h1>${set.title}</h1><p>Name <i></i> Date <i className="s"></i></p></header>
       <ol>${rows.map(({ q, o }, i) => html`<li key=${i}><b>${q.q}</b>${q.img && html`<img src=${q.img} alt="" />`}${QI.isShort(q) ? html`<span className="line"></span>` : QI.isOrder(q) ? html`<div className="opts"><em>Number these in order.</em>${o.map((a, k) => html`<span key=${k}><u></u>${a}</span>`)}</div>` : html`<div className="opts">${o.map((a, k) => html`<span key=${k}>${ABC[k]}. ${a}</span>`)}</div>`}</li>`)}</ol>
       ${answers && html`<section className="key"><h1>${set.title}: answers</h1><ol>${rows.map(({ q, o }, i) => html`<li key=${i}>${QI.isShort(q) ? filled(q).join(' or ') : QI.isOrder(q) ? filled(q).join(', then ') : `${ABC[o.indexOf(q.a[q.c])]}. ${q.a[q.c]}`}${q.x ? html`<small>${q.x}</small>` : ''}</li>`)}</ol></section>`}
-      <footer>Made with Class Island</footer></div>`, document.body);
+      <footer>Made with Tropiquiz</footer></div>`, document.body);
   }
   QI.PrintModal = function PrintModal({ set, onClose }) {
     const [mix, setMix] = useState(false), [answers, setAnswers] = useState(true), n = set.questions.filter(QI.playable).length;
@@ -81,7 +81,7 @@
   QI.CsvStep = function CsvStep({ onDone, onBack, add }) {
     const { sfx } = QI.useApp(), [got, setGot] = useState(null), [err, setErr] = useState(''), inp = useRef(null);
     const read = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setErr(''); setGot(null); if (/\.(xlsx?|numbers|ods)$/i.test(f.name)) { sfx('bad'); setErr('That\u2019s a workbook. In Excel or Google Sheets, download it as a .csv file first, then open that.'); return; } if (f.size > 2e6) { sfx('bad'); setErr('That file is too big.'); return; } const qs = QI.csvToQuestions(await f.text()); if (!qs.length) { sfx('bad'); setErr('No questions found in there. Put the question in the first column and the right answer in the second.'); return; } sfx('pop'); setGot({ qs, name: f.name.replace(/\.[a-z]+$/i, '') }); };
-    const template = () => QI.saveFile('class-island-template.csv', '\ufeff' + QI.csvText([['Question', 'Right answer', 'Wrong answer 1', 'Wrong answer 2', 'Wrong answer 3', 'Kind', 'Seconds', 'Why'], ['Which planet is closest to the sun?', 'Mercury', 'Venus', 'Mars', 'Earth', 'choice', 20, 'Mercury is the first planet out from the sun.'], ['Whales are fish.', 'False', 'True', '', '', 'true or false', 20, 'Whales are mammals. They breathe air.'], ['What is 7 times 8?', '56', '', '', '', 'typed', 30, '']]), 'text/csv');
+    const template = () => QI.saveFile('tropiquiz-template.csv', '\ufeff' + QI.csvText([['Question', 'Right answer', 'Wrong answer 1', 'Wrong answer 2', 'Wrong answer 3', 'Kind', 'Seconds', 'Why'], ['Which planet is closest to the sun?', 'Mercury', 'Venus', 'Mars', 'Earth', 'choice', 20, 'Mercury is the first planet out from the sun.'], ['Whales are fish.', 'False', 'True', '', '', 'true or false', 20, 'Whales are mammals. They breathe air.'], ['What is 7 times 8?', '56', '', '', '', 'typed', 30, '']]), 'text/csv');
     return html`<div className="grid gap-4"><p className="text-slate-600 font-semibold">Works with any .csv file from Google Sheets or Excel. Put the question in the first column, the right answer in the second and wrong answers after that. If there are no wrong answers, they come from the rest of your list.</p>
       <div className="flex flex-wrap gap-3"><input ref=${inp} type="file" accept=".csv,.tsv,.txt,text/csv" onChange=${read} className="sr-only" tabIndex="-1" aria-label="Pick a spreadsheet file" /><${QI.Btn} kind="yellow" onClick=${() => inp.current.click()}>Pick a file</${QI.Btn}><${QI.Btn} kind="white" icon="Download" onClick=${template}>Get the template</${QI.Btn}></div>
       ${err && html`<p role="alert" className="font-bold text-[#C43D3D]">${err}</p>`}

@@ -1,4 +1,4 @@
-/* Class Island: the choices inside Treasure Dive, Island Race, Lava Climb, Boss Battle and Code Breaker, and "how to
+/* Tropiquiz: the choices inside Treasure Dive, Island Race, Lava Climb, Boss Battle and Code Breaker, and "how to
    play" for every game. The rule they share: what you know decides how you do. Nobody can take what someone else earned,
    and there are no lucky draws. Each right answer gives you a decision to make. */
 (function () {

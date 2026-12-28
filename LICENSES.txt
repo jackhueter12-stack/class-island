@@ -1,5 +1,5 @@
-Class Island uses free software, fonts and recordings made by other people. Each one keeps its own license, printed in full here.
-Everything else in Class Island (the name, characters, artwork, games and code) is (c) 2026 Class Island, all rights reserved.
+Tropiquiz uses free software, fonts and recordings made by other people. Each one keeps its own license, printed in full here.
+Everything else in Tropiquiz (the name, characters, artwork, games and code) is (c) 2026 Tropiquiz, all rights reserved.
 
 
 ==============================================================================

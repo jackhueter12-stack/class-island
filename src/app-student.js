@@ -1,4 +1,4 @@
-/* Class Island prototype: the student side. */
+/* Tropiquiz prototype: the student side. */
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;
   const { html, D, A, cx, fmt, levelOf } = QI;
@@ -36,14 +36,14 @@
     const play = () => { go('play'); setTimeout(() => { const el = document.getElementById('gid'); if (el) el.focus(); }, 60); };
     return html`<div className="min-h-full pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64"><${QI.Ground} route=${S.route} />
       <aside aria-label="Menu" className="side hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col gap-5 py-6 overflow-y-auto no-bar">
-        <button type="button" onClick=${() => go('play')} className="mx-5 w-fit focus-ring rounded-xl" aria-label="Class Island home"><${QI.Logo} light /></button>
+        <button type="button" onClick=${() => go('play')} className="mx-5 w-fit focus-ring rounded-xl" aria-label="Tropiquiz home"><${QI.Logo} light /></button>
         <div className="px-4"><${QI.Btn} kind="yellow" size="lg" icon="Play" className="w-full" onClick=${play}>Play</${QI.Btn}></div>
         <nav className="grid gap-1 px-3" aria-label="Student">${TABS.map(([r, n, ic]) => html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} className=${cx('side-item', S.route === r && 'side-on')}><${QI.Pic} n=${ic} size=${28} />${n}${r === 'market' && spin && html`<span className="ml-auto w-2.5 h-2.5 rounded-full bg-sun" title="Daily spin is ready"></span>`}</button>`)}</nav>
         <${QI.SideClasses} list=${mine} active=${S.route === 'class' ? S.cls.id : null} onOpen=${openClass} onAdd=${() => setJoin(true)} addLabel="Join a class" />
       </aside>
       <header className=${'bar bar-wave sticky top-0 z-30'}>
         <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-[68px] flex items-center gap-2 sm:gap-3">
-          <button type="button" onClick=${() => go('play')} className="lg:hidden focus-ring rounded-xl" aria-label="Class Island home"><${QI.Svg} svg=${A.hand.mark()} className="w-11 h-11" /></button>
+          <button type="button" onClick=${() => go('play')} className="lg:hidden focus-ring rounded-xl" aria-label="Tropiquiz home"><${QI.Svg} svg=${A.hand.mark()} className="w-11 h-11" /></button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <${QI.Bell} />
             <${QI.TopChip} onClick=${() => go('profile')} label=${`Lv ${lvl}, ${into} of 100 XP. Open your profile`} title=${`${into} of 100 XP to level ${lvl + 1}`}><span>Lv ${lvl}</span><span className="hidden sm:block w-16 h-3.5 rounded-full bg-[#0F5F69] border-2 border-[#2B2A3A] overflow-hidden"><span className="block h-full bg-sun transition-[width] duration-500" style=${{ width: into + '%' }}></span></span></${QI.TopChip}>
@@ -196,7 +196,7 @@
         <div className="relative w-[300px] sm:w-[340px] inked !border-[5px] bg-white reveal-pop"><span className="block rounded-t-[1.05rem] border-b-[4px] border-ink py-1.5 letter text-2xl leading-tight" style=${{ background: TIDE[b.rarity], color: b.rarity === 'legendary' ? '#2B2A3A' : '#fff' }}>${r.n}</span>
           ${wasNew && html`<span className="absolute -top-4 -right-4 h-10 px-3 rounded-xl border-[3px] border-ink bg-sun text-ink text-xl grid place-items-center rotate-6">New!</span>`}
           <div className="px-9 pt-2">${deco ? html`<${QI.Svg} svg=${A.itemSvg(got)} className="relative w-full aspect-square" />` : html`<${QI.Critter} id=${got} className="relative w-full aspect-square" />`}</div>
-          <div className="px-4 pb-4"><h2 className="letter text-5xl leading-none text-ink">${b.n}</h2><p className="text-slate-600 text-lg leading-snug mt-1.5">${deco ? 'Place it from My Island, or give it to a class island.' : wasNew ? 'Added to your characters.' : `You now have ${S.me.owned[got]}. Extra ones can be sold for ${r.sell} coins each.`}</p></div></div>
+          <div className="px-4 pb-4"><h2 className="letter text-5xl leading-none text-ink">${b.n}</h2><p className="text-slate-600 text-lg leading-snug mt-1.5">${deco ? 'Place it from My Island, or give it to your class.' : wasNew ? 'Added to your characters.' : `You now have ${S.me.owned[got]}. Extra ones can be sold for ${r.sell} coins each.`}</p></div></div>
         <div className="flex gap-3 flex-wrap justify-center"><${QI.Btn} kind="yellow" size="lg" icon="Gift" disabled=${S.me.tokens < pack.price} onClick=${open}>Open another (${pack.price})</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${onClose}>Done</${QI.Btn}></div>
       </div>`}
     </div>`;

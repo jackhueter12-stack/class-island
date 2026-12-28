@@ -1,4 +1,4 @@
-/* Class Island prototype: shared state, helpers and building blocks. */
+/* Tropiquiz prototype: shared state, helpers and building blocks. */
 (function () {
   const { useState, useEffect, useRef, useMemo, useCallback, useContext, createContext } = React;
   const html = htm.bind(React.createElement);
@@ -219,7 +219,7 @@
   };
   function save(s) {
     if (QI.guestTab) return; // a tab that only joined a game by link never touches the teacher's saved work
-    try { if (s.on) QI.Cloud.store(s); else localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { if (!save.told) { save.told = true; setTimeout(() => QI._toast && QI._toast(s.on ? 'This browser is out of room. Stay online so your work gets saved to your account.' : 'This browser isn\u2019t letting Class Island save. Your progress may be gone when you close the page.', 'bad'), 600); } }
+    try { if (s.on) QI.Cloud.store(s); else localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { if (!save.told) { save.told = true; setTimeout(() => QI._toast && QI._toast(s.on ? 'This browser is out of room. Stay online so your work gets saved to your account.' : 'This browser isn\u2019t letting Tropiquiz save. Your progress may be gone when you close the page.', 'bad'), 600); } }
     const k = s && !s.on && s.auth && s.auth.acct; if (k) { const a = readAccounts(); if (a[k]) { a[k].me = s.me; writeAccounts(a); } }
   }
   QI.fresh = () => migrate(fresh()); QI.load = load;
@@ -290,7 +290,7 @@
   };
 
   QI.Logo = function Logo({ small, light }) {
-    return html`<span className="flex items-center gap-2"><${QI.Svg} svg=${A.hand.mark()} className=${small ? 'w-10 h-10' : 'w-12 h-12'} /><span className=${cx('letter whitespace-nowrap leading-none', small && 'max-[359px]:sr-only', light ? 'text-white' : 'text-ink', small ? 'text-[25px]' : 'text-[32px]')}>Class Island</span></span>`;
+    return html`<span className="flex items-center gap-2"><${QI.Svg} svg=${A.hand.mark()} className=${small ? 'w-10 h-10' : 'w-12 h-12'} /><span className=${cx('letter whitespace-nowrap leading-none', small && 'max-[359px]:sr-only', light ? 'text-white' : 'text-ink', small ? 'text-[25px]' : 'text-[32px]')}>Tropiquiz</span></span>`;
   };
   QI.Btn = function Btn({ kind = 'white', size = 'md', icon, children, className = '', onClick, disabled, type = 'button', label, ...rest }) {
     const { sfx } = QI.useApp();

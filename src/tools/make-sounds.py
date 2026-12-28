@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Class Island: makes sounds.mp3 (every sound effect), music.mp3 (the notes the music is played with) and sound-map.js.
+"""Tropiquiz: makes sounds.mp3 (every sound effect), music.mp3 (the notes the music is played with) and sound-map.js.
 
 Everything here is a recording of a real instrument: marimba, thumb piano (kalimba), hand chimes, wood blocks, a log
 drum, shakers, bongos, a cajon, claps, a gong. The recordings are from the Versilian Community Sample Library

@@ -1,4 +1,4 @@
-/* Class Island: what a student has learned. Every answer is kept, mistakes come back until they stick,
+/* Tropiquiz: what a student has learned. Every answer is kept, mistakes come back until they stick,
    and all rewards for playing are worked out here so every game mode pays the same way. */
 (function () {
   const { useState, useEffect, useMemo } = React;

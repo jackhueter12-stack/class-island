@@ -1,4 +1,4 @@
-/* Class Island: the game modes. Solo games are against computer players. In a hosted game (LV) the others are real,
+/* Tropiquiz: the game modes. Solo games are against computer players. In a hosted game (LV) the others are real,
    and their scores come through app-net.js. */
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;

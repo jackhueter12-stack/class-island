@@ -1,4 +1,4 @@
-/* Class Island: the land and the water.
+/* Tropiquiz: the land and the water.
    An island is a slab with real height: grass on top with a ragged edge, a rocky cliff cut into facets, a beach around
    the foot of it, and rings of lighter water where the sea gets shallow. The land, the trees and the hill are drawn
    like the things that stand on them (art-things.js): soft corners and one outline in a darker version of their color. */

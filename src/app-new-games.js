@@ -1,4 +1,4 @@
-/* Class Island: three games that plug into GameScreen (app-games.js) through QI.PLUG.
+/* Tropiquiz: three games that plug into GameScreen (app-games.js) through QI.PLUG.
    Tiny Town: a right answer gives you a building. Where you put it is up to you, and neighbors like each other.
    Discovery Lab: a right answer lets you mix two things. If they make something, you learn why.
    Canoe Cup: three quick races. After each one you race people about as fast as you, so everyone has someone to beat.

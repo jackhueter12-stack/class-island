@@ -1,4 +1,4 @@
-/* Class Island prototype: routing and start-up. */
+/* Tropiquiz prototype: routing and start-up. */
 (function () {
   const { useEffect, useLayoutEffect, useRef } = React;
   const { html } = QI;
@@ -34,7 +34,7 @@
     // walking away from a live game closes the room, or gives up your seat in it
     useEffect(() => { const N = QI.Net, G = S.ctx.game; if (route === 'game' && G && G.live && N.role !== 'player') { go('join', { joinCode: G.code, joinStep: 'wait' }); return; } if (N.state === 'finding' && ['home', 'play'].includes(route)) return; if ((N.role === 'host' && !['lobby', 'live', 'podium'].includes(route)) || (N.role === 'player' && !['join', 'game'].includes(route))) N.close(); }, [route]);
     const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);
-    useEffect(() => { document.title = route === 'home' ? 'Class Island' : 'Class Island: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', critters: 'Collection', map: 'World map', garden: 'My garden', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
+    useEffect(() => { document.title = route === 'home' ? 'Tropiquiz' : 'Tropiquiz: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', critters: 'Collection', map: 'World map', garden: 'My garden', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
     if (info) return html`<${QI.InfoPage} id=${info} onBack=${() => { try { history.replaceState(null, '', '#' + route); } catch (e) { } setInfo(null); }} />`;
     if (!map) return html`<${QI.Landing} />`;
     const C = QI[map[route]];
@@ -45,7 +45,7 @@
   class Guard extends React.Component {
     constructor(p) { super(p); this.state = { err: null }; }
     static getDerivedStateFromError(err) { return { err }; }
-    componentDidCatch(err) { try { console.error('Class Island screen error', err); } catch (e) { } }
+    componentDidCatch(err) { try { console.error('Tropiquiz screen error', err); } catch (e) { } }
     render() {
       if (!this.state.err) return this.props.children;
       const home = () => { try { location.hash = ''; } catch (e) { } this.setState({ err: null }); };

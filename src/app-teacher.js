@@ -1,4 +1,4 @@
-/* Class Island prototype: the teacher's dashboard. */
+/* Tropiquiz prototype: the teacher's dashboard. */
 (function () {
   const { useState, useMemo, useRef } = React;
   const { html, D, A, cx, fmt } = QI;
@@ -43,7 +43,7 @@
     const [give, setGive] = useState(false); QI._giveHw = () => setGive(true);
     const mine = QI.myClasses(S);
     const side = html`<div className="flex flex-col gap-5 min-h-full">
-      <button type="button" onClick=${() => { setDrawer(false); go('classes'); }} className="mx-5 focus-ring rounded-xl w-fit" aria-label="Class Island home"><${QI.Logo} light /></button>
+      <button type="button" onClick=${() => { setDrawer(false); go('classes'); }} className="mx-5 focus-ring rounded-xl w-fit" aria-label="Tropiquiz home"><${QI.Logo} light /></button>
       <div className="px-4"><${QI.Btn} kind="yellow" size="lg" icon="Plus" onClick=${() => { setDrawer(false); newSet(); }} className="w-full">Create a set</${QI.Btn}></div>
       <nav className="grid gap-1 px-3" aria-label="Teacher">${NAV.map(([r, n, ic]) => html`<button key=${r} type="button" onClick=${() => { setDrawer(false); go(r); }} aria-current=${S.route === r ? 'page' : undefined} className=${cx('side-item', S.route === r && 'side-on')}><${QI.Pic} n=${ic} size=${28} />${n}</button>`)}</nav>
       <${QI.SideClasses} list=${mine} active=${S.route === 'class' ? S.cls.id : null} onOpen=${id => { setDrawer(false); up(s => QI.setClass(s, id)); go('class'); }} onAdd=${() => { setDrawer(false); setMake(true); }} addLabel="New class" />
@@ -89,7 +89,7 @@
         <label className="field" htmlFor="cname">Class name<input id="cname" value=${name} maxLength="28" onInput=${e => { setName(e.target.value); setErr(''); }} placeholder="3rd Period Math" autoComplete="off" /></label>
         <div><div className="font-bold text-ink mb-2">Picture</div><div className="grid grid-cols-5 gap-2">${CICONS.map(i => html`<button key=${i} type="button" aria-label=${i.replace(/([a-z])([A-Z])/g, '$1 $2')} aria-pressed=${icon === i} onClick=${() => setIcon(i)} className=${cx('h-12 rounded-xl grid place-items-center focus-ring', icon === i ? 'text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')} style=${icon === i ? { background: color } : null}><${QI.Icon} n=${i} size=${24} /></button>`)}</div></div>
         <div><div className="font-bold text-ink mb-2">Color</div><div className="grid grid-cols-8 gap-2">${CCOLS.map(([c, n]) => html`<button key=${c} type="button" aria-label=${n} aria-pressed=${color === c} onClick=${() => setColor(c)} className="h-11 rounded-xl grid place-items-center text-white focus-ring" style=${{ background: c }}>${color === c && html`<${QI.Icon} n="Check" size=${22} />`}</button>`)}</div></div>
-        <div><div className="font-bold text-ink mb-2">Class island</div><div className="grid grid-cols-4 gap-2">${D.ISLES.map(i => html`<button key=${i.id} type="button" aria-pressed=${theme === i.id} onClick=${() => setTheme(i.id)} className=${cx('rounded-xl overflow-hidden border-[3px] focus-ring text-center', theme === i.id ? 'border-brand' : 'border-transparent')}><${QI.Svg} svg=${A.miniIsland({ n: 'island', xp: 1100, theme: i.id, critter: 'owl', items: [] })} className="w-full aspect-[120/84]" /><span className="block text-sm font-bold text-ink py-1">${i.n}</span></button>`)}</div></div>
+        <div><div className="font-bold text-ink mb-2">Island</div><div className="grid grid-cols-4 gap-2">${D.ISLES.map(i => html`<button key=${i.id} type="button" aria-pressed=${theme === i.id} onClick=${() => setTheme(i.id)} className=${cx('rounded-xl overflow-hidden border-[3px] focus-ring text-center', theme === i.id ? 'border-brand' : 'border-transparent')}><${QI.Svg} svg=${A.miniIsland({ n: 'island', xp: 1100, theme: i.id, critter: 'owl', items: [] })} className="w-full aspect-[120/84]" /><span className="block text-sm font-bold text-ink py-1">${i.n}</span></button>`)}</div></div>
         ${err && html`<p role="alert" className="text-[#C43D3D] font-bold">${err}</p>`}
         <${QI.Btn} kind="purple" size="lg" type="submit" className="w-full">${busy ? 'One moment\u2026' : edit ? 'Save' : 'Make the class'}</${QI.Btn}>
       </form></${QI.Modal}>`;
@@ -313,7 +313,7 @@
       ${hw && html`<${AssignModal} pick set=${S.sets[0]} onClose=${() => setHw(false)} />`}
       <${QI.Modal} open=${play} onClose=${() => setPlay(false)} wide title=${'Host a game for ' + c.name}><${QI.Desk} bare /></${QI.Modal}>
       <${ClassForm} open=${edit} onClose=${() => setEdit(false)} edit=${c} />
-      <${QI.Modal} open=${del} onClose=${() => setDel(false)} title=${'Delete ' + c.name + '?'} footer=${html`<${QI.Btn} kind="white" onClick=${() => setDel(false)}>Keep it</${QI.Btn}><${QI.Btn} kind="coral" onClick=${remove}>Delete class</${QI.Btn}>`}><p className="text-slate-600 font-semibold">The class island, its homework and its code are removed for everyone. Students keep their own islands and characters. This can\u2019t be undone.</p></${QI.Modal}>
+      <${QI.Modal} open=${del} onClose=${() => setDel(false)} title=${'Delete ' + c.name + '?'} footer=${html`<${QI.Btn} kind="white" onClick=${() => setDel(false)}>Keep it</${QI.Btn}><${QI.Btn} kind="coral" onClick=${remove}>Delete class</${QI.Btn}>`}><p className="text-slate-600 font-semibold">The class\u2019s island, its homework and its code are removed for everyone. Students keep their own islands and characters. This can\u2019t be undone.</p></${QI.Modal}>
       <div className="tabs tabs-3 tabs-5 !flex mb-5 w-full sm:!w-fit" role="group" aria-label="Class pages">${[['island', 'Island'], ['voyage', 'Voyage'], ['homework', 'Homework'], ['students', 'Students'], ['setup', 'Setup']].map(([v, n]) => html`<button key=${v} type="button" aria-pressed=${tab === v} onClick=${() => setTab(v)} className="flex-1 sm:flex-none !px-2 sm:!px-6 focus-ring">${n}</button>`)}</div>
       ${tab === 'voyage' && html`<${QI.VoyageTab} key=${c.id} />`}
       ${tab === 'homework' && html`<${QI.HomeworkTab} key=${c.id} onGive=${() => setHw(true)} />`}

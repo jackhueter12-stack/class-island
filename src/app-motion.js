@@ -1,4 +1,4 @@
-/* Class Island: the shared animations. Everything here is short (a fifth to three quarters of a second), starts
+/* Tropiquiz: the shared animations. Everything here is short (a fifth to three quarters of a second), starts
    from something the person did, never blocks a click, and is skipped in Calm mode or when the device asks for
    less motion. */
 (function () {

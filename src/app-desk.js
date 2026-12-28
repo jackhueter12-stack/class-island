@@ -1,4 +1,4 @@
-/* Class Island: the teacher's desk. The three things teachers do most, each in one place and one step:
+/* Tropiquiz: the teacher's desk. The three things teachers do most, each in one place and one step:
    start a live game, turn a pasted list into a game, and give homework. */
 (function () {
   const { useState } = React;

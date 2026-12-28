@@ -1,4 +1,4 @@
-/* Class Island: the animals and the collection book. An animal moves in when you've built something it likes and got
+/* Tropiquiz: the animals and the collection book. An animal moves in when you've built something it likes and got
    enough questions right while looking for it. Everything you can collect says how to get it. */
 (function () {
   const { useState } = React;

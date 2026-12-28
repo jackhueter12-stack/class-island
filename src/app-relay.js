@@ -1,8 +1,8 @@
-/* Class Island: the backup road. When two devices can't reach each other directly, their messages go through a
+/* Tropiquiz: the backup road. When two devices can't reach each other directly, their messages go through a
    message service over the same kind of connection web pages use. Messages are locked on the player's device and unlocked
    on the teacher's (ECDH + AES-GCM), so the service passes them along without being able to read them.
 
-   MAIN is Supabase Realtime, Class Island's own project. The address and the publishable key are both meant to be public.
+   MAIN is Supabase Realtime, Tropiquiz's own project. The address and the publishable key are both meant to be public.
    Never put a secret or service_role key here.
    SPARES are three public MQTT services meant for testing. They come with no promises, so they only open when MAIN doesn't
    answer: a free Supabase project pauses after a quiet week, and a few networks may block it. shiftr.io is there because it

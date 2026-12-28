@@ -1,4 +1,4 @@
-/* Class Island: more ready-made question sets. The first answer listed is the right one; the game shuffles them.
+/* Tropiquiz: more ready-made question sets. The first answer listed is the right one; the game shuffles them.
    Each question carries a short reason, shown after a miss. */
 (function () {
   const D = window.QI_DATA, C = D.SUBJECTS;

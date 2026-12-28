@@ -1,4 +1,4 @@
-/* Class Island: what every game screen is made of. The game fills the whole screen and the question sits on it, at the
+/* Tropiquiz: what every game screen is made of. The game fills the whole screen and the question sits on it, at the
    bottom. Or the question fills the screen and cuts to the game when you've answered: the teacher picks for a hosted
    game, and anyone can switch with the button at the top. Classic always does it the second way.
    Also here: "Do you know how to play?", asked before a game starts. */

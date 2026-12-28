@@ -1,4 +1,4 @@
-/* Class Island: everything that can stand on an island. Homes, plants, pack decorations, class buildings, the five
+/* Tropiquiz: everything that can stand on an island. Homes, plants, pack decorations, class buildings, the five
    subject landmarks and the things that belong to an island theme.
    One set of rules, the same ones the characters follow:
      soft corners       nothing has a sharp point

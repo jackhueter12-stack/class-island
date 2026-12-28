@@ -1,4 +1,4 @@
-/* Class Island: playing together from different computers.
+/* Tropiquiz: playing together from different computers.
    The teacher's page is the hub. It opens a room named after the Game ID, and each player's page connects straight
    to it (WebRTC, encrypted). PeerJS's free server only introduces them to each other. Nothing is stored anywhere:
    when the teacher closes the game, the room is gone. Everything that arrives is checked before it is used. */

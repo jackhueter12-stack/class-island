@@ -1,4 +1,4 @@
-/* Class Island: every page is somewhere. Each place has its own scenery at the top and its own ground color. */
+/* Tropiquiz: every page is somewhere. Each place has its own scenery at the top and its own ground color. */
 (function () {
   const { useMemo, useLayoutEffect } = React;
   const { html, A, D, cx } = QI, K = '#2B2A3A', H = A.hand;

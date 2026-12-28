@@ -1,8 +1,8 @@
-/* Class Island: the 42 islanders. They are all the same character wearing a different animal: one oval
+/* Tropiquiz: the 42 islanders. They are all the same character wearing a different animal: one oval
    head, one pair of eyes, one oval nose piece, one strip of shade under the chin. Those never move and
    never change size. Ears, horns, fins and manes always sit BEHIND the head. Color and marks do the rest.
    Two things say where they're from:
-     the wave   every one of them pops up out of the same bit of sea. That is the Class Island look.
+     the wave   every one of them pops up out of the same bit of sea. That is the Tropiquiz look.
      the gear   everyone in a pack wears that pack's thing, in the same spot: straw hats, dive masks, acorn
                 caps, leaf crowns, headbands.
    The Arcade Pack is the odd one out on purpose: machines, a ship and a bug instead of animals, with the same eyes and wave.

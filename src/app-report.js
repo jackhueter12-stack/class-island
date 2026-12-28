@@ -1,4 +1,4 @@
-/* Class Island: things a teacher prints, downloads or puts up on the board. The class report, a page to send home for one
+/* Tropiquiz: things a teacher prints, downloads or puts up on the board. The class report, a page to send home for one
    student, and the team maker. Percentages are here because only the teacher sees these pages. */
 (function () {
   const { useState, useMemo, useEffect } = React;
@@ -8,7 +8,7 @@
   /* ---------- paper: only this sheet is printed, the rest of the page stays off it ---------- */
   function Sheet({ title, sub, children, onDone }) {
     useEffect(() => { document.body.classList.add('printing'); const end = () => { document.body.classList.remove('printing'); onDone(); }; addEventListener('afterprint', end, { once: true }); const t = setTimeout(() => { try { window.print(); } catch (e) { } setTimeout(end, 400); }, 120); return () => { clearTimeout(t); removeEventListener('afterprint', end); document.body.classList.remove('printing'); }; }, []);
-    return ReactDOM.createPortal(html`<div className="print-sheet"><h1>${title}</h1><p>${sub}</p>${children}<p className="foot">Made with Class Island. ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>`, document.body);
+    return ReactDOM.createPortal(html`<div className="print-sheet"><h1>${title}</h1><p>${sub}</p>${children}<p className="foot">Made with Tropiquiz. ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p></div>`, document.body);
   }
   // a cell that starts with = + - or @ could run as a formula when the file is opened, so it gets a quote in front
   const cell = v => { let s = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t]/.test(s) && !/^-?\d+(\.\d+)?%?$/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };

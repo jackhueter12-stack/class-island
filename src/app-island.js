@@ -1,4 +1,4 @@
-/* Class Island: the living island. The land and buildings are one drawing (art.js); this file puts everything that
+/* Tropiquiz: the living island. The land and buildings are one drawing (art.js); this file puts everything that
    moves on top of it: the time of day, the weather, animals out for a walk, gulls, a building site, and the moment an
    island grows. All of it stops in Calm mode, when the device asks for less motion, and when the tab is hidden. */
 (function () {

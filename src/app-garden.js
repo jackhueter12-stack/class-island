@@ -1,4 +1,4 @@
-/* Class Island: the garden. A question you miss is planted as a seed. Each time you get it right, on a later day, it
+/* Tropiquiz: the garden. A question you miss is planted as a seed. Each time you get it right, on a later day, it
    grows, and after the fourth time it flowers and stays yours. A miss drops it back one size, never all the way.
    Also here: how each subject is growing, and mixing your own practice. */
 (function () {

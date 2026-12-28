@@ -1,4 +1,4 @@
-/* Class Island prototype: question set creator and editor. */
+/* Tropiquiz prototype: question set creator and editor. */
 (function () {
   const { useState, useRef } = React;
   const { html, D, cx } = QI;

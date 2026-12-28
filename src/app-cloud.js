@@ -1,4 +1,4 @@
-/* Class Island: accounts and classes that work on any device.
+/* Tropiquiz: accounts and classes that work on any device.
 
    Everything the site shows still lives in one state object (S), and every page reads and changes that object the way it
    always has. This file keeps S in step with the online database: it sends what changed here, fetches what changed
@@ -45,7 +45,7 @@
   let looked = null;
   C.ready = () => {
     if (off()) return Promise.resolve(false); if (looked) return looked;
-    return looked = Promise.all([ask('/rest/v1/rpc/class_island', { body: {}, ms: 7000 }), ask('/auth/v1/settings', { method: 'GET', ms: 7000 })]).then(([a, b]) => {
+    return looked = Promise.all([ask('/rest/v1/rpc/tropiquiz', { body: {}, ms: 7000 }), ask('/auth/v1/settings', { method: 'GET', ms: 7000 })]).then(([a, b]) => {
       if (lost(a) || lost(b)) { looked = null; return !!ls.get(SET); }
       const on = a.s === 200 && a.j && a.j.v >= 1 && b.s === 200 && b.j && b.j.mailer_autoconfirm === true && !b.j.disable_signup; if (!on) looked = null;
       if (on !== !!ls.get(SET) || on && ls.get(SET).tidy !== !!a.j.tidy) { ls.put(SET, on ? { tidy: !!a.j.tidy } : null); dispatchEvent(new Event('class-island-cloud')); } return on;
@@ -65,15 +65,15 @@
     const r = await patient(() => ask('/auth/v1/signup', { body: { email: mail(u), password: pw, data: { role, first, last: role === 'student' ? [...last].slice(0, 1).join('').toUpperCase() : last, terms: QI.TERMS_DATE } } }), tell), code = (r.j && (r.j.error_code || r.j.code)) || '';
     if (r.s < 300 && r.j && r.j.access_token) { setSes(from(r.j)); return {}; }
     if (/already/.test(code + word(r))) return { err: 'taken' }; if (code === 'weak_password') return { err: 'That password is too easy to guess. Try a longer one.' }; if (/email_address/.test(code)) return { err: 'That email doesn\u2019t look right. Check it, or use a username.' };
-    if (lost(r)) return { err: r.s === 429 ? 'Too many people are signing up at once. Try again in a few minutes.' : 'Can\u2019t reach Class Island. Check the internet and try again.' };
+    if (lost(r)) return { err: r.s === 429 ? 'Too many people are signing up at once. Try again in a few minutes.' : 'Can\u2019t reach Tropiquiz. Check the internet and try again.' };
     return { err: r.s < 300 ? 'Accounts aren\u2019t switched on yet. Tell the person who runs this site to turn off \u201cConfirm email\u201d.' : 'That didn\u2019t work. Try a different username.' };
   };
   C.logIn = async (u, pw, tell) => {
     const r = await patient(() => ask('/auth/v1/token?grant_type=password', { body: { email: mail(u), password: pw } }), tell);
     if (r.s < 300 && r.j && r.j.access_token) { setSes(from(r.j)); return {}; }
-    return { err: lost(r) ? (r.s === 429 ? 'Too many people are logging in at once. Try again in a few minutes.' : 'Can\u2019t reach Class Island. Check the internet and try again.') : 'wrong' };
+    return { err: lost(r) ? (r.s === 429 ? 'Too many people are logging in at once. Try again in a few minutes.' : 'Can\u2019t reach Tropiquiz. Check the internet and try again.') : 'wrong' };
   };
-  C.checkPw = async (S, pw) => { const r = await ask('/auth/v1/token?grant_type=password', { body: { email: mail(S.on.acc.username || S.on.acc.email || ''), password: pw } }); if (r.s < 300 && r.j && r.j.access_token) { setSes(from(r.j)); return ''; } return lost(r) ? 'Can\u2019t reach Class Island. Check the internet and try again.' : 'That password isn\u2019t right.'; };
+  C.checkPw = async (S, pw) => { const r = await ask('/auth/v1/token?grant_type=password', { body: { email: mail(S.on.acc.username || S.on.acc.email || ''), password: pw } }); if (r.s < 300 && r.j && r.j.access_token) { setSes(from(r.j)); return ''; } return lost(r) ? 'Can\u2019t reach Tropiquiz. Check the internet and try again.' : 'That password isn\u2019t right.'; };
   // a login lasts an hour and then gets swapped for a new one. Two tabs mustn't do that at the same time
   async function pass() {
     const now = ls.get(SES); if (now && ses && now.id === ses.id && now.till > ses.till) ses = now;
@@ -252,7 +252,7 @@
       for (const j of l) {
         if (!live()) return true; const r = await j.run();
         if (r.out) { await C.ended(); return false; } if (lost(r)) { tries++; mood('waiting', navigator.onLine === false ? 'offline' : 'slow'); return false; }
-        tries = 0; if (r.s >= 400) { console.warn('Class Island: the database said no.', r.s, word(r)); if (r.s === 400 && word(r) && Date.now() - told > 8000 && !/JSON|violates|syntax|column/i.test(word(r))) { told = Date.now(); app.toast(word(r), 'bad'); } else if (/violates check/.test(word(r)) && Date.now() - told > 8000) { told = Date.now(); app.toast('Something was too big to save online. It\u2019s still on this device.', 'bad'); } await change(s => { s.on.hash = ''; j.done(s, { s: 200, j: { rev: s.on.rev } }); }); } else await change(s => j.done(s, r));
+        tries = 0; if (r.s >= 400) { console.warn('Tropiquiz: the database said no.', r.s, word(r)); if (r.s === 400 && word(r) && Date.now() - told > 8000 && !/JSON|violates|syntax|column/i.test(word(r))) { told = Date.now(); app.toast(word(r), 'bad'); } else if (/violates check/.test(word(r)) && Date.now() - told > 8000) { told = Date.now(); app.toast('Something was too big to save online. It\u2019s still on this device.', 'bad'); } await change(s => { s.on.hash = ''; j.done(s, { s: 200, j: { rev: s.on.rev } }); }); } else await change(s => j.done(s, r));
       }
     } return true;
   }
@@ -263,7 +263,7 @@
     await change(s => apply(s, r.j)); const n = live(); if (n && !n.on.since && !force) return fetchNew(true); return true;
   }
   // send first, then look for news. Calls that arrive while this is running wait for it
-  C.sync = (o = {}) => { if (busy) { return o.after ? busy.then(() => C.sync(o)) : busy; } clearTimeout(timer); timer = null; busy = (async () => { try { let ok = await send(); if (ok && (o.fetch || o.force)) ok = await fetchNew(o.force) && await send(); if (ok && live()) mood('saved'); return ok; } catch (e) { console.error('Class Island: saving online failed', e); return false; } finally { busy = null; } })(); busy.then(ok => { if (!ok && live()) { clearTimeout(timer); timer = setTimeout(() => C.sync({ fetch: 1 }), Math.min(60000, 4000 * 2 ** Math.min(tries, 4)) * (0.7 + Math.random() * 0.6)); } }); return busy; };
+  C.sync = (o = {}) => { if (busy) { return o.after ? busy.then(() => C.sync(o)) : busy; } clearTimeout(timer); timer = null; busy = (async () => { try { let ok = await send(); if (ok && (o.fetch || o.force)) ok = await fetchNew(o.force) && await send(); if (ok && live()) mood('saved'); return ok; } catch (e) { console.error('Tropiquiz: saving online failed', e); return false; } finally { busy = null; } })(); busy.then(ok => { if (!ok && live()) { clearTimeout(timer); timer = setTimeout(() => C.sync({ fetch: 1 }), Math.min(60000, 4000 * 2 ** Math.min(tries, 4)) * (0.7 + Math.random() * 0.6)); } }); return busy; };
   // S changed: wait for a quiet moment, but not forever
   C.changed = () => { if (!live() || (timer && C.state === 'waiting')) return; const t = Date.now(); if (!late) late = t + 7000; clearTimeout(timer); timer = setTimeout(() => { late = 0; timer = null; const S = live(); if (S && jobs(S).length) C.sync(); }, Math.max(50, Math.min(1300, late - t))); };
   const every = () => { const S = live(); if (!S) return 0; if (['game', 'live', 'join', 'edit'].includes(S.route)) return 0; return ['play', 'class', 'classes', 'lobby'].includes(S.route) ? 15000 : 60000; };
@@ -289,7 +289,7 @@
   // an online account starts from an empty island and no classes, not from the sample ones
   const start = (role, w, prefs) => { const s = QI.fresh(), T = role === 'teacher'; Object.assign(s, { on: { id: w.me.id, role, rev: 0, since: 0, hash: '', sent: '', card: '', out: [], base: emptyBase() }, auth: { role, user: w.me.name, acct: w.me.id }, me: QI.newMe(w.me.name), classes: [], roster: [], assign: [], subs: [], history: [], demoMe: null, prefs: { ...s.prefs, ...prefs } }); s.cls = { id: null }; QI.setClass(s, 'none'); if (T) delete s.me.fresh; s.route = T ? 'classes' : 'play'; return s; };
   C.enter = async (email, move) => {
-    const r = await rpc('catch_up'); if (r.s !== 200 || !r.j || !r.j.me) { return { err: lost(r) ? 'Can\u2019t reach Class Island. Check the internet and try again.' : 'That didn\u2019t work. Try again.' }; }
+    const r = await rpc('catch_up'); if (r.s !== 200 || !r.j || !r.j.me) { return { err: lost(r) ? 'Can\u2019t reach Tropiquiz. Check the internet and try again.' : 'That didn\u2019t work. Try again.' }; }
     const old = now(), w = r.j, left = ls.get(LEFT + w.me.id), s = start(w.me.role, w, old ? { easy: old.prefs.easy, big: old.prefs.big, calm: old.prefs.calm } : {}); if (old && old.sound !== undefined) s.sound = old.sound;
     s.on.acc = { email }; if (w.save && w.me.role === 'teacher') s.sets = []; apply(s, w, true);
     if (left) { s.me = QI.fixMe({ ...join(left.me, s.me), name: s.me.name, classes: s.me.classes }); s.on.out = left.out || []; if (Array.isArray(left.subs)) s.subs = s.subs.concat(left.subs.filter(u => !s.subs.some(x => x.id === u.id))); }

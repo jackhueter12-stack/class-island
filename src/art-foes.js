@@ -1,4 +1,4 @@
-/* Class Island: everyone you play against. They are built from the very same parts as the characters in art-chars.js:
+/* Tropiquiz: everyone you play against. They are built from the very same parts as the characters in art-chars.js:
    one oval head, the same plain eyes, a darker outline in the same color, shade under the chin.
    Two things say "this one's trouble":
      the brows   two short slanted lines

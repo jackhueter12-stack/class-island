@@ -1,4 +1,4 @@
-/* Class Island prototype: sample data. Everything here is made up for the demo. */
+/* Tropiquiz prototype: sample data. Everything here is made up for the demo. */
 (function () {
   const q = (text, answers, time = 20) => ({ q: text, a: answers.slice(0, 4), c: 0, t: time, img: null });
 

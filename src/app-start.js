@@ -1,4 +1,4 @@
-/* Class Island: the first few minutes. A short hello for new students, and a checklist for new teachers. */
+/* Tropiquiz: the first few minutes. A short hello for new students, and a checklist for new teachers. */
 (function () {
   const { useState } = React;
   const { html, D, A, cx } = QI;
@@ -22,7 +22,7 @@
     const steps = [
       ['Make a class', 'Give it a name and an island.', mine.length > 0, 'New class', () => QI._newClass()],
       ['Make a question set', 'Paste a list, use the math facts maker, or copy one from Discover.', S.sets.some(s => /^s\d{6,}/.test(s.id)), 'New set', () => QI._newSet()],
-      ['Host a game', 'Students type the Game ID on their own devices. Every right answer builds the class island.', S.history.some(h => mine.some(m => m.id === h.cls)), 'Pick a set', () => go('sets')]
+      ['Host a game', 'Students type the Game ID on their own devices. Every right answer builds your class\u2019s island.', S.history.some(h => mine.some(m => m.id === h.cls)), 'Pick a set', () => go('sets')]
     ], left = steps.filter(s => !s[2]).length; if (!left) return null;
     const off = () => up(s => { s.startOff = { ...(s.startOff || {}), [key]: true }; });
     return html`<section className="card p-5 sm:p-6 mb-7"><div className="flex items-start justify-between gap-3"><div><h2 className="font-display font-bold text-2xl text-ink">Getting started</h2><p className="text-slate-600 font-semibold">${steps.length - left} of ${steps.length} done</p></div><button type="button" onClick=${off} className="py-2 px-1 font-bold text-slate-600 underline underline-offset-2 focus-ring rounded">Hide</button></div>

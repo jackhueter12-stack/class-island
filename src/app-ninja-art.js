@@ -1,4 +1,4 @@
-/* Class Island: everything that's drawn in Ninja Defense. Enemies come from art-foes.js as layers that move on their own
+/* Tropiquiz: everything that's drawn in Ninja Defense. Enemies come from art-foes.js as layers that move on their own
    joints. Each part is drawn once at a large size and reused, so the board stays quick on slow school laptops. */
 (function () {
   const { html } = QI, K = '#2B2A3A', TAU = Math.PI * 2;

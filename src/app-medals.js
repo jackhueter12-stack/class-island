@@ -1,4 +1,4 @@
-/* Class Island: the medals that float around the top half of your island, and the rare statues you dig up.
+/* Tropiquiz: the medals that float around the top half of your island, and the rare statues you dig up.
    A medal counts one kind of thing you do. Its number goes up and its metal gets better: bronze, silver, gold, ruby, crystal.
    A statue comes in pieces. Every 20 right answers something washes up on your beach, and it's always the next piece of
    the statue you're looking for. Nothing here runs on luck, and none of it can be bought. */

@@ -1,4 +1,4 @@
-/* Class Island: the music. Two tunes from one little band, played note by note from recordings of real instruments
+/* Tropiquiz: the music. Two tunes from one little band, played note by note from recordings of real instruments
    (music.mp3, see app-sounds.js). 'isle' has an ocarina, a thumb piano, a low marimba, a cajon and shakers. 'ninja', for
    Ninja Defense, has a Vietnamese zither and a big frame drum. Only a teacher's page may start it: see QI.useMusic in
    app-core.js. */

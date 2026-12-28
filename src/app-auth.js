@@ -1,4 +1,4 @@
-/* Class Island: the Game ID box, log in and sign up. Accounts are online (app-cloud.js). If the online database can't be
+/* Tropiquiz: the Game ID box, log in and sign up. Accounts are online (app-cloud.js). If the online database can't be
    used at all, an account stays in this browser, the way it was before. */
 (function () {
   const { useState, useMemo, useEffect } = React;
@@ -115,7 +115,7 @@
         <svg viewBox="-100 -70 200 90" className="hidden md:block absolute right-[8%] top-[12%] w-52 bob" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.cloud(1) }}></svg>
         <svg viewBox="-230 -330 460 460" className="hidden xl:block absolute left-[1%] bottom-[5%] w-[400px] overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(0, 0, 1, H.isle(190, 58, { seed: 6 })) + H.at(-60, -8, 1.3, H.palm(4)) + H.at(78, -14, 1.05, H.hut()) }}></svg>
         <svg viewBox="-160 -240 320 330" className="hidden xl:block absolute right-[4%] bottom-[8%] w-[290px] overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(0, 0, 1, H.isle(118, 34, { seed: 9 })) + H.at(6, -8, 1.35, H.lighthouse()) }}></svg>
-        <div className="relative flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto"><button type="button" onClick=${onClose} aria-label="Class Island, back to the front page" className="hfocus"><${QI.Logo} /></button><${QI.HBtn} c="#FFFFFF" onClick=${onClose}>Back</${QI.HBtn}></div>
+        <div className="relative flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto"><button type="button" onClick=${onClose} aria-label="Tropiquiz, back to the front page" className="hfocus"><${QI.Logo} /></button><${QI.HBtn} c="#FFFFFF" onClick=${onClose}>Back</${QI.HBtn}></div>
         <div className="relative flex-1 grid place-items-center px-4 pt-16 pb-12"><div className="w-full max-w-[500px] board-in">
           <div className=${cx('absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[70px] flex', shut && 'eyes-shut')} aria-hidden="true">${crew.map(([id, i]) => html`<span key=${id} className="peek" style=${{ animationDelay: 0.15 + i * 0.07 + 's' }}><${QI.Critter} bare=${1} id=${id} className="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px]" /></span>`)}</div>
           <${QI.Hand} draw=${(w, h) => H.plank(w, h, '#D29A5B', 4, { board: 92, grain: [[0.68, 0.03], [0.1, 0.985], [0.6, 0.975]] })}><form onSubmit=${submit} noValidate className="px-6 sm:px-10 pt-8 pb-9 grid gap-4 text-ink">

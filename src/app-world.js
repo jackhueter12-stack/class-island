@@ -1,4 +1,4 @@
-/* Class Island: the class archipelago with zoom-in island visits, the student Class Island page,
+/* Tropiquiz: the class archipelago with zoom-in island visits, the student Tropiquiz page,
    and the daily spin wheel. */
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;

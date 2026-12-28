@@ -1,4 +1,4 @@
-/* Class Island: reasons to come back each day that are about learning. A visitor with one question,
+/* Tropiquiz: reasons to come back each day that are about learning. A visitor with one question,
    three small quests, a learning streak, and a bell that says what's new. */
 (function () {
   const { useState, useMemo } = React;

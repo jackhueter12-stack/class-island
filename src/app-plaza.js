@@ -1,4 +1,4 @@
-/* Class Island: the plaza in the middle of a class island. The class builds it together with materials,
+/* Tropiquiz: the plaza in the middle of a class island. The class builds it together with materials,
    goes over questions people missed, reads teacher posts, and students can ask the teacher something. */
 (function () {
   const { useState, useMemo } = React;
@@ -17,13 +17,13 @@
     const { S, up, sfx, toast } = QI.useApp();
     const c = S.cls, me = S.me, gifts = Object.keys(me.deco || {}).filter(k => me.deco[k] > 0 && !QI.isStatue(k));
     const give = (k, n) => { sfx('coin'); up(s => { const q = Math.min(n, s.me.mats[k] || 0); s.me.mats[k] -= q; QI.addBricks(s, s.cls.id, q * 2); QI.quest(s, 'give', q); }); };
-    const put = id => { sfx('pop'); up(s => { s.me.deco[id]--; s.cls.decos.push({ id, by: s.me.name }); QI.tellClass(s, s.cls.id, { gift: id }); s.cls.decos = s.cls.decos.slice(-6); }); toast(`Your ${D.thing(id).n.toLowerCase()} is on the class island now.`, 'good'); };
+    const put = id => { sfx('pop'); up(s => { s.me.deco[id]--; s.cls.decos.push({ id, by: s.me.name }); QI.tellClass(s, s.cls.id, { gift: id }); s.cls.decos = s.cls.decos.slice(-6); }); toast(`Your ${D.thing(id).n.toLowerCase()} is on your class\u2019s island now.`, 'good'); };
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="Help build">
       <div className="grid gap-6">
         ${c.current ? html`<div><div className="flex items-center gap-4"><${QI.Svg} svg=${A.itemSvg(c.current)} className="w-20 h-28 shrink-0" /><div className="flex-1 min-w-0"><div className="font-display font-bold text-xl text-ink">${D.BUILDS[c.current]}</div><p className="text-slate-600 font-semibold">${c.need - c.bricks} bricks to go. One material makes 2 bricks.</p><div className="mt-2"><${QI.Bar} pct=${c.bricks / c.need * 100} color="#F2A93B" h="h-4" label="Class build" /></div></div></div>
           <div className="grid gap-2 mt-4">${Object.keys(D.MATS).map(k => { const n = me.mats[k] || 0; return html`<div key=${k} className="flex items-center gap-3 rounded-xl bg-slate-100 p-2.5"><${QI.Svg} svg=${A.matSvg(k)} className="w-9 h-9" /><span className="flex-1 font-bold text-ink">${D.MATS[k].n}<span className="block text-sm font-semibold text-slate-600">You have ${n}</span></span>${[1, 5].map(q => html`<${QI.Btn} key=${q} kind=${q === 5 ? 'purple' : 'white'} size="sm" disabled=${n < q} label=${`Give ${q} ${D.MATS[k].n.toLowerCase()}`} onClick=${() => give(k, q)}>Give ${q}</${QI.Btn}>`)}</div>`; })}</div></div>` : html`<p className="font-bold text-slate-600">Everything is built! You can still add decorations.</p>`}
         <div><h3 className="font-display font-bold text-lg text-ink">Add a decoration</h3>
-          ${gifts.length ? html`<p className="text-slate-600 text-sm font-semibold mb-2">It moves from your collection to the class island. The newest 6 stay up.</p><div className="grid grid-cols-3 sm:grid-cols-4 gap-2">${gifts.map(id => html`<button key=${id} type="button" onClick=${() => put(id)} className="rounded-xl bg-slate-100 hover:bg-slate-200 p-2 text-center focus-ring"><${QI.Svg} svg=${A.itemSvg(id)} className="w-12 h-16 mx-auto" /><span className="block text-sm font-bold text-ink leading-tight">${D.thing(id).n}</span></button>`)}</div>` : html`<p className="text-slate-600 text-sm font-semibold">You don\u2019t have any to give. Decoration packs are in the Market.</p>`}</div>
+          ${gifts.length ? html`<p className="text-slate-600 text-sm font-semibold mb-2">It moves from your collection to your class\u2019s island. The newest 6 stay up.</p><div className="grid grid-cols-3 sm:grid-cols-4 gap-2">${gifts.map(id => html`<button key=${id} type="button" onClick=${() => put(id)} className="rounded-xl bg-slate-100 hover:bg-slate-200 p-2 text-center focus-ring"><${QI.Svg} svg=${A.itemSvg(id)} className="w-12 h-16 mx-auto" /><span className="block text-sm font-bold text-ink leading-tight">${D.thing(id).n}</span></button>`)}</div>` : html`<p className="text-slate-600 text-sm font-semibold">You don\u2019t have any to give. Decoration packs are in the Market.</p>`}</div>
       </div></${QI.Modal}>`;
   }
   function NextModal({ open, onClose }) {

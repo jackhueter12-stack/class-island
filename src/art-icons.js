@@ -1,4 +1,4 @@
-/* Class Island: the picture icons. Drawn for this site on one 32-unit grid with one ink line, a flat fill and one
+/* Tropiquiz: the picture icons. Drawn for this site on one 32-unit grid with one ink line, a flat fill and one
    lighter mark, so a coin, a hut and a trophy all look like they came out of the same box. Small line icons (arrows,
    a trash can, a close cross) still come from icons.js, because at 16 pixels a picture is only noise. */
 (function () {

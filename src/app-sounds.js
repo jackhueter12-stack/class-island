@@ -1,4 +1,4 @@
-/* Class Island: plays the sound effects. They're recordings of real instruments (marimba, thumb piano, wood blocks,
+/* Tropiquiz: plays the sound effects. They're recordings of real instruments (marimba, thumb piano, wood blocks,
    shakers, claps), all in one small file, sounds.mp3. tools/make-sounds.py is how they were made.
    A sound with more than one take never plays the same one twice in a row. */
 (function () {

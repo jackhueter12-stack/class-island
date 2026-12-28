@@ -1,4 +1,4 @@
-/* Class Island: the world. Eight regions, what can be built in each, the animals that live there, what the lab can
+/* Tropiquiz: the world. Eight regions, what can be built in each, the animals that live there, what the lab can
    discover, and the special weeks a teacher can start. Loaded after data.js. */
 (function () {
   const D = window.QI_DATA, m = (wood, stone, shell) => Object.fromEntries(Object.entries({ wood, stone, shell }).filter(([, v]) => v));

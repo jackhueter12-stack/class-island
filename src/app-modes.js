@@ -1,4 +1,4 @@
-/* Class Island: two games where the answer is only half of it.
+/* Tropiquiz: two games where the answer is only half of it.
    Detective Cove: a right answer lets you ask one witness one question. You decide who to ask, cross out who it can't
    be, and name the thief when you're sure. Guessing early costs you. Every case can be solved by thinking.
    Tower Up: a right answer puts a floor on the crane. You drop it. Whatever hangs over the edge is lost, so the tower

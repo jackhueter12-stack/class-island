@@ -1,4 +1,4 @@
-/* Class Island: Ninja Defense. Right answers earn chi. Chi puts ninjas in four lanes, and they stop a parade of wind-up
+/* Tropiquiz: Ninja Defense. Right answers earn chi. Chi puts ninjas in four lanes, and they stop a parade of wind-up
    festival toys from reaching the three lanterns. The drawings are in app-ninja-art.js. */
 (function () {
   const { useState, useEffect, useRef } = React, { html, cx } = QI, A = QI.NA;

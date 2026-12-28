@@ -1,4 +1,4 @@
-/* Class Island: Splash, the little game you play while everyone else is joining. You're in the sea. Hold to dive, let go
+/* Tropiquiz: Splash, the little game you play while everyone else is joining. You're in the sea. Hold to dive, let go
    and the water pushes you back up and out into the air. Grab shells, stay off the buoys, jellyfish and crates. It costs
    nothing, pays nothing and stops the moment the teacher presses Start. No sound, so a full room of them stays quiet. */
 (function () {

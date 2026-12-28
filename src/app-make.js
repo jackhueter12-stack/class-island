@@ -1,4 +1,4 @@
-/* Class Island: fast ways to make a question set, plus questions written by students. */
+/* Tropiquiz: fast ways to make a question set, plus questions written by students. */
 (function () {
   const { useState } = React;
   const { html, D, cx } = QI;

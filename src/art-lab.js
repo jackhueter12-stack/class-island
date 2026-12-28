@@ -1,4 +1,4 @@
-/* Class Island: art for Discovery Lab. The nine things you start with and the sixty you can find. Same pen as the
+/* Tropiquiz: art for Discovery Lab. The nine things you start with and the sixty you can find. Same pen as the
    island things (art-things.js). Each one stands on y = 0, about 28 wide. */
 (function () {
   const TH = window.QI_THINGS, { C, s, rp, rr, el, puff, fl, ln, rope, g, flip, txt, eyes, bloom, bush, flag, smoke, leafy, spruce } = TH.K, T = TH.T;

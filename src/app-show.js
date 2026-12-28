@@ -1,4 +1,4 @@
-/* Class Island: the big-screen moments. Players arriving in the lobby, the results after a game,
+/* Tropiquiz: the big-screen moments. Players arriving in the lobby, the results after a game,
    and the row of shells that shows how a run is going. */
 (function () {
   const { useState, useEffect, useMemo } = React;

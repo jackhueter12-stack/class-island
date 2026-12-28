@@ -1,4 +1,4 @@
-/* Class Island: Expedition (choose your own way across an island) and Team Islands (one screen, no devices). */
+/* Tropiquiz: Expedition (choose your own way across an island) and Team Islands (one screen, no devices). */
 (function () {
   const { useState, useMemo, useRef } = React;
   const { html, D, A, cx, rand, shuffle } = QI;

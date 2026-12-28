@@ -1,4 +1,4 @@
-/* Class Island: the teacher's view of learning. Homework results, answers and notes, student pages,
+/* Tropiquiz: the teacher's view of learning. Homework results, answers and notes, student pages,
    class members, class goals, and the "needs a look" list. Accuracy is only ever shown to the teacher. */
 (function () {
   const { useState, useMemo } = React;

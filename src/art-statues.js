@@ -1,4 +1,4 @@
-/* Class Island: rare statues you dig up piece by piece, and the medals that ring your island. Same pen as the rest.
+/* Tropiquiz: rare statues you dig up piece by piece, and the medals that ring your island. Same pen as the rest.
    Loaded after art-play.js. The golden statue is made from the student's own character, so there are 42 of those. */
 (function () {
   const TH = window.QI_THINGS, { C, s, rp, rr, el, puff, fl, ln, rope, g, flip, sh, txt, eyes, bush } = TH.K, INK = '#231F29';

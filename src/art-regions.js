@@ -1,4 +1,4 @@
-/* Class Island: art for the eight regions of the world. Buildings that change shape at each of their three levels,
+/* Tropiquiz: art for the eight regions of the world. Buildings that change shape at each of their three levels,
    decorations, the animals that move in, and one thing for each season. Drawn with the pen in art-things.js, so all of
    it follows the same rules. Loaded after art-things.js and before art.js. */
 (function () {

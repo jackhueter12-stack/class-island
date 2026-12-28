@@ -1,4 +1,4 @@
-/* Class Island: art for the two islands made for playing. Pixel Park is all video games, Champion Cove is all sports.
+/* Tropiquiz: art for the two islands made for playing. Pixel Park is all video games, Champion Cove is all sports.
    Same pen and same rules as art-regions.js, which has to load first. */
 (function () {
   const TH = window.QI_THINGS, { C, s, rp, rr, el, puff, fl, ln, rope, g, flip, sh, txt, eyes, bush, door, win, rnd, gable, flag, column } = TH.K, { wall, slab, awn, fence, feet, face, smile, body, both, belly } = TH.K2, INK = '#231F29';

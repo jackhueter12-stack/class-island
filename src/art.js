@@ -1,4 +1,4 @@
-/* Class Island prototype: all drawings, built as SVG strings. */
+/* Tropiquiz prototype: all drawings, built as SVG strings. */
 (function () {
   const INK = '#2B2A3A';
   const shade = (hex, amt) => {

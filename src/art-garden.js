@@ -1,4 +1,4 @@
-/* Class Island: the review garden. Every question you miss is planted here. A plant has four sizes before it flowers,
+/* Tropiquiz: the review garden. Every question you miss is planted here. A plant has four sizes before it flowers,
    one for each time you get it right, and every subject has its own flower. Same pen as the island things. */
 (function () {
   const TH = window.QI_THINGS, { C, s, rp, el, puff, fl, ln, g, bloom } = TH.K;

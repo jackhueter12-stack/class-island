@@ -1,4 +1,4 @@
-/* Class Island prototype: picking a game mode, the lobby, hosting live, and the podium. */
+/* Tropiquiz prototype: picking a game mode, the lobby, hosting live, and the podium. */
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;
   const { html, D, A, cx, fmt, rand, pick } = QI;
@@ -53,7 +53,7 @@
           <div className=${cx('grid gap-5 grid-cols-1 sm:grid-cols-2 stagger', solo ? 'xl:grid-cols-3' : '2xl:grid-cols-3')}>${D.MODES.map(md => html`<${ModeCard} key=${md.id} m=${md} count=${set.questions.length} on=${!solo && sel === md.id} onPick=${() => { sfx('pop'); setSel(md.id); }} action=${() => solo ? play(md.id) : host(md.id)} actionLabel=${solo ? 'Play solo' : 'Host Game'} />`)}</div>
         </section>
         ${!solo && html`<aside className="card p-6 xl:sticky xl:top-24 grid gap-2">
-          <label className="field pb-4 mb-2 border-b border-slate-100" htmlFor="hcls">Who is playing?<select id="hcls" value=${forCls} onChange=${e => { const v = e.target.value; up(s => { s.ctx.quick = v === 'quick'; if (v !== 'quick') QI.setClass(s, v); }); }}>${QI.myClasses(S).map(c => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}<option value="quick">Quick Play, no class</option></select><span className="text-sm font-semibold text-slate-600">${forCls === 'quick' ? 'Anyone with the Game ID can join. Nothing goes to a class island.' : 'Right answers build this class\u2019s island.'}</span></label>
+          <label className="field pb-4 mb-2 border-b border-slate-100" htmlFor="hcls">Who is playing?<select id="hcls" value=${forCls} onChange=${e => { const v = e.target.value; up(s => { s.ctx.quick = v === 'quick'; if (v !== 'quick') QI.setClass(s, v); }); }}>${QI.myClasses(S).map(c => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}<option value="quick">Quick Play, no class</option></select><span className="text-sm font-semibold text-slate-600">${forCls === 'quick' ? 'Anyone with the Game ID can join. It doesn\u2019t build an island.' : 'Right answers build this class\u2019s island.'}</span></label>
           <h2 className="font-display font-bold text-xl text-ink flex items-center gap-2"><${QI.Icon} n="Settings" />Host settings</h2>
           <p className="text-sm text-slate-600 font-semibold -mt-1">For ${m.n}</p>
           <div className="mt-3"><${QI.Seg} label="How the game ends" value=${h.end} onChange=${v => up(s => { s.host.end = v; })} options=${[['time', 'Time limit'], ['goal', 'Goal amount']]} /></div>
@@ -252,7 +252,7 @@
           </div>`}
         </section></div>
         <aside className="grid gap-4 content-start">
-          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], H && H.cls ? ['Bricks for the class island', Math.round((sampleCls(H.cls) ? ps : ps.filter(p => !bots.some(b => b.id === p.id))).reduce((a, p) => a + p.right, 0) / 2)] : ['Right answers', right]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
+          <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], H && H.cls ? ['Bricks for the island', Math.round((sampleCls(H.cls) ? ps : ps.filter(p => !bots.some(b => b.id === p.id))).reduce((a, p) => a + p.right, 0) / 2)] : ['Right answers', right]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
           <div className=${cx('card text-ink p-5', pv && 'hidden')}><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
             <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Critter} id=${f.critter} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
           ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
@@ -304,7 +304,7 @@
       <span className="burst-rays !opacity-10" style=${{ '--rc': '#fff' }} aria-hidden="true"></span>
       ${done && html`<${QI.Confetti} />`}
       <div className="relative max-w-5xl w-full mx-auto px-4 sm:px-8 pt-8 grid gap-8">
-        <div className="text-center min-h-[120px]"><p className="text-white text-xl">${m.n}, ${g.title}</p><h1 key=${caption} className="ink-text letter text-5xl sm:text-7xl leading-none mt-2 pop-in">${caption}</h1>${done && S.ctx.bricks ? html`<p className="mt-3 inline-flex items-center gap-2 px-4 max-w-full min-h-[44px] py-1.5 leading-tight rounded-xl border-[3px] border-ink bg-white text-ink text-lg fade-in"><${QI.Pic} n="hammer" size=${26} />The class added ${S.ctx.bricks} brick${S.ctx.bricks === 1 ? '' : 's'} to the ${S.cls.current || 'class island'}</p>` : ''}</div>
+        <div className="text-center min-h-[120px]"><p className="text-white text-xl">${m.n}, ${g.title}</p><h1 key=${caption} className="ink-text letter text-5xl sm:text-7xl leading-none mt-2 pop-in">${caption}</h1>${done && S.ctx.bricks ? html`<p className="mt-3 inline-flex items-center gap-2 px-4 max-w-full min-h-[44px] py-1.5 leading-tight rounded-xl border-[3px] border-ink bg-white text-ink text-lg fade-in"><${QI.Pic} n="hammer" size=${26} />The class added ${S.ctx.bricks} brick${S.ctx.bricks === 1 ? '' : 's'} to the ${S.cls.current || 'island'}</p>` : ''}</div>
         <div className="flex items-end justify-center gap-3 sm:gap-6 min-h-[300px]">
           ${order.map(i => { const p = ps[i], on = isShown(i); return html`<div key=${p.id} className="flex flex-col items-center w-28 sm:w-40">
             ${on ? html`<div className="flex flex-col items-center drop-in w-full">

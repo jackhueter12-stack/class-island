@@ -1,4 +1,4 @@
-/* Class Island: the world map. A class shares one ship. Every question anyone tries puts wind in its sails, and when it
+/* Tropiquiz: the world map. A class shares one ship. Every question anyone tries puts wind in its sails, and when it
    gets somewhere new, that region opens for everybody. There is no clock on it, so nobody can hold the class back.
    Also here: the special weeks a teacher can start, and the thing you can earn each season. */
 (function () {

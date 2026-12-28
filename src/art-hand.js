@@ -1,4 +1,4 @@
-/* Class Island: the drawn world on the home pages, the game covers and the logo. The things on it (palms, huts, boats,
+/* Tropiquiz: the drawn world on the home pages, the game covers and the logo. The things on it (palms, huts, boats,
    chests) are the same drawings that stand on islands, from art-things.js. Signs, paper and buttons keep a line with a
    little shake in it, worked out point by point, so they look cut out by hand. Loaded after art.js. */
 (function () {

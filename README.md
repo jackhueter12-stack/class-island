@@ -1,4 +1,4 @@
-# Class Island
+# Tropiquiz
 
 Classroom quiz games where every right answer helps build an island.
 
@@ -18,4 +18,4 @@ This is an early version. No school district has reviewed or approved it. Please
 
 The readable code is in `src/`. `site.js` is the same code packed into one small file. To pack it again, run `npm install`, then `node build-site.mjs <folder>` inside `src/`.
 
-You can read the code here, but it isn't open source. The characters, art and code of Class Island are (c) 2026, all rights reserved. The libraries, fonts and recordings made by other people keep their own licenses, which are in [LICENSES.txt](LICENSES.txt).
+You can read the code here, but it isn't open source. The characters, art and code of Tropiquiz are (c) 2026, all rights reserved. The libraries, fonts and recordings made by other people keep their own licenses, which are in [LICENSES.txt](LICENSES.txt).
