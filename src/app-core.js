@@ -58,8 +58,8 @@
   QI.nextBuilds = c => { const left = BUILDS.filter(b => !c.built.includes(b)); if (left.length) return left; const lv = b => (c.lvls || {})[b] || 1, low = Math.min(...BUILDS.map(lv)); return low >= 3 ? [] : BUILDS.filter(b => lv(b) === low).map(b => `${b}_${low + 1}`); };
   QI.nextBuild = c => QI.nextBuilds(c)[0] || null;
   QI.addBricks = (s, id, n) => {
-    const c = s.cls.id === id ? s.cls : s.classes.find(x => x.id === id); if (!c || c.id == null || !c.current) return;
-    c.bricks += n; if (c.bricks < c.need) return; const [b, lv] = c.current.split('_');
+    const c = s.cls.id === id ? s.cls : s.classes.find(x => x.id === id); if (!c || c.id == null || !c.current || !(n > 0)) return;
+    QI.tellClass(s, id, { bricks: n }); c.bricks += n; if (c.bricks < c.need) return; const [b, lv] = c.current.split('_');
     if (lv) { c.lvls = { ...(c.lvls || {}), [b]: +lv }; c.grew = (c.grew || []).concat(c.current).slice(-24); } else c.built.push(c.current);
     c.current = QI.nextBuild(c); c.bricks = c.current ? c.bricks - c.need : c.need;
   };
@@ -150,7 +150,7 @@
     n.discover = D.DISCOVER.map(k => { const old = (n.discover || []).find(x => x && x.id === k.id); return { ...clone(k), fav: !!(old && old.fav) }; });
     n.me.classes = n.me.classes || [];
     // keep the browser save from growing forever
-    if (Array.isArray(n.subs) && n.subs.length > 800) n.subs = n.subs.slice(0, 800); if (n.history.length > 250) n.history = n.history.slice(-250);
+    if (!n.on && Array.isArray(n.subs) && n.subs.length > 800) n.subs = n.subs.slice(0, 800); if (!n.on && n.history.length > 250) n.history = n.history.slice(-250);
     // classmates, reports and handed-in work all carry a character, so walk through everything once
     const swap = v => { if (!v || typeof v !== 'object') return; if (typeof v.blook === 'string') v.blook = newId(v.blook); Object.values(v).forEach(swap); };
     [n.classes, n.cls, n.roster, n.history, n.subs].forEach(swap);
@@ -164,9 +164,11 @@
   const ROOM_TTL = 3 * 60 * 60 * 1000;
   QI.openRoom = (s, setId, mode, code, cls) => { s.room = { code, setId, mode, cls: cls || null, status: 'lobby', at: Date.now() }; };
   // the game a class is playing right now, so its students can join without typing the Game ID
-  QI.classRoom = (S, id) => { const r = S.room; return r && id && r.cls === id && Date.now() - r.at < ROOM_TTL ? r : null; };
+  QI.classRoom = (S, id) => { const o = S.on && S.on.role === 'student' && QI.allClasses(S).find(c => c.id === id); if (o) return o.room && Date.now() - o.room.at < 9 * 60000 ? o.room : null; const r = S.room; return r && id && r.cls === id && Date.now() - r.at < ROOM_TTL ? r : null; };
   QI.liveRoom = (S, code) => { const r = S && S.room; return r && r.code === code && Date.now() - r.at < ROOM_TTL ? r : null; };
-  function load() {
+  // someone logged in to an online account has their own save, apart from what this browser had before they came
+  function load(local) {
+    const on = !local && QI.Cloud.stored(); if (on) return migrate(on);
     try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return migrate(s); } } catch (e) { }
     try { const h = window.claude && window.claude.hot && window.claude.hot.data; if (h && h.v === 1) return migrate(JSON.parse(JSON.stringify(h))); } catch (e) { }
     return migrate(fresh());
@@ -215,10 +217,10 @@
   };
   function save(s) {
     if (QI.guestTab) return; // a tab that only joined a game by link never touches the teacher's saved work
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { if (!save.told) { save.told = true; setTimeout(() => QI._toast && QI._toast('This browser isn\u2019t letting Class Island save. Your progress may be gone when you close the page.', 'bad'), 600); } }
-    const k = s && s.auth && s.auth.acct; if (k) { const a = readAccounts(); if (a[k]) { a[k].me = s.me; writeAccounts(a); } }
+    try { if (s.on) QI.Cloud.store(s); else localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { if (!save.told) { save.told = true; setTimeout(() => QI._toast && QI._toast(s.on ? 'This browser is out of room. Stay online so your work gets saved to your account.' : 'This browser isn\u2019t letting Class Island save. Your progress may be gone when you close the page.', 'bad'), 600); } }
+    const k = s && !s.on && s.auth && s.auth.acct; if (k) { const a = readAccounts(); if (a[k]) { a[k].me = s.me; writeAccounts(a); } }
   }
-  QI.fresh = () => migrate(fresh());
+  QI.fresh = () => migrate(fresh()); QI.load = load;
 
   /* ---------- sound (the sounds themselves are in app-sounds.js) ---------- */
   let ac = null; QI.vol = 1; // set from the volume slider: 70 on the slider is the normal loudness
@@ -236,7 +238,7 @@
   const Ctx = createContext(null);
   QI.useApp = () => useContext(Ctx);
   QI.Provider = function Provider({ children }) {
-    const [S, setS] = useState(load);
+    const [S, setS] = useState(() => load());
     const [toasts, setToasts] = useState([]);
     const Sref = useRef(S); Sref.current = S;
     const up = useCallback(fn => setS(prev => { const n = clone(prev); fn(n); save(n); return n; }), []);
@@ -246,7 +248,7 @@
     /* Two tabs in one browser share one save. When the other tab saves, take what changed, but keep who is signed in here,
        the page this tab is on and the class it has open. Nothing is written back, so tabs can't answer each other forever. */
     useEffect(() => { const hear = e => {
-      if (e.key !== KEY || !e.newValue || QI.guestTab) return; let o = null; try { o = JSON.parse(e.newValue); } catch (x) { } if (!o || o.v !== 1) return;
+      if (e.key !== (Sref.current.on ? 'class-island-online' : KEY) || !e.newValue || QI.guestTab) return; let o = null; try { o = JSON.parse(e.newValue); } catch (x) { } if (!o || o.v !== 1) return;
       setS(prev => { const n = migrate(o), who = a => (a && a.acct) || '', id = prev.cls.id; if (who(n.auth) !== who(prev.auth)) { n.me = prev.me; n.demoMe = prev.demoMe; } n.auth = prev.auth; n.route = prev.route; n.ctx = prev.ctx; n.prefs = prev.prefs; n.sound = prev.sound; if (QI.Net && QI.Net.role === 'host') n.room = prev.room; if (n.cls.id !== id) QI.setClass(n, id); return n; });
     }; addEventListener('storage', hear); return () => removeEventListener('storage', hear); }, []);
     /* Every window keeps the keyboard inside it until it closes, and Escape presses its close button (marked data-esc).
@@ -260,8 +262,10 @@
     }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, []);
     useEffect(() => { const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => Sref.current); }, []);
     useEffect(() => { const r = document.documentElement, p = S.prefs || {}; r.classList.toggle('easy', !!p.easy); r.classList.toggle('big', !!p.big); r.classList.toggle('calm', !!p.calm); QI.calm = !!p.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; QI.vol = QI.loud(p.vol); QI.tune && QI.tune.volume(QI.loud(p.mvol)); QI._sfx = sfx; }, [S.prefs]);
+    useEffect(() => { QI.Cloud.hook({ get: () => Sref.current, up, toast, set: n => { save(n); setS(n); } }); if (S.on) QI.Cloud.sync({ fetch: 1 }); }, []);
+    useEffect(() => { if (S.on) QI.Cloud.changed(); }, [S]);
     const value = useMemo(() => ({ S, up, go, toast, sfx, reset: () => { const f = migrate(fresh()); save(f); setS(f); } }), [S, up, go, toast, sfx]);
-    return html`<${Ctx.Provider} value=${value}>${children}<${Toasts} toasts=${toasts} /></${Ctx.Provider}>`;
+    return html`<${Ctx.Provider} value=${value}>${children}<${QI.OfflineNote} /><${Toasts} toasts=${toasts} /></${Ctx.Provider}>`;
   };
   function Toasts({ toasts }) {
     return html`<div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-5 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 pointer-events-none w-[min(92vw,480px)]" role="status" aria-live="polite">
@@ -409,7 +413,7 @@
     const ok = ((set && set.questions) || []).filter(QI.playable), qs = ok.length ? ok : D.MY_SETS[0].questions;
     return () => { if (i >= order.length) { const last = order[order.length - 1]; order = shuffle(qs.map((_, k) => k)); if (order.length > 1 && order[0] === last) order.push(order.shift()); i = 0; } return QI.deal(qs[order[i++]]); };
   };
-  QI.findSet = (S, id) => id === 'check' && S.ctx.checkSet ? S.ctx.checkSet : id === 'live' && QI.Net.set ? QI.Net.set : id === 'shared' && S.ctx.sharedSet ? S.ctx.sharedSet : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0];
+  QI.findSet = (S, id) => id === 'check' && S.ctx.checkSet ? S.ctx.checkSet : id === 'live' && QI.Net.set ? QI.Net.set : id === 'shared' && S.ctx.sharedSet ? S.ctx.sharedSet : id === 'review' && S.ctx.reviewSet ? S.ctx.reviewSet : S.sets.find(s => s.id === id) || S.discover.find(s => s.id === id) || S.sets[0] || S.discover[0];
 
   // "CleverPenguin" can break onto two lines instead of being cut off
   QI.wrapName = n => String(n).replace(/([a-z])([A-Z])/g, '$1\u200B$2');

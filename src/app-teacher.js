@@ -20,12 +20,12 @@
     return html`<div className="relative">
       <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + name}><${QI.Blook} id="owl" className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[160px] truncate">${name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
       ${open && html`<div className="absolute right-0 mt-2 w-60 card p-2 z-40 pop-in" onMouseLeave=${() => setOpen(false)}>
-        <button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { s.auth = { role: 'student', user: s.me.name, acct: s.auth.acct }; QI.homeClass(s); }); go('play'); toast('Now looking at the student side.'); }}><${QI.Icon} n="Smile" size=${18} />Switch to student view</button>
+        <button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { if (s.on) { s.me.classes = QI.myClasses(s).map(c => c.id); s.auth = { ...s.auth, role: 'student', look: 1 }; } else s.auth = { role: 'student', user: s.me.name, acct: s.auth.acct }; QI.homeClass(s); }); go('play'); toast('Now looking at the student side.'); }}><${QI.Icon} n="Smile" size=${18} />Switch to student view</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setPrefs(true); }}><${QI.Icon} n="Settings" size=${18} />Settings</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setFiles(true); }}><${QI.Icon} n="Download" size=${18} />Your saved work</button>
         ${S.auth.acct && !S.auth.demo && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setAcc(true); }}><${QI.Icon} n="User" size=${18} />Account</button>`}
         <a href="#help" className="menu-item" onClick=${() => setOpen(false)}><${QI.Icon} n="CircleHelp" size=${18} />Help</a>
-        <button type="button" className="menu-item text-[#C43D3D]" onClick=${() => { setOpen(false); up(QI.signOut); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
+        <${QI.SavedLine} /><button type="button" className="menu-item text-[#C43D3D]" onClick=${() => { setOpen(false); QI.logOut(up); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
       </div>`}
       <${QI.SettingsModal} open=${prefs} onClose=${() => setPrefs(false)} />
       ${acc && S.auth && html`<${QI.AccountModal} onClose=${() => setAcc(false)} />`}
@@ -73,12 +73,13 @@
   const CCOLS = [['#18808A', 'Sea'], ['#0F5F69', 'Deep sea'], ['#2A74B0', 'Sky'], ['#E9AE36', 'Gold'], ['#2C9FA9', 'Palm'], ['#8A5A2B', 'Wood'], ['#B8452C', 'Coral'], ['#3F4659', 'Night']];
   function ClassForm({ open, onClose, edit }) {
     const { S, up, go, sfx, toast } = QI.useApp();
-    const [name, setName] = useState(''), [icon, setIcon] = useState('Calculator'), [color, setColor] = useState(CCOLS[1][0]), [theme, setTheme] = useState('tropical'), [err, setErr] = useState('');
+    const [busy, setBusy] = useState(false), [name, setName] = useState(''), [icon, setIcon] = useState('Calculator'), [color, setColor] = useState(CCOLS[1][0]), [theme, setTheme] = useState('tropical'), [err, setErr] = useState('');
     React.useEffect(() => { if (open) { setErr(''); setName(edit ? edit.name : ''); setIcon(edit ? edit.icon : 'Calculator'); setColor(edit ? edit.color : CCOLS[1][0]); setTheme(edit ? edit.theme || 'tropical' : 'tropical'); } }, [open]);
-    const save = e => {
-      e.preventDefault(); const n = name.trim();
+    const save = async e => {
+      e.preventDefault(); const n = name.trim().replace(/[<>"&]/g, ''); if (busy) return;
       if (n.length < 2) { sfx('bad'); setErr('Give the class a name.'); return; }
       if (edit) { up(s => { Object.assign(s.cls, { name: n, icon, color, theme }); }); toast('Class updated.', 'good'); onClose(); return; }
+      if (S.on) { setErr(''); setBusy(true); const r = await QI.Cloud.newClass({ name: n, icon, color, theme }); setBusy(false); if (r.err) { sfx('bad'); setErr(r.err); return; } sfx('win'); toast(`${n} is ready. The class code is ${r.code}.`, 'good'); go('class', { ctab: 'island' }); onClose(); return; }
       const id = 'c' + Date.now(), code = QI.newClassCode(S);
       up(s => { s.classes.push({ id, owner: QI.ownerKey(s), teacher: s.auth.user, name: n, icon, color, theme, posts: [], asks: [], decos: [], code, built: [], current: 'windmill', bricks: 0, need: 500, reward: '', roster: [] }); QI.setClass(s, id); });
       sfx('win'); toast(`${n} is ready. The class code is ${code}.`, 'good'); go('class'); onClose();
@@ -90,7 +91,7 @@
         <div><div className="font-bold text-ink mb-2">Color</div><div className="grid grid-cols-8 gap-2">${CCOLS.map(([c, n]) => html`<button key=${c} type="button" aria-label=${n} aria-pressed=${color === c} onClick=${() => setColor(c)} className="h-11 rounded-xl grid place-items-center text-white focus-ring" style=${{ background: c }}>${color === c && html`<${QI.Icon} n="Check" size=${22} />`}</button>`)}</div></div>
         <div><div className="font-bold text-ink mb-2">Class island</div><div className="grid grid-cols-4 gap-2">${D.ISLES.map(i => html`<button key=${i.id} type="button" aria-pressed=${theme === i.id} onClick=${() => setTheme(i.id)} className=${cx('rounded-xl overflow-hidden border-[3px] focus-ring text-center', theme === i.id ? 'border-brand' : 'border-transparent')}><${QI.Svg} svg=${A.miniIsland({ n: 'island', xp: 1100, theme: i.id, blook: 'owl', items: [] })} className="w-full aspect-[120/84]" /><span className="block text-sm font-bold text-ink py-1">${i.n}</span></button>`)}</div></div>
         ${err && html`<p role="alert" className="text-[#C43D3D] font-bold">${err}</p>`}
-        <${QI.Btn} kind="purple" size="lg" type="submit" className="w-full">${edit ? 'Save' : 'Make the class'}</${QI.Btn}>
+        <${QI.Btn} kind="purple" size="lg" type="submit" className="w-full">${busy ? 'One moment\u2026' : edit ? 'Save' : 'Make the class'}</${QI.Btn}>
       </form></${QI.Modal}>`;
   }
   const NoClass = () => html`<div className="card p-8 max-w-xl mx-auto text-center grid gap-4 justify-items-center"><${QI.Svg} svg=${A.itemSvg('palm')} className="w-20 h-28" /><h2 className="font-display font-bold text-2xl text-ink">Make your first class</h2><p className="text-slate-600 font-semibold">You get a class code to share. Students join once and stay in all year, and the class grows an island together.</p><${QI.Btn} kind="purple" size="lg" icon="Plus" onClick=${() => QI._newClass()}>New class</${QI.Btn}></div>`;
@@ -99,7 +100,7 @@
     const mine = QI.myClasses(S);
     return html`<${QI.TeacherShell} title="Classes">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5"><h1 className="letter text-[40px] sm:text-[52px] leading-none text-ink">Your classes</h1>${mine.length > 0 && html`<${QI.Btn} kind="purple" icon="Plus" onClick=${() => QI._newClass()}>New class</${QI.Btn}>`}</div>
-      ${mine.length ? html`<${QI.Desk} /><${QI.StartList} />` : html`<${QI.StartList} /><${QI.Desk} />`}
+      <${QI.MoveOnline} />${mine.length ? html`<${QI.Desk} /><${QI.StartList} />` : html`<${QI.StartList} /><${QI.Desk} />`}
       ${mine.length ? html`<div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">${mine.map(c => html`<${QI.ClassCard} key=${c.id} c=${c} onOpen=${() => { up(s => QI.setClass(s, c.id)); go('class'); }} foot=${html`<span className="text-ink">Code <span className="font-display tracking-wider">${c.code}</span></span>`} />`)}</div>` : (S.startOff || {})[QI.ownerKey(S)] ? html`<${NoClass} />` : ''}
       <${QI.NeedsLook} /><${QI.Archived} />
     </${QI.TeacherShell}>`;
@@ -114,7 +115,7 @@
     if (!set && !own) return null;
     const from = open === 'now' ? iso(0) : open === 'tom' ? iso(1) : openDay || iso(0), after = n => { const d = new Date(from + 'T12:00'); d.setDate(d.getDate() + n); return QI.localDate(d); }, due = days === 'day' ? dueDay : after(days), bad = !due || due < from;
     const nice = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }), goalText = aim === null ? (own ? '' : set.aim || '') : aim;
-    const save = () => { if (bad) { sfx('bad'); toast('The due date has to come after the day it opens.', 'bad'); return; } const n = own ? 'Water your garden' : set.title; up(s => { s.assign.unshift({ id: 'a' + Date.now(), setId: own ? null : set.id, title: n, mode: own ? 'garden' : mode, due, goal, cls, at: Date.now(), ...(from > iso(0) ? { open: from } : {}), ...(goalText.trim() ? { aim: goalText.trim() } : {}) }); }); sfx('win'); toast(`${from > iso(0) ? `Scheduled for ${nice(from)}` : 'Assigned'}: \u201c${n}\u201d for ${(mine.find(c => c.id === cls) || {}).name}.`, 'good'); onClose(); };
+    const save = () => { if (bad) { sfx('bad'); toast('The due date has to come after the day it opens.', 'bad'); return; } const n = own ? 'Water your garden' : set.title; up(s => { s.assign.unshift({ id: QI.newId(s, 'a'), setId: own ? null : set.id, title: n, mode: own ? 'garden' : mode, due, goal, cls, at: Date.now(), ...(from > iso(0) ? { open: from } : {}), ...(goalText.trim() ? { aim: goalText.trim() } : {}) }); }); sfx('win'); toast(`${from > iso(0) ? `Scheduled for ${nice(from)}` : 'Assigned'}: \u201c${n}\u201d for ${(mine.find(c => c.id === cls) || {}).name}.`, 'good'); onClose(); };
     return html`<${QI.Modal} open onClose=${onClose} title="Give homework" footer=${html`<${QI.Btn} kind="white" onClick=${onClose}>Cancel</${QI.Btn}><${QI.Btn} kind="purple" icon="CalendarDays" disabled=${!cls} onClick=${save}>${from > iso(0) ? 'Schedule it' : 'Assign'}</${QI.Btn}>`}>
       <div className="grid gap-5">
         <${QI.Seg} label="What kind" value=${own} onChange=${setOwn} options=${[[false, 'A question set'], [true, 'Their own mistakes']]} />
@@ -125,7 +126,7 @@
         <div><div className="font-bold text-ink mb-2">Opens</div><${QI.Seg} label="Opens" value=${open} onChange=${setOpen} options=${[['now', 'Right away'], ['tom', 'Tomorrow'], ['day', 'Pick a day']]} />${open === 'day' && html`<label className="field mt-2" htmlFor="aopen"><span className="sr-only">Day it opens</span><input id="aopen" type="date" min=${iso(0)} value=${openDay} onInput=${e => setOpenDay(e.target.value)} /></label>`}</div>
         <div><div className="font-bold text-ink mb-2">Due</div><${QI.Seg} label="Due" value=${days} onChange=${setDays} options=${[[1, 'Next day'], [3, '3 days'], [7, '1 week'], ['day', 'Pick a day']]} />${days === 'day' && html`<label className="field mt-2" htmlFor="adue"><span className="sr-only">Day it\u2019s due</span><input id="adue" type="date" min=${from} value=${dueDay} onInput=${e => setDueDay(e.target.value)} /></label>`}<p className=${cx('text-sm mt-1.5', bad ? 'text-[#C43D3D] font-bold' : 'text-slate-600')}>${bad ? 'The due date has to come after the day it opens.' : `Due ${nice(due)}.`}</p></div>
         <div><div className="font-bold text-ink mb-2">Questions to answer</div><${QI.Seg} label="Questions to answer" value=${goal} onChange=${setGoal} options=${[[5, '5'], [10, '10'], [20, '20']]} /></div>
-        <p className="text-sm text-slate-600">Homework only reaches students who use this same browser for now. For practice on their own devices, use Share on the set and send the link.</p>
+        <p className="text-sm text-slate-600">${S.on ? 'Students get it on their own devices, and you see what they answered.' : 'Without an online account, homework only reaches students who use this same browser. For practice on their own devices, use Share on the set and send the link.'}</p>
       </div>
     </${QI.Modal}>`;
   }
@@ -288,7 +289,7 @@
     const openRef = useRef(null);
     const list = QI.classList(S);
     const copyCode = async () => { try { await navigator.clipboard.writeText(S.cls.code); toast('Class code copied.', 'good'); } catch (e) { toast('The class code is ' + S.cls.code); } };
-    const newCode = () => { const c = QI.newClassCode(S); up(s => { s.cls.code = c; }); sfx('pop'); toast('New class code: ' + c + '. Students already in the class stay in.'); };
+    const newCode = async () => { let c = null; if (S.on) { const r = await QI.Cloud.newCode(S.cls.id); if (r.err) { sfx('bad'); toast(r.err, 'bad'); return; } c = r.code; } else { c = QI.newClassCode(S); up(s => { s.cls.code = c; }); } sfx('pop'); toast('New class code: ' + c + '. Students already in the class stay in.'); };
     const [play, setPlay] = useState(false); const [edit, setEdit] = useState(false), [del, setDel] = useState(false), [hw, setHw] = useState(false);
     const tab = S.ctx.ctab || 'island', setTab = v => { sfx('pop'); up(s => { s.ctx.ctab = v; s.ctx.hwId = null; s.ctx.stu = null; }); };
     const putAway = () => { up(s => { s.cls.archived = true; QI.homeClass(s); }); sfx('pop'); toast(`${c.name} is put away. You can bring it back from Classes.`); go('classes'); };
@@ -300,7 +301,7 @@
             <h2 className="font-display font-bold text-xl text-ink">Class code</h2>
             <div className="flex items-center gap-2 flex-wrap"><span className="h-14 px-5 rounded-2xl bg-brand/10 text-brand font-display font-bold text-3xl tracking-[0.18em] grid place-items-center">${S.cls.code}</span>
               <${QI.Btn} kind="white" size="sm" icon="Copy" onClick=${copyCode}>Copy</${QI.Btn}><${QI.Btn} kind="white" size="sm" icon="RefreshCw" onClick=${newCode}>New code</${QI.Btn}></div>
-            <p className="text-sm text-slate-600">For now, class codes only work in this browser, so students on their own devices can’t use one yet. To play with them today, host a game and share its Game ID, or share a set by link.</p>
+            <p className="text-sm text-slate-600">${S.on ? 'Students make an account on their own device, tap Join a class and type this code. They only do it once.' : QI.Cloud.known() ? 'This code only works in this browser. Make an account to get one that works on every device.' : 'For now, class codes only work in this browser, so students on their own devices can’t use one yet. To play with them today, host a game and share its Game ID, or share a set by link.'}</p>
           </section>`;
     return html`<${QI.TeacherShell} title=${c.name}>
       <${QI.ClassPicker} />

@@ -17,7 +17,7 @@
     const { S, up, sfx, toast } = QI.useApp();
     const c = S.cls, me = S.me, gifts = Object.keys(me.deco || {}).filter(k => me.deco[k] > 0 && !QI.isStatue(k));
     const give = (k, n) => { sfx('coin'); up(s => { const q = Math.min(n, s.me.mats[k] || 0); s.me.mats[k] -= q; QI.addBricks(s, s.cls.id, q * 2); QI.quest(s, 'give', q); }); };
-    const put = id => { sfx('pop'); up(s => { s.me.deco[id]--; s.cls.decos.push({ id, by: s.me.name }); s.cls.decos = s.cls.decos.slice(-6); }); toast(`Your ${D.thing(id).n.toLowerCase()} is on the class island now.`, 'good'); };
+    const put = id => { sfx('pop'); up(s => { s.me.deco[id]--; s.cls.decos.push({ id, by: s.me.name }); QI.tellClass(s, s.cls.id, { gift: id }); s.cls.decos = s.cls.decos.slice(-6); }); toast(`Your ${D.thing(id).n.toLowerCase()} is on the class island now.`, 'good'); };
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="Help build">
       <div className="grid gap-6">
         ${c.current ? html`<div><div className="flex items-center gap-4"><${QI.Svg} svg=${A.itemSvg(c.current)} className="w-20 h-28 shrink-0" /><div className="flex-1 min-w-0"><div className="font-display font-bold text-xl text-ink">${D.BUILDS[c.current]}</div><p className="text-slate-600 font-semibold">${c.need - c.bricks} bricks to go. One material makes 2 bricks.</p><div className="mt-2"><${QI.Bar} pct=${c.bricks / c.need * 100} color="#F2A93B" h="h-4" label="Class build" /></div></div></div>
@@ -29,7 +29,7 @@
   function NextModal({ open, onClose }) {
     const { S, up, sfx } = QI.useApp();
     const left = QI.nextBuilds(S.cls);
-    return html`<${QI.Modal} open=${open} onClose=${onClose} title="What should the class build?"><p className="text-slate-600 font-semibold mb-4">Bricks you already have carry over.</p><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">${left.map(b => html`<button key=${b} type="button" aria-pressed=${S.cls.current === b} onClick=${() => { sfx('pop'); up(s => { s.cls.current = b; if (s.cls.bricks >= s.cls.need) s.cls.bricks = 0; }); onClose(); }} className=${cx('rounded-2xl p-3 text-center border-2 focus-ring', S.cls.current === b ? 'border-brand bg-brand/5' : 'border-slate-200 hover:border-slate-300')}><${QI.Svg} svg=${A.itemSvg(b)} className="w-20 h-28 mx-auto" /><span className="font-display font-bold text-ink">${D.BUILDS[b]}</span></button>`)}</div></${QI.Modal}>`;
+    return html`<${QI.Modal} open=${open} onClose=${onClose} title="What should the class build?"><p className="text-slate-600 font-semibold mb-4">Bricks you already have carry over.</p><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">${left.map(b => html`<button key=${b} type="button" aria-pressed=${S.cls.current === b} onClick=${() => { sfx('pop'); up(s => { s.cls.current = b; if (s.cls.bricks >= s.cls.need) s.cls.bricks = 0; QI.classPick(s, { current: b }); }); onClose(); }} className=${cx('rounded-2xl p-3 text-center border-2 focus-ring', S.cls.current === b ? 'border-brand bg-brand/5' : 'border-slate-200 hover:border-slate-300')}><${QI.Svg} svg=${A.itemSvg(b)} className="w-20 h-28 mx-auto" /><span className="font-display font-bold text-ink">${D.BUILDS[b]}</span></button>`)}</div></${QI.Modal}>`;
   }
   QI.ClassBuild = function ClassBuild() {
     const { S, up, sfx, toast } = QI.useApp();
@@ -51,7 +51,7 @@
     const who = to || (list[0] && list[0].n) || '';
     const send = e => {
       e.preventDefault(); const m = kind === 'post' ? text.trim() : why; if (!m || (kind === 'shout' && !who)) { sfx('bad'); return; }
-      up(s => { s.cls.posts.unshift({ id: 'p' + Date.now(), kind, to: kind === 'shout' ? who : '', text: m, at: Date.now() }); s.cls.posts = s.cls.posts.slice(0, 30); if (kind === 'shout' && QI.inClass(s, s.cls.id) && s.me.name === who) s.me.tokens += 5; });
+      up(s => { s.cls.posts.unshift({ id: QI.newId(s, 'p'), kind, to: kind === 'shout' ? who : '', text: m, at: Date.now() }); s.cls.posts = s.cls.posts.slice(0, 30); if (kind === 'shout' && QI.inClass(s, s.cls.id) && s.me.name === who) s.me.tokens += 5; });
       sfx('win'); toast(kind === 'post' ? 'Posted to the class.' : `Shout-out sent to ${who}, with 5 coins.`, 'good'); setText(''); onClose();
     };
     return html`<${QI.Modal} open=${open} onClose=${onClose} title="Post to the class"><form onSubmit=${send} className="grid gap-4">
@@ -76,7 +76,7 @@
     const { S, up, sfx, toast } = QI.useApp();
     const [q, setQ] = useState('');
     const mine = (S.cls.asks || []).filter(a => a.who === S.me.name);
-    const send = e => { e.preventDefault(); const m = q.trim(); if (m.length < 3) { sfx('bad'); return; } up(s => { s.cls.asks.unshift({ id: 'q' + Date.now(), who: s.me.name, blook: s.me.blook, q: m, at: Date.now(), a: '' }); }); setQ(''); sfx('join'); toast('Sent to ' + S.cls.teacher + '.', 'good'); };
+    const send = e => { e.preventDefault(); const m = q.trim(); if (m.length < 3) { sfx('bad'); return; } up(s => { s.cls.asks.unshift({ id: QI.newId(s, 'q'), who: s.me.name, blook: s.me.blook, q: m, at: Date.now(), a: '' }); }); setQ(''); sfx('join'); toast('Sent to ' + S.cls.teacher + '.', 'good'); };
     return html`<${QI.Modal} open=${open} onClose=${onClose} title=${'Ask ' + S.cls.teacher}><form onSubmit=${send} className="grid gap-3"><label className="field" htmlFor="askq">Your question<textarea id="askq" rows="3" maxLength="240" className="!h-auto py-3" value=${q} onInput=${e => setQ(e.target.value)} placeholder="I got stuck on the one about\u2026"></textarea></label><p className="text-sm text-slate-600 font-semibold">Only your teacher can see this.</p><${QI.Btn} kind="purple" size="lg" type="submit">Send</${QI.Btn}></form>
       ${mine.length > 0 && html`<ul className="grid gap-3 mt-5">${mine.map(a => html`<li key=${a.id} className="rounded-xl bg-slate-100 p-3"><p className="font-bold text-ink break-words">${a.q}</p>${a.a ? html`<p className="mt-2 text-ink break-words"><b className="text-[#0F5F69]">${S.cls.teacher}:</b> ${a.a}</p>` : html`<p className="text-sm text-slate-600 font-semibold mt-1">Waiting for an answer</p>`}</li>`)}</ul>`}
     </${QI.Modal}>`;
@@ -123,6 +123,6 @@
     const { S, up, go, sfx } = QI.useApp();
     const r = QI.classRoom(S, S.cls.id); if (!r) return null;
     const m = QI.modeOf(r.mode), set = QI.findSet(S, r.setId);
-    return html`<div className="rounded-2xl bg-sun p-4 sm:px-6 flex flex-wrap items-center gap-4 mb-5" role="status"><${QI.Pic} n=${m.icon} size=${48} className="shrink-0" /><div className="flex-1 min-w-[180px]"><div className="font-display font-bold text-xl text-ink">${S.cls.teacher} is hosting ${m.n}</div><div className="font-bold text-ink">${set.title}</div></div><${QI.Btn} kind="purple" size="lg" icon="Play" onClick=${() => { sfx('join'); up(s => { s.ctx.joinName = s.me.name; }); go('join', { joinCode: r.code, joinStep: 'blook' }); }}>Join</${QI.Btn}></div>`;
+    return html`<div className="rounded-2xl bg-sun p-4 sm:px-6 flex flex-wrap items-center gap-4 mb-5" role="status"><${QI.Pic} n=${m.icon} size=${48} className="shrink-0" /><div className="flex-1 min-w-[180px]"><div className="font-display font-bold text-xl text-ink">${S.cls.teacher} is hosting ${m.n}</div><div className="font-bold text-ink">${r.title || set.title}</div></div><${QI.Btn} kind="purple" size="lg" icon="Play" onClick=${() => { sfx('join'); up(s => { s.ctx.joinName = s.me.name; }); go('join', { joinCode: r.code, joinStep: 'blook' }); }}>Join</${QI.Btn}></div>`;
   };
 })();

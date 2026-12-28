@@ -53,8 +53,8 @@
   /* ---------- a class learns together: right answers feed its landmarks, its size and its weekly goal ---------- */
   QI.classLearn = (s, id, subj, n) => {
     const c = s.cls.id === id ? s.cls : s.classes.find(x => x.id === id); if (!c || c.id == null || n <= 0) return;
-    c.marks = c.marks || {}; c.marks[subj] = (c.marks[subj] || 0) + n; c.total = (c.total || 0) + n;
-    const g = c.goal; if (g && !g.done && (!g.subj || g.subj === subj)) { g.got += n; if (g.got >= g.need) { g.got = g.need; g.done = Date.now(); c.posts.unshift({ id: 'p' + Date.now(), kind: 'goal', to: '', text: `We did it! ${g.need} right answers${g.subj ? ' in ' + g.subj : ''}.${g.reward ? ' Reward: ' + g.reward : ''}`, at: Date.now() }); if (QI.inClass(s, id)) s.me.tokens += 20; } }
+    QI.tellClass(s, id, { learned: n, subj }); c.marks = c.marks || {}; c.marks[subj] = (c.marks[subj] || 0) + n; c.total = (c.total || 0) + n;
+    const g = c.goal; if (g && !g.done && (!g.subj || g.subj === subj)) { g.got += n; if (g.got >= g.need) { g.got = g.need; g.done = Date.now(); c.posts.unshift({ id: 'p' + Date.now(), kind: 'goal', to: '', text: `We did it! ${g.need} right answers${g.subj ? ' in ' + g.subj : ''}.${g.reward ? ' Reward: ' + g.reward : ''}`, at: Date.now() }); if (QI.inClass(s, id) && QI.once(s.me, 'g' + id + g.at)) s.me.tokens += 20; } }
   };
 
   /* ---------- pay and record: the one place a finished (or left) game turns into progress ---------- */
@@ -63,7 +63,7 @@
     const got = ((me.days || {})[dayNum()] || {}).coins || 0, raw = right * 3 + hard + (right >= 3 ? (win ? 15 : 4) : 0) + (best >= 3 ? best : 0);
     return { right, tries: answers.length, coins: Math.max(0, Math.min(raw, CAP - got)), capped: raw > CAP - got, xp: right * 10 + hard * 5 + (right >= 3 ? 20 : 0), mats: QI.earnMats(subject, right + hard), streakBonus: best >= 3 ? best : 0 };
   };
-  QI.record = (s, { answers, set, mode, win, best, pay, hw, cls }) => {
+  QI.record = (s, { answers, set, mode, win, best, pay, hw, cls, hosted }) => {
     const me = s.me, day = QI.today_(me), subj = set.subject || 'Math'; let fixed = 0;
     answers.forEach(a => { if (track(me, { ...a, subj: a.subj || subj })) fixed++; });
     const first = !day.sailed && mode !== 'visitor', weeks = QI.myClassesOf(s).map(c => QI.weekOf(c.id === s.cls.id ? s.cls : c)).filter(Boolean);
@@ -75,13 +75,14 @@
     if (answers.length) { me.results.unshift({ id: 'r' + Date.now(), title: set.title, subj, mode, at: Date.now(), right: pay.right, tries: pay.tries, log: log.slice(0, 40), hw: hw || null }); me.results = me.results.slice(0, 30); }
     QI.quest(s, 'right', pay.right); QI.quest(s, 'subj', pay.right, subj); QI.quest(s, 'row', best || 0); if (pay.right) QI.quest(s, 'games', 1); if (fixed) QI.quest(s, 'fix', fixed);
     // every class this student is in gets the wind from this game, and the animal they're looking for gets closer
-    if (answers.length && mode !== 'visitor') { if (answers.length >= 3) day.sailed = 1; QI.myClassesOf(s).forEach(c => QI.sail(s, c.id, QI.windFor({ tries: pay.tries, right: pay.right, fixed, first, subj, week: QI.weekOf(c.id === s.cls.id ? s.cls : c) }), me.name)); }
+    // (a game the teacher hosted for a class already gives that class its wind, from the teacher's screen)
+    if (answers.length && mode !== 'visitor') { if (answers.length >= 3) day.sailed = 1; QI.myClassesOf(s).filter(c => c.id !== hosted).forEach(c => QI.sail(s, c.id, QI.windFor({ tries: pay.tries, right: pay.right, fixed, first, subj, week: QI.weekOf(c.id === s.cls.id ? s.cls : c) }), me.name)); }
     QI.petStep(s, pay.right, subj, weeks.some(w => w.k === 'animals'));
     let doneHw = false; const a = hw && s.assign.find(x => x.id === hw);
     if (a) {
       const id = a.cls || 'c1', p = me.hwp[a.id] = me.hwp[a.id] || { log: [] }; p.log = p.log.concat(log);
       QI.addBricks(s, id, pay.right); QI.classLearn(s, id, subj, pay.right);
-      if (p.log.length >= a.goal) { doneHw = true; const first = !me.hw[a.id]; s.subs = s.subs || []; s.subs.unshift({ id: 'u' + Date.now(), hw: a.id, cls: id, sid: 'me', who: me.name, blook: me.blook, at: Date.now(), right: p.log.filter(l => l.ok).length, tries: p.log.length, log: p.log.slice(0, 60), note: '' }); me.hw[a.id] = true; me.hwp[a.id] = { log: [] }; if (first) { me.tokens += 10; QI.quest(s, 'hw', 1); } }
+      if (p.log.length >= a.goal) { doneHw = true; const first = !me.hw[a.id]; s.subs = s.subs || []; s.subs.unshift({ id: QI.newId(s, 'u'), hw: a.id, cls: id, sid: 'me', who: me.name, blook: me.blook, at: Date.now(), right: p.log.filter(l => l.ok).length, tries: p.log.length, log: p.log.slice(0, 60), note: '' }); me.hw[a.id] = true; me.hwp[a.id] = { log: [] }; if (first) { me.tokens += 10; QI.quest(s, 'hw', 1); } }
     } else if (cls && QI.inClass(s, cls)) { QI.addBricks(s, cls, pay.right); QI.classLearn(s, cls, subj, pay.right); }
     return { fixed, doneHw };
   };
@@ -129,7 +130,7 @@
   };
   QI.Study = function Study() {
     const { S, up, go, sfx, toast } = QI.useApp();
-    const st = S.ctx.study || { kind: 'calm', setId: S.sets[0].id }, isStu = S.auth.role === 'student';
+    const st = S.ctx.study || { kind: 'calm', setId: S.discover[0].id }, isStu = S.auth.role === 'student';
     const set = useMemo(() => st.kind === 'fix' ? { title: st.hw ? 'Homework' : 'Questions you missed before', subject: null, questions: st.hw ? gardenHw(S, S.assign.find(a => a.id === st.hw)) : (st.qs || QI.due(S.me).map(m => m.q)).slice(0, 10) } : QI.findSet(S, st.setId), []);
     const hwA = st.hw && S.assign.find(a => a.id === st.hw);
     const want = st.kind === 'fix' ? set.questions.length : Math.min(hwA ? QI.hwLeft(S, hwA) || hwA.goal : 10, Math.max(set.questions.filter(QI.playable).length, hwA ? 99 : 0));

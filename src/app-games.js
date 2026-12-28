@@ -25,7 +25,7 @@
 
   QI.GameScreen = function GameScreen() {
     const { S, up, go, toast, sfx } = QI.useApp();
-    const G0 = S.ctx.game || { setId: S.sets[0].id, mode: 'classic', solo: true, back: 'play' };
+    const G0 = S.ctx.game || { setId: S.discover[0].id, mode: 'classic', solo: true, back: 'play' };
     const set = QI.findSet(S, G0.setId), mode = QI.modeOf(G0.mode), M = mode.id, P = QI.PLUG[M];   // P: a game from app-new-games.js
     const isStudent = S.auth && S.auth.role === 'student';
     // LV: a real game, with the other players and the clock coming from the teacher's page
@@ -95,7 +95,7 @@
       const answers = g.answers || []; if (!isStudent || !answers.length || g.paid || (LV && !net.opt.rw)) return null; g.paid = true;
       const keep = P ? s => { if (P.keep) P.keep(s, g.px, win); } : M === 'case' ? s => { s.me.cases = (s.me.cases || 0) + g.cs.solved; } : M === 'stack' ? s => { s.me.stack = Math.max(s.me.stack || 0, g.tw.floors.length); } : () => {};
       const pay = QI.payout(S.me, { answers, win, best: g.best, subject: set.subject });
-      up(s => QI.withTrophies(s, () => { keep(s); QI.record(s, { answers, set, mode: M, win, best: g.best, pay, hw: G0.hw, cls: G0.cls }); }, quiet ? null : toast));
+      up(s => QI.withTrophies(s, () => { keep(s); QI.record(s, { answers, set, mode: M, win, best: g.best, pay, hw: G0.hw, cls: G0.cls, hosted: LV ? (QI.Net.info || {}).c : null }); }, quiet ? null : toast));
       return pay;
     };
 

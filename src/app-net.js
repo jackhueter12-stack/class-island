@@ -63,7 +63,7 @@
     });
   }
   const uniq = n => { const has = x => [...N.players.values()].some(p => p.n.toLowerCase() === x.toLowerCase()); if (!has(n)) return n; for (let i = 2; i < 99; i++) if (!has(n + i)) return n + i; return QI.funName(); };
-  const about = () => ({ t: 'info', mode: N.info.mode, title: N.info.title, live: N.phase === 'live', late: N.info.opt.late, rn: N.info.opt.rn });
+  const about = () => ({ t: 'info', mode: N.info.mode, title: N.info.title, live: N.phase === 'live', late: N.info.opt.late, rn: N.info.opt.rn, c: N.info.cls || undefined });
   const welcome = (p, c) => send(c, { t: 'in', id: p.id, n: p.n, mode: N.info.mode, set: { ...N.info.set, questions: N.info.set.questions.filter(QI.playable).map(packQ) }, opt: N.info.opt, live: N.phase === 'live', s: p.score, left: N.left, paused: N.paused });
   function greet(c) {
     let p = null, n = 0, t0 = Date.now(); const bye = why => { send(c, { t: 'no', why }); setTimeout(() => { try { c.close(); } catch (e) { } }, 400); };
@@ -80,7 +80,7 @@
         if (!old && N.players.size >= MAX) return bye('full');
         if (old) { p = old; if (p.conn && p.conn !== c) try { p.conn.close(); } catch (e) { } }
         else { let name = N.info.opt.rn ? '' : str(m.n, 16); if (name.length < 2 || N.rude(name)) name = QI.funName(); p = { id: 'p' + Math.random().toString(36).slice(2, 9), key, n: uniq(name), score: 0, right: 0, tries: 0, x: 1, streak: 0, best: 0 }; N.players.set(p.id, p); }
-        Object.assign(p, { conn: c, on: true, seen: Date.now(), blook: animal(m.b) });
+        Object.assign(p, { conn: c, on: true, seen: Date.now(), blook: animal(m.b), u: N.info.cls && QI.Cloud.isId(m.u) ? m.u : undefined });
         welcome(p, c);
         tell({ t: 'join', p, back: !!old }); return;
       }
@@ -153,10 +153,11 @@
     if (Date.now() - lostAt > 28000) { N.state = 'over'; tell({ t: 'hostgone' }); return; }
     again = setTimeout(() => link(null), 2200);
   }
-  N.hello = (n, b) => { const s = seat(), key = s.code === N.code && s.key || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); N.me = { n, b, key }; saveSeat({ code: N.code, key, n, b }); const at = epoch, say = k => { if (at !== epoch || N.state === 'in' || k > 6) return; send(conn, { t: 'hi', key, n, b }); setTimeout(() => say(k + 1), 1500); }; say(0); };
+  // u: a student's account, only told to a game hosted for a class they're in, so the report knows which Maya this is
+  N.hello = (n, b, u) => { const s = seat(), key = s.code === N.code && s.key || Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); N.me = { n, b, key, u }; saveSeat({ code: N.code, key, n, b }); const at = epoch, say = k => { if (at !== epoch || N.state === 'in' || k > 6) return; send(conn, { t: 'hi', key, n, b, u }); setTimeout(() => say(k + 1), 1500); }; say(0); };
   function hear(m, end) {
     if (!m) return;
-    if (m.t === 'info') { const mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; N.info = { mode, title: str(m.title, 80), live: !!m.live, late: m.late !== false, rn: !!m.rn }; if (N.state === 'lost') { N.hello(N.me.n, N.me.b); return; } N.state = 'found'; if (end) end(m.live && m.late === false && seat().code !== N.code ? 'late' : null); return; }
+    if (m.t === 'info') { const mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; N.info = { mode, title: str(m.title, 80), live: !!m.live, late: m.late !== false, rn: !!m.rn, c: QI.Cloud.isId(m.c) ? m.c : null }; if (N.state === 'lost') { N.hello(N.me.n, N.me.b, N.me.u); return; } N.state = 'found'; if (end) end(m.live && m.late === false && seat().code !== N.code ? 'late' : null); return; }
     if (m.t === 'in' && N.state === 'in') return;
     if (m.t === 'in') { const o = m.opt || {}, back = N.state === 'lost'; N.state = 'in'; N.me = { ...N.me, id: str(m.id, 12), n: str(m.n, 20) }; N.mode = D.MODES.some(x => x.id === m.mode) ? m.mode : 'classic'; if (!back || !N.set) N.set = cleanSet(m.set || {}); N.opt = { rw: o.rw !== false, show: o.show !== false, goal: num(o.goal) || null, pv: !!o.pv, n: num(o.n, 20) || null, qf: !!o.qf }; N.left = m.left === null || m.left === undefined ? null : num(m.left); N.paused = !!m.paused; if (!back) N.start = num(m.s); last = ''; if (m.live) { N.phase = 'live'; if (!back) tell({ t: 'go' }); } tell({ t: 'in', back }); return; }
     if (m.t === 'no') { const why = ['full', 'late', 'out'].includes(m.why) ? m.why : 'none'; drop(); if (why !== 'out') saveSeat(null); Object.assign(N, { role: null, state: 'off', why }); tell({ t: 'no', why }); return; }

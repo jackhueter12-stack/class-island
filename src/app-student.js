@@ -16,8 +16,8 @@
         ${!S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setFiles(true); }}><${QI.Icon} n="Download" size=${18} />Your saved work</button>`}
         ${S.auth.acct && !S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setAcc(true); }}><${QI.Icon} n="KeyRound" size=${18} />Account</button>`}
         <a href="#help" className="menu-item" onClick=${() => setOpen(false)}><${QI.Icon} n="CircleHelp" size=${18} />Help</a>
-        <button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { s.auth = { role: 'teacher', user: 'Ms. Rivera', acct: s.auth.acct, demo: true }; QI.homeClass(s); }); go('classes'); toast('Now looking at the teacher side.'); }}><${QI.Icon} n="GraduationCap" size=${18} />Switch to teacher view</button>
-        <button type="button" className="menu-item !text-[#C43D3D]" onClick=${() => { setOpen(false); up(QI.signOut); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
+        ${S.auth.look ? html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { delete s.auth.look; s.auth.role = 'teacher'; Object.assign(s, { classes: [], roster: [], assign: [], subs: [] }); s.cls = { id: null }; QI.setClass(s, 'none'); Object.assign(s.on.base, { cls: {}, hw: {}, subs: {} }); s.on.since = 0; s.on.hash = ''; }); go('classes'); setTimeout(() => QI.Cloud.sync({ after: 1, force: 1 }), 60); }}><${QI.Icon} n="GraduationCap" size=${18} />Back to teacher view</button>` : !S.on && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); up(s => { s.auth = { role: 'teacher', user: 'Ms. Rivera', acct: s.auth.acct, demo: true }; QI.homeClass(s); }); go('classes'); toast('Now looking at the teacher side.'); }}><${QI.Icon} n="GraduationCap" size=${18} />Switch to teacher view</button>`}
+        <${QI.SavedLine} /><button type="button" className="menu-item !text-[#C43D3D]" onClick=${() => { setOpen(false); QI.logOut(up); }}><${QI.Icon} n="LogOut" size=${18} />Log out</button>
       </div>`}
       <${QI.SettingsModal} open=${prefs} onClose=${() => setPrefs(false)} />
       ${acc && S.auth && html`<${QI.AccountModal} onClose=${() => setAcc(false)} />`}${files && html`<${QI.DataModal} onClose=${() => setFiles(false)} />`}
@@ -63,7 +63,7 @@
   QI.Practice = function Practice() {
     const { S, go, up } = QI.useApp(), band = S.ctx.band || 'any';
     const [q, setQ] = useState(''), [sub, setSub] = useState('All');
-    const all = S.sets.concat(S.discover).filter(s => s.questions.length), subs = ['All'].concat([...new Set(all.map(s => s.subject))]);
+    const all = S.sets.concat(S.discover).filter((s, i, l) => s.questions.length && (s.hw || !l.some(o => o.hw && o.title === s.title))), subs = ['All'].concat([...new Set(all.map(s => s.subject))]);
     const list = all.filter(s => (sub === 'All' || s.subject === sub) && D.inBand(s, band) && s.title.toLowerCase().includes(q.trim().toLowerCase()));
     return html`<${QI.StudentShell}>
       <${QI.PlaceTop} place="practice" title="Practice" /><div className="flex flex-wrap items-end justify-between gap-4 mb-5"><div><p className="text-xl">Pick a set, then a game. You earn coins and XP here too.</p></div>
@@ -114,13 +114,14 @@
     const owned = guest ? Object.keys(D.BLOOKS).filter(k => ['common', 'uncommon'].includes(D.BLOOKS[k].rarity)) : Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
     const [pickB, setPickB] = useState(back && owned.includes(back.b) ? back.b : owned.includes(S.me.blook) ? S.me.blook : owned[0]);
     const [why, setWhy] = useState(null), [how, setHow] = useState('');
+    const unit = () => S.on && QI.Net.info && QI.inClass(S, QI.Net.info.c) ? S.on.id : undefined;
     const enter = () => { up(s => { s.ctx.joinStep = 'wait'; s.ctx.game = { setId: 'live', mode: QI.Net.mode, solo: false, live: true, code, back: guest ? 'home' : 'play' }; }); go('game'); };
     const N = QI.useNet(ev => { if (ev.t === 'go') { sfx('win'); enter(); } if (ev.t === 'no') setWhy(ev.why); if (ev.t === 'hostgone') setWhy('none'); });
-    const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
+    const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b, unit()); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
     useEffect(() => { if (N.role !== 'player' || N.code !== code || N.state === 'over') look(); }, []);
     const quit = () => { QI.Net.close(); try { sessionStorage.removeItem('class-island-guest'); } catch (e) { } if (guest) up(s => { s.auth = null; s.route = 'home'; }); else go('play'); };
     const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } if (QI.Net.rude(n)) { sfx('bad'); toast('Pick a different nickname, please.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'blook'; }); };
-    const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB); up(s => { if (!guest) s.me.blook = pickB; s.ctx.joinStep = 'wait'; }); };
+    const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB, unit()); up(s => { if (!guest) s.me.blook = pickB; s.ctx.joinStep = 'wait'; }); };
     const nice = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';
     if (why) return html`<div className="min-h-[100dvh] text-white grid place-items-center p-6"><div className="grid gap-4 justify-items-center text-center max-w-md pop-in">
       <${QI.Pic} n=${why === 'blocked' ? 'spyglass' : 'lock'} size=${96} />

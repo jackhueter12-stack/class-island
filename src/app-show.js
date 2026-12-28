@@ -15,7 +15,7 @@
     return html`<div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-4 sm:gap-x-7 gap-y-6 max-w-[1200px] mx-auto">
       ${players.map((p, i) => html`<div key=${p.id} className="splash-in relative">${ask === p.id
         ? html`<div className="card p-3 h-full grid gap-2 content-center text-center"><span className="font-bold text-ink text-lg leading-tight">Remove ${p.n}?</span><${QI.Btn} kind="coral" size="sm" onClick=${() => onKick(p.id)}>Remove</${QI.Btn}><${QI.Btn} kind="white" size="sm" onClick=${() => setAsk(null)}>Keep</${QI.Btn}></div>`
-        : html`<button type="button" onClick=${() => setAsk(p.id)} aria-label=${'Remove ' + p.n} className="block w-full focus-ring rounded-2xl group"><${QI.Float} blook=${p.blook} i=${i} /><span className="block mt-1 mx-auto w-fit max-w-full truncate bg-white text-ink text-lg sm:text-xl leading-none px-2.5 py-1.5 rounded-lg border-[3px] border-ink group-hover:bg-[#FFD9CF]">${p.n}</span></button>`}</div>`)}
+        : html`<button type="button" onClick=${() => setAsk(p.id)} aria-label=${'Remove ' + p.n} className="block w-full focus-ring rounded-2xl group"><${QI.Float} blook=${p.blook} i=${i} /><span className="block mt-1 mx-auto w-fit max-w-full line-clamp-2 break-words bg-white text-ink text-lg sm:text-xl leading-none px-2.5 py-1.5 rounded-lg border-[3px] border-ink group-hover:bg-[#FFD9CF]">${QI.wrapName(p.n)}</span></button>`}</div>`)}
       ${waiting && html`<div className="opacity-60 grid place-items-center min-h-[110px]" aria-hidden="true"><span className="dots text-xl">Waiting</span></div>`}
     </div>`;
   };

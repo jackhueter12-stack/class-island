@@ -142,7 +142,7 @@
   // the classes that come with the site are made up, so pretend players may use their names. A real class never does
   const sampleCls = id => D.CLASSES.some(c => c.id === id);
   // what a player's page needs to know about the game
-  QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set: { ...set, questions: H.check ? set.questions : QI.levelQs(set, h.lv) }, opt: { pv: !!h.private || !!H.check, n: H.check || null, rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: H.check || h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal), qf: h.qsize === 'full' } }; };
+  QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set: { ...set, questions: H.check ? set.questions : QI.levelQs(set, h.lv) }, cls: S.on && QI.Cloud.isId(H.cls) ? H.cls : null, opt: { pv: !!h.private || !!H.check, n: H.check || null, rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: H.check || h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal), qf: h.qsize === 'full' } }; };
   // what the board shows when scores are private: everyone, and what the class has done together
   function Together({ ps, right, check }) {
     if (check) { const done = ps.filter(p => p.tries >= check).length; return html`<div><div className="flex flex-wrap items-end justify-between gap-3"><h2 className="font-display font-bold text-2xl">Everyone answers ${check} questions</h2><span className="text-xl"><b key=${done} className="letter text-5xl leading-none tabular-nums mr-2 bump inline-block">${done}</b>of ${ps.length} finished</span></div><div className="mt-3"><${QI.Bar} pct=${ps.reduce((a, p) => a + Math.min(check, p.tries), 0) / Math.max(1, ps.length * check) * 100} color="#55B551" h="h-6" label="Answers in" /></div><p className="text-slate-600 text-lg mt-1">It ends when the last person is done.</p><ul className="mt-5 grid gap-x-3 gap-y-4 grid-cols-3 sm:grid-cols-5 xl:grid-cols-6">${ps.map(p => html`<li key=${p.id} className="text-center relative"><span key=${p.tries} className="block qi-hop"><${QI.Blook} id=${p.blook} className="w-16 h-16 mx-auto" /></span>${p.tries >= check && html`<span className="absolute left-1/2 ml-4 -top-1"><${QI.Pic} n="ok" size=${30} /></span>`}<b className="block text-lg leading-tight truncate">${p.n}</b></li>`)}</ul></div>`; }
@@ -174,7 +174,8 @@
     const done = useRef(false);
     const finish = (list, won) => {
       if (done.current) return; done.current = true; sfx('win'); size.current = 0;
-      const players = list.map(p => ({ id: p.id, n: p.n, blook: p.blook, right: p.right, tries: p.tries, bot: bots.some(b => b.id === p.id) ? 1 : undefined, best: p.best || 0, score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
+      const seats = H && H.cls ? (S.cls.id === H.cls ? S.roster : (S.classes.find(c => c.id === H.cls) || {}).roster || []) : [], nameOf = p => (p.u && (seats.find(r => r.id === p.u) || {}).n) || p.n;
+      const players = list.map(p => ({ id: p.id, n: nameOf(p), blook: p.blook, right: p.right, tries: p.tries, bot: bots.some(b => b.id === p.id) ? 1 : undefined, best: p.best || 0, score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
       QI.Net.board(pv ? [] : rows(list), timed ? 0 : null, boss); QI.Net.end(rows(list).map(r => ({ id: r.i, n: r.n })), !!won, pv);
       /* Pretend players are for trying a game out. In a real class nothing they do is kept: no report, no wind, no bricks. */
       const real = H && H.cls && sampleCls(H.cls) ? players : players.filter(p => !p.bot), correct = real.reduce((a, p) => a + p.right, 0), hc = H && H.cls || null, same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
@@ -309,7 +310,7 @@
             ${on ? html`<div className="flex flex-col items-center drop-in w-full">
               ${i === 0 && html`<span className="-mb-3 bump relative z-10"><${QI.Pic} n="crown" size=${60} /></span>`}
               <${QI.Blook} bare=${1} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
-              <span className=${cx('font-display font-bold truncate max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${p.n}</span>
+              <span className=${cx('font-display font-bold text-center leading-none line-clamp-2 break-words max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${QI.wrapName(p.n)}</span>
               <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${QI.unit(m, p.score)}</span>
             </div>` : html`<div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-ink/25 border-[3px] border-ink/40 grid place-items-center letter text-5xl text-white mb-8">?</div>`}
             <div className=${cx('w-full rounded-t-[1.2rem] mt-2 grid place-items-start justify-center pt-3 letter text-5xl text-ink podium-rise border-4 border-b-0 border-ink relative', hgt[i])} style=${{ background: col[i], animationDelay: (2 - i) * 0.12 + 's' }}><span className="absolute inset-x-0 top-0 h-3 bg-green border-b-4 border-ink rounded-t-[.9rem]" aria-hidden="true"></span><span className="mt-2" style=${{ color: '#2B2A3A', WebkitTextFillColor: '#2B2A3A' }}>${i + 1}</span></div>

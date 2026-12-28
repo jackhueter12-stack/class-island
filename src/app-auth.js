@@ -1,4 +1,5 @@
-/* Class Island prototype: landing page, log in and sign up (demo accounts live in this browser only). */
+/* Class Island: the Game ID box, log in and sign up. Accounts are online (app-cloud.js). If the online database can't be
+   used at all, an account stays in this browser, the way it was before. */
 (function () {
   const { useState, useMemo, useEffect } = React;
   const { html, D, A, cx } = QI;
@@ -48,7 +49,8 @@
     const [agree, setAgree] = useState(false);
     const [err, setErr] = useState('');
     React.useEffect(() => { if (open) { setMode(startMode); setErr(''); setPw(''); setPw2(''); } }, [open, startMode]);
-    const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false), [net, setNet] = useState(QI.Cloud.known()), [line, setLine] = useState(''), [forgot, setForgot] = useState(false);
+    useEffect(() => { let on = true; if (open) { setForgot(false); QI.Cloud.ready().then(r => on && setNet(r)); } return () => { on = false; }; }, [open]);
     const fail = m => { setErr(m); sfx('bad'); };
     const submit = async e => {
       e.preventDefault(); if (busy) return;
@@ -56,11 +58,23 @@
       const fn = first.trim().replace(/\s+/g, ' '), ln = last.trim().replace(/\s+/g, ' ');
       if (!u) return fail('Type your username or email.');
       if (mode === 'signup') { const no = QI.badName(fn, ln, role) || QI.badUser(u); if (no) return fail(no); }
-      if (pw.length < 4) return fail('Your password needs at least 4 characters.');
+      const online = await (setBusy(true), QI.Cloud.ready()); setBusy(false); setNet(online); const least = online && mode === 'signup' ? 6 : 4;
+      if (pw.length < least) return fail(`Your password needs at least ${least} characters.`);
       if (mode === 'signup' && pw !== pw2) return fail('The two passwords don\u2019t match.');
       if (mode === 'signup' && !agree) return fail('Check the box about the Terms and Privacy page first.');
-      setBusy(true);
+      setBusy(true); setErr('');
       try {
+        if (online) {
+          const email = u.includes('@') ? u.toLowerCase() : null, taken = 'That ' + (email ? 'email already has an account. Log in instead, or use a different one.' : 'username is taken. Pick another one, or log in instead.');
+          let r = mode === 'signup' ? await QI.Cloud.signUp(u, pw, role, fn, ln, setLine) : await QI.Cloud.logIn(u, pw, setLine);
+          if (r.err === 'wrong') { // maybe it's an account from before they were online
+            const old = await QI.accounts.check(u, pw); if (!old.ok) { setPw(''); return fail('That username and password don\u2019t match. Check the spelling, or sign up first if you\u2019re new.'); }
+            const m = pw.length >= 6 ? await QI.goOnline(old.key, pw, setLine) : { err: 'short' }; if (!m.err) { setPw(''); sfx('win'); onClose(); return; }
+            setPw(''); enter(old.ok.role, QI.showName(old.ok), old.key, old.ok.me, false); return;
+          }
+          if (r.err) return fail(r.err === 'taken' ? taken : r.err);
+          r = await QI.Cloud.enter(email); if (r.err) return fail(r.err); setPw(''); setPw2(''); sfx('win'); onClose(); return;
+        }
         if (mode === 'signup') {
           const r = await QI.accounts.create(u, pw, role, { first: fn, last: ln });
           if (r.err) return fail('That ' + (u.includes('@') ? 'email already has an account. Log in instead, or use a different one.' : 'username is taken. Pick another one, or log in instead.'));
@@ -71,7 +85,7 @@
           if (r.err) { setPw(''); return fail('That password isn\u2019t right. Try again.'); }
           setPw(''); enter(r.ok.role, QI.showName(r.ok), r.key, r.ok.me, false);
         }
-      } finally { setBusy(false); }
+      } finally { setBusy(false); setLine(''); }
     };
     const enter = (r, u, acct, me, isNew) => {
       sfx('win');
@@ -114,11 +128,13 @@
             ${up2 && inp('ap2', 'Password again', { type: show ? 'text' : 'password', autoComplete: 'new-password', value: pw2, onInput: e => setPw2(e.target.value), onFocus: () => setPeek(true), onBlur: () => setPeek(false) })}
             ${up2 && html`<label className="flex items-start gap-3 text-lg leading-snug cursor-pointer" htmlFor="ag"><input id="ag" type="checkbox" checked=${agree} onChange=${e => { setAgree(e.target.checked); setErr(''); }} className="w-7 h-7 accent-[#18808A] shrink-0" /><span>I agree to the <a href="#terms" target="_blank" className="font-bold underline underline-offset-4 hfocus">Terms</a> and <a href="#privacy" target="_blank" className="font-bold underline underline-offset-4 hfocus">Privacy page</a>. If I\u2019m under 13, a parent or teacher said it\u2019s OK.</span></label>`}
             ${err && html`<p key=${err} className="shake-x bg-white border-[3px] border-ink rounded-xl px-4 py-2.5 text-[#B02E22] font-bold text-lg leading-snug flex items-start gap-2" role="alert"><${QI.Icon} n="Info" size=${20} className="mt-0.5 shrink-0" />${err}</p>`}
+            ${line && html`<p role="status" className="bg-white border-[3px] border-ink rounded-xl px-4 py-2.5 text-ink font-bold text-lg leading-snug">${line}</p>`}
             <${QI.HBtn} type="submit" big c=${SEA} className="w-full mt-1">${busy ? 'One moment\u2026' : up2 ? 'Create account' : 'Log in'}</${QI.HBtn}>
+            ${!up2 && net && (forgot ? html`<p className="bg-white border-[3px] border-ink rounded-xl px-4 py-3 text-lg leading-snug"><b>Students:</b> ask your teacher. They can see your username and give you a new password. <b>Teachers:</b> <a href="#contact" className="underline underline-offset-4 hfocus">write to us</a> and we\u2019ll help.</p>` : html`<button type="button" className="text-lg underline underline-offset-4 py-1 w-fit mx-auto hfocus" onClick=${() => { sfx('pop'); setForgot(true); }}>Forgot your username or password?</button>`)}
             <p className="text-center text-lg">${up2 ? 'Already have one? ' : 'New here? '}<button type="button" className="letter py-2 px-1 underline underline-offset-4 decoration-[3px] hfocus" onClick=${() => { sfx('pop'); setMode(up2 ? 'login' : 'signup'); setErr(''); setPw2(''); }}>${up2 ? 'Log in' : 'Make an account'}</button></p>
           </form></${QI.Hand}>
           <div className="text-white text-center mt-5 grid gap-2 justify-items-center"><p className="text-lg">Just looking? <button type="button" className="letter py-1 px-1 text-sun underline underline-offset-4 decoration-[3px] hfocus" onClick=${() => enter('teacher', 'Ms. Rivera')}>Try as a teacher</button> or <button type="button" className="letter py-1 px-1 text-sun underline underline-offset-4 decoration-[3px] hfocus" onClick=${() => enter('student', 'Maya')}>Try as a student</button></p>
-            <p className="text-base max-w-md leading-snug">Accounts stay in this browser for now. Your password is stored scrambled, but please don\u2019t use one you use anywhere else.</p></div>
+            <p className="text-base max-w-md leading-snug">${net ? 'Your work is saved to your account, so you can log in on any computer, phone or tablet.' : 'Accounts stay in this browser for now. Your password is stored scrambled, but please don\u2019t use one you use anywhere else.'}</p></div>
         </div></div>
       </div></div>`, document.body);
   }

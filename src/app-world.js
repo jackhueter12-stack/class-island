@@ -106,20 +106,26 @@
   /* ---------- joining a class with its code ---------- */
   function JoinClassForm({ onDone }) {
     const { S, up, go, sfx, toast } = QI.useApp();
-    const [code, setCode] = useState(''), [err, setErr] = useState('');
-    const join = e => {
-      e.preventDefault();
+    const [code, setCode] = useState(''), [err, setErr] = useState(''), [found, setFound] = useState(null), [busy, setBusy] = useState(false);
+    useEffect(() => { if (!S.on) QI.Cloud.ready(); }, []);
+    const yes = async () => { if (busy) return; setBusy(true); const r = await QI.Cloud.findClass(found.code, true); setBusy(false); if (r.err) { sfx('bad'); setFound(null); setErr(r.err); return; } sfx('win'); toast(`You joined ${r.c.name}!`, 'good'); go('class'); onDone && onDone(); };
+    const join = async e => {
+      e.preventDefault(); if (busy) return;
       const c = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (c.length !== 6) { sfx('bad'); setErr('Class codes have 4 letters and 2 numbers, like ISLE42.'); return; }
+      if (S.on) { setErr(''); setBusy(true); const r = await QI.Cloud.findClass(c); setBusy(false); if (r.err) { sfx('bad'); setErr(r.err); } else { sfx('pop'); setFound({ ...r.c, code: c }); } return; }
       const k = QI.allClasses(S).find(x => x.code === c);
-      if (!k) { sfx('bad'); setErr('No class in this browser has that code. Class codes don\u2019t work between devices yet. Ask your teacher for a Game ID instead.'); return; }
+      if (!k) { sfx('bad'); setErr(QI.Cloud.known() ? 'To join your teacher\u2019s class, log in or make an account first. The menu under your name has Log out, and then you can sign up.' : 'No class in this browser has that code. Class codes don\u2019t work between devices yet. Ask your teacher for a Game ID instead.'); return; }
       if (QI.inClass(S, k.id)) { sfx('bad'); setErr(`You\u2019re already in ${k.name}.`); return; }
       sfx('win'); up(s => { s.me.classes = (s.me.classes || []).concat(k.id); QI.setClass(s, k.id); }); toast(`You joined ${k.name}!`, 'good'); go('class'); onDone && onDone();
     };
-    const tip = QI.allClasses(S).filter(c => !QI.inClass(S, c.id)).slice(-3);
+    const tip = S.on ? [] : QI.allClasses(S).filter(c => !QI.inClass(S, c.id)).slice(-3);
+    if (found) return html`<div className="grid gap-4 text-center justify-items-center"><span className="w-24 h-24 rounded-[1.6rem] border-4 border-ink grid place-items-center" style=${{ background: /^#[0-9a-f]{6}$/i.test(found.color) ? found.color : '#18808A' }}><${QI.Pic} n=${found.icon} size=${64} /></span><div><p className="font-display font-bold text-3xl text-ink leading-tight">${found.name}</p><p className="text-xl text-slate-600">${found.teacher}</p></div>
+      <p className="text-ink max-w-sm">Is this your class? Your teacher will see your username and how you do in games and homework, and can give you a new password if you forget yours. Classmates see your first name, your character and your island.</p>
+      <div className="flex flex-wrap justify-center gap-3"><${QI.Btn} kind="yellow" size="lg" onClick=${yes}>${busy ? 'Joining\u2026' : 'Yes, join'}</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${() => { setFound(null); setCode(''); }}>No</${QI.Btn}></div></div>`;
     return html`<form onSubmit=${join} className="grid gap-4">
       <p className="text-slate-600 font-semibold">Type the class code from your teacher. You only do this once. The class stays on your home page until you leave it.</p>
-      <div className="flex gap-2"><label className="sr-only" htmlFor="ccode">Class code</label><input id="ccode" value=${code} maxLength="8" autoComplete="off" autoCapitalize="characters" onInput=${e => { setCode(e.target.value); setErr(''); }} placeholder="Class code" aria-invalid=${!!err} className="w-0 flex-1 h-14 px-4 rounded-xl bg-white border-2 border-slate-300 font-display font-bold text-2xl tracking-[0.15em] uppercase text-ink placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-500 outline-none focus:border-brand" /><${QI.Btn} kind="purple" size="lg" type="submit">Join</${QI.Btn}></div>
+      <div className="flex gap-2"><label className="sr-only" htmlFor="ccode">Class code</label><input id="ccode" value=${code} maxLength="8" autoComplete="off" autoCapitalize="characters" onInput=${e => { setCode(e.target.value); setErr(''); }} placeholder="Class code" aria-invalid=${!!err} className="w-0 flex-1 h-14 px-4 rounded-xl bg-white border-2 border-slate-300 font-display font-bold text-2xl tracking-[0.15em] uppercase text-ink placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-500 outline-none focus:border-brand" /><${QI.Btn} kind="purple" size="lg" type="submit">${busy ? 'Looking' : 'Join'}</${QI.Btn}></div>
       ${err && html`<p role="alert" className="text-[#C43D3D] font-bold flex items-center gap-2"><${QI.Icon} n="Info" size=${18} />${err}</p>`}
       ${tip.length > 0 && html`<p className="text-sm text-slate-600">Trying the demo? ${tip.map((c, i) => html`<span key=${c.id}>${i ? ', ' : ''}<button type="button" className="font-bold text-brand underline underline-offset-2 focus-ring rounded" onClick=${() => { setCode(c.code); setErr(''); }}>${c.code}</button> is ${c.name}</span>`)}.</p>`}
     </form>`;

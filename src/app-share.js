@@ -53,7 +53,8 @@
   const scrub = (v, k, d = 0) => { if (d > 14) return null; if (typeof v === 'string') return (WORDS.includes(k) || /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : v.replace(/[<>"]/g, '')).slice(0, /^data:/.test(v) ? 3e6 : 4000); if (Array.isArray(v)) return v.slice(0, 5000).map(x => scrub(x, k, d + 1)); if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(n => { if (!['__proto__', 'constructor', 'prototype'].includes(n)) o[n.replace(/[<>"]/g, '')] = scrub(v[n], n, d + 1); }); return o; } return typeof v === 'number' || typeof v === 'boolean' ? v : null; };
   QI.backupText = S => { const s = QI.clone(S); SKIP.forEach(k => delete s[k]); return JSON.stringify({ app: 'class-island', v: 1, made: new Date().toISOString(), owner: QI.ownerKey(S), data: s }); };
   QI.readBackup = text => { if (text.length > 4e7) throw new Error('big'); const o = JSON.parse(text); if (!o || o.app !== 'class-island' || !o.data || o.data.v !== 1 || !Array.isArray(o.data.sets) || !o.data.me) throw new Error('kind'); return { owner: String(o.owner || 'demo').slice(0, 60), made: o.made, data: scrub(o.data) }; };
-  QI.DataModal = function DataModal({ onClose }) {
+  QI.DataModal = ({ onClose }) => { const { S } = QI.useApp(); return S.on ? html`<${QI.OnlineData} onClose=${onClose} />` : html`<${LocalData} onClose=${onClose} />`; };
+  function LocalData({ onClose }) {
     const { S, up, toast, sfx, reset } = QI.useApp(), [got, setGot] = useState(null), [err, setErr] = useState(''), [wipe, setWipe] = useState(false), pickr = useRef(null);
     const name = S.auth.user, mine = b => b.data.sets.filter(s => !D.MY_SETS.some(m => m.id === s.id)).length, own = b => (b.data.classes || []).filter(c => c.owner === b.owner).length;
     const read = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setErr(''); try { setGot(QI.readBackup(await f.text())); } catch (x) { sfx('bad'); setErr('That isn\u2019t a Class Island copy. Pick the file that starts with class-island.'); } };
@@ -66,6 +67,6 @@
         <${Row} pic="book" h="Open a copy" btn=${html`<input ref=${pickr} type="file" accept=".json,application/json" onChange=${read} className="sr-only" tabIndex="-1" aria-label="Pick a saved copy" /><${QI.Btn} kind="white" onClick=${() => pickr.current.click()}>Open</${QI.Btn}>`}>On a new computer, make an account, then open your copy here.</${Row}>
         ${err && html`<p role="alert" className="font-bold text-[#C43D3D] pb-3">${err}</p>`}
         <${Row} pic="lock" h="Erase everything" btn=${html`<${QI.Btn} kind="white" onClick=${() => setWipe(true)}>Erase</${QI.Btn}>`}>For a shared computer, or to start over.</${Row}></div>`}</${QI.Modal}>`;
-  };
+  }
 
 })();
