@@ -7,15 +7,15 @@
   /* a small raft or islet each player stands on while they wait */
   const PAD = [0, 1, 2, 3].map(i => i % 2 ? `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="30" rx="58" ry="12" fill="#5CC6D0"/><g stroke="${K}" stroke-width="3" stroke-linejoin="round"><path d="M10 14H110L116 27H4Z" fill="#C98B4E"/><path d="M4 27H116V34H4Z" fill="#9A6433"/></g><path d="M34 15L30 27M60 15V27M86 15L90 27" stroke="${K}" stroke-width="2.4"/></svg>`
     : `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="29" rx="59" ry="14" fill="#5CC6D0"/><path d="M8 25Q12 10 60 10T112 25Q108 38 60 38T8 25Z" fill="#F7DA94" stroke="${K}" stroke-width="3"/><path d="M20 21Q28 11 60 11T100 21Q92 30 60 30T20 21Z" fill="${i ? '#8BCB5E' : '#55B551'}" stroke="${K}" stroke-width="3"/></svg>`);
-  QI.Float = function Float({ blook, i = 0, className, children }) {
-    return html`<span className=${cx('block relative pb-[9%]', className)}><span className="block bob-slow" style=${{ animationDelay: -(i % 5) * 0.55 + 's' }}><${QI.Blook} bare=${1} id=${blook} className="relative z-10 w-[72%] mx-auto aspect-square" /><${QI.Svg} svg=${PAD[i % 4]} className="absolute left-0 right-0 top-[63%] w-full" /></span>${children}</span>`;
+  QI.Float = function Float({ critter, i = 0, className, children }) {
+    return html`<span className=${cx('block relative pb-[9%]', className)}><span className="block bob-slow" style=${{ animationDelay: -(i % 5) * 0.55 + 's' }}><${QI.Critter} bare=${1} id=${critter} className="relative z-10 w-[72%] mx-auto aspect-square" /><${QI.Svg} svg=${PAD[i % 4]} className="absolute left-0 right-0 top-[63%] w-full" /></span>${children}</span>`;
   };
 
   QI.LobbyScene = function LobbyScene({ players, onKick, ask, setAsk, waiting }) {
     return html`<div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-x-4 sm:gap-x-7 gap-y-6 max-w-[1200px] mx-auto">
       ${players.map((p, i) => html`<div key=${p.id} className="splash-in relative">${ask === p.id
         ? html`<div className="card p-3 h-full grid gap-2 content-center text-center"><span className="font-bold text-ink text-lg leading-tight">Remove ${p.n}?</span><${QI.Btn} kind="coral" size="sm" onClick=${() => onKick(p.id)}>Remove</${QI.Btn}><${QI.Btn} kind="white" size="sm" onClick=${() => setAsk(null)}>Keep</${QI.Btn}></div>`
-        : html`<button type="button" onClick=${() => setAsk(p.id)} aria-label=${'Remove ' + p.n} className="block w-full focus-ring rounded-2xl group"><${QI.Float} blook=${p.blook} i=${i} /><span className="block mt-1 mx-auto w-fit max-w-full line-clamp-2 break-words bg-white text-ink text-lg sm:text-xl leading-none px-2.5 py-1.5 rounded-lg border-[3px] border-ink group-hover:bg-[#FFD9CF]">${QI.wrapName(p.n)}</span></button>`}</div>`)}
+        : html`<button type="button" onClick=${() => setAsk(p.id)} aria-label=${'Remove ' + p.n} className="block w-full focus-ring rounded-2xl group"><${QI.Float} critter=${p.critter} i=${i} /><span className="block mt-1 mx-auto w-fit max-w-full line-clamp-2 break-words bg-white text-ink text-lg sm:text-xl leading-none px-2.5 py-1.5 rounded-lg border-[3px] border-ink group-hover:bg-[#FFD9CF]">${QI.wrapName(p.n)}</span></button>`}</div>`)}
       ${waiting && html`<div className="opacity-60 grid place-items-center min-h-[110px]" aria-hidden="true"><span className="dots text-xl">Waiting</span></div>`}
     </div>`;
   };
@@ -30,7 +30,7 @@
   QI.Results = function Results({ res, onAgain, onBack, onFix }) {
     const { S } = QI.useApp(), me = S.me, stu = res.isStudent && !res.guest, seeds = new Set((res.fix || []).map(QI.keyOf)).size, x0 = res.xp0 || 0, x1 = x0 + res.xp, up1 = QI.levelOf(x1) > QI.levelOf(x0), [w, setW] = useState(QI.calm ? x1 % 100 : x0 % 100), next = stu && QI.nextUnlock({ ...me, xp: x1 });
     const fresh = stu ? QI.earned(me).filter(b => !(res.had || []).includes(b)).map(b => D.ACH.find(a => a.id === b)).filter(Boolean) : [];
-    const scene = useMemo(() => stu ? QI.myScene(me, { blooks: [], wide: true }) : A.islandScene({ tier: 4, items: ['hut', 'palm', 'tent'].map(id => ({ id })), blooks: [], wide: true, seed: 7 }), []);
+    const scene = useMemo(() => stu ? QI.myScene(me, { critters: [], wide: true }) : A.islandScene({ tier: 4, items: ['hut', 'palm', 'tent'].map(id => ({ id })), critters: [], wide: true, seed: 7 }), []);
     useEffect(() => { if (QI.calm) return; const t = setTimeout(() => setW(up1 ? 100 : x1 % 100), 600), u = up1 && setTimeout(() => setW(x1 % 100), 1500); return () => { clearTimeout(t); clearTimeout(u); }; }, []);
     const pct = res.tries ? res.right / res.tries : 0, cheer = res.win ? null : pct >= 0.8 ? 'Your answers were great, though!' : pct >= 0.5 ? 'More than half right. Keep going!' : 'Every try makes the next one easier.';
     return ReactDOM.createPortal(html`<div className="fixed inset-0 z-[65] grid place-items-center p-3 sm:p-5 fade-in" style=${{ background: 'rgba(15,60,68,.78)' }} role="dialog" aria-modal="true" aria-label="Game over">
@@ -39,7 +39,7 @@
         <div className="relative overflow-hidden border-b-4 border-ink h-[176px] sm:h-[214px]" style=${{ background: scene.sea }}>
           <span className="absolute inset-x-0 top-1/2 -translate-y-[38%]"><${QI.Svg} svg=${scene.svg} className="w-full" /></span>
           ${res.win && html`<span className="burst-rays !opacity-20" style=${{ '--rc': '#fff' }} aria-hidden="true"></span>`}
-          <${QI.Blook} bare=${1} id=${res.blook} className=${cx('absolute left-1/2 bottom-3 -translate-x-1/2 w-[104px] h-[104px] sm:w-[128px] sm:h-[128px]', res.win && 'bounce-slow')} />
+          <${QI.Critter} bare=${1} id=${res.critter} className=${cx('absolute left-1/2 bottom-3 -translate-x-1/2 w-[104px] h-[104px] sm:w-[128px] sm:h-[128px]', res.win && 'bounce-slow')} />
           <h2 className="ink-text letter absolute inset-x-3 top-3 text-center text-[38px] sm:text-[52px] leading-none">${res.title}</h2>
         </div>
         <div className="p-4 sm:p-6 grid gap-4">

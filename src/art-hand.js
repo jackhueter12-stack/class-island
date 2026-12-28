@@ -46,7 +46,7 @@
   const mark = () => `<svg viewBox="-52 -92 104 108" overflow="visible" aria-hidden="true">${isle(46, 13, { seed: 3, wet: '#0E7C86' })}${at(-5, -4, 1.62, A.thing('palm', 0.95))}</svg>`;
 
   /* one picture per game. The front page uses them loose on the sea; everywhere else they get a sky. */
-  const spot = (body, o) => at(150, 152, 1, isle(128, 34, o)) + body, bl = (x, y, w, id) => A.blookAt(x, y, w, id),
+  const spot = (body, o) => at(150, 152, 1, isle(128, 34, o)) + body, bl = (x, y, w, id) => A.critterAt(x, y, w, id),
     // somebody to play against, chin on y
     fo = (x, y, w, id) => A.foes.svg(id).replace(/^<svg[^>]*>/, `<g transform="translate(${x} ${y}) scale(${w / 90}) translate(-50 -94)">`).replace(/<\/svg>$/, '</g>');
   const floor = i => one('floor' + i, k => k.s(k.rr(-42, -27, 84, 27, 5), [C.teal, C.red, C.gold, C.pink][i], { rgt: 26 }) + [-26, 0, 26].map(x => k.s(k.rr(x - 6.5, -20.5, 13, 13, 3), C.glass, { w: 1.3 })).join(''));

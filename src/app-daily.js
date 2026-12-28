@@ -6,7 +6,7 @@
 
   /* ---------- the visitor ---------- */
   const HELLO = ['I got stuck on this one. Can you help?', 'My cousin says I\u2019m wrong. What do you think?', 'I rowed all night with this question.', 'Quick, before my boat leaves!', 'I found this in a bottle.', 'Nobody on my island knows this.'];
-  QI.visitorOf = S => { const ids = Object.keys(D.BLOOKS), n = QI.dayNum(); let i = (n * 17 + S.me.name.length * 5) % ids.length; if (ids[i] === S.me.blook) i = (i + 1) % ids.length; return { id: ids[i], say: HELLO[n % HELLO.length] }; };
+  QI.visitorOf = S => { const ids = Object.keys(D.CRITTERS), n = QI.dayNum(); let i = (n * 17 + S.me.name.length * 5) % ids.length; if (ids[i] === S.me.critter) i = (i + 1) % ids.length; return { id: ids[i], say: HELLO[n % HELLO.length] }; };
   function visitQuestion(S) {
     const due = QI.due(S.me); if (due.length) return { q: due[0].q, subj: due[0].subj };
     const all = S.sets.concat(S.discover), mine = QI.myClassesOf(S).flatMap(c => QI.homework(S, c.id).map(a => a.setId)), pool = all.filter(s => mine.includes(s.id)), sets = (pool.length ? pool : all).filter(s => s.questions.some(QI.playable)), n = QI.dayNum(), set = sets[n % sets.length], qs = set.questions.filter(QI.playable); return { q: qs[(n * 7) % qs.length], subj: set.subject };
@@ -17,8 +17,8 @@
     const vq = useMemo(() => visitQuestion(S), [open]), q = useMemo(() => QI.deal(vq.q), [open]);
     if (done && !open) return null;
     const answer = (ok, i, left, typed) => { setRes(ok ? 'yes' : 'no'); up(s => QI.withTrophies(s, () => { const pay = { right: ok ? 1 : 0, tries: 1, coins: ok ? 10 : 0, xp: ok ? 10 : 0, mats: ok ? { wood: 2, stone: 2, shell: 2 } : { wood: 0, stone: 0, shell: 0 } }; QI.record(s, { answers: [{ src: vq.q, q: q.q, pick: typed || (q.opts[i] || {}).t || '', right: q.right, ok, x: q.x, lv: q.lv }], set: { title: 'Visitor question', subject: vq.subj }, mode: 'visitor', best: ok ? 1 : 0, pay }); s.me.stats.games--; s.me.visitor = QI.today(); s.me.visits = (s.me.visits || 0) + (ok ? 1 : 0); }, toast)); };
-    return html`<button type="button" onClick=${() => { sfx('pop'); setRes(null); setOpen(true); }} className="absolute z-[62] left-2 top-2 sm:left-4 sm:top-4 flex items-end gap-1 text-left focus-ring rounded-2xl group" aria-label=${`A ${D.BLOOKS[v.id].n} is visiting with a question`}><${QI.Blook} bare=${1} id=${v.id} className="w-16 h-16 sm:w-24 sm:h-24 qi-hop" /><span className="mb-6 sm:mb-12 bg-white rounded-2xl rounded-bl-none px-3 py-2 border-[3px] border-ink text-ink text-base sm:text-lg leading-none">I have a question!</span></button>
-      <${QI.Modal} open=${open} onClose=${() => setOpen(false)} title=${`A ${D.BLOOKS[v.id].n.toLowerCase()} came to visit`}><div className="grid gap-4"><div className="flex items-center gap-3"><${QI.Blook} id=${v.id} className="w-20 h-20 shrink-0" /><p className="bg-slate-100 rounded-2xl rounded-bl-none px-4 py-3 font-bold text-ink">${res === 'yes' ? 'That\u2019s it! Thank you. Take these.' : res === 'no' ? 'Hmm, not that one. Now we both know! I\u2019ll ask you again soon.' : v.say}</p></div>
+    return html`<button type="button" onClick=${() => { sfx('pop'); setRes(null); setOpen(true); }} className="absolute z-[62] left-2 top-2 sm:left-4 sm:top-4 flex items-end gap-1 text-left focus-ring rounded-2xl group" aria-label=${`A ${D.CRITTERS[v.id].n} is visiting with a question`}><${QI.Critter} bare=${1} id=${v.id} className="w-16 h-16 sm:w-24 sm:h-24 qi-hop" /><span className="mb-6 sm:mb-12 bg-white rounded-2xl rounded-bl-none px-3 py-2 border-[3px] border-ink text-ink text-base sm:text-lg leading-none">I have a question!</span></button>
+      <${QI.Modal} open=${open} onClose=${() => setOpen(false)} title=${`A ${D.CRITTERS[v.id].n.toLowerCase()} came to visit`}><div className="grid gap-4"><div className="flex items-center gap-3"><${QI.Critter} id=${v.id} className="w-20 h-20 shrink-0" /><p className="bg-slate-100 rounded-2xl rounded-bl-none px-4 py-3 font-bold text-ink">${res === 'yes' ? 'That\u2019s it! Thank you. Take these.' : res === 'no' ? 'Hmm, not that one. Now we both know! I\u2019ll ask you again soon.' : v.say}</p></div>
         <${QI.QuestionCard} q=${{ ...q, t: 0 }} timer=${false} onPick=${answer} compact />
         ${res === 'yes' && html`<div className="flex flex-wrap justify-center items-center gap-4 font-display font-bold text-lg pop-in"><span className="text-[#8A6100]">+10 coins</span><${QI.Mats} m=${{ wood: 2, stone: 2, shell: 2 }} /></div>`}
         ${res && html`<${QI.Btn} kind="purple" size="lg" onClick=${() => setOpen(false)}>${res === 'yes' ? 'Bye!' : 'See you soon'}</${QI.Btn}>`}</div></${QI.Modal}>`;
@@ -46,7 +46,7 @@
       if (QI.classRoom(S, cid)) add('game' + QI.classRoom(S, cid).code, 'Play', `${c.name} is playing a game now`, 'Tap to join', { r: 'class', cid });
     });
     const due = QI.due(me).length; if (due) add('due' + QI.dayNum(), 'Leaf', `${due} ${due === 1 ? 'plant is' : 'plants are'} thirsty`, 'Fix old mistakes in your garden', { r: 'garden' });
-    if (me.visitor !== QI.today()) add('vis' + QI.dayNum(), 'Smile', `A ${D.BLOOKS[QI.visitorOf(S).id].n.toLowerCase()} is visiting your island`, 'It has a question for you', { r: 'island' });
+    if (me.visitor !== QI.today()) add('vis' + QI.dayNum(), 'Smile', `A ${D.CRITTERS[QI.visitorOf(S).id].n.toLowerCase()} is visiting your island`, 'It has a question for you', { r: 'island' });
     return out.sort((a, b) => b.at - a.at);
   };
   QI.Bell = function Bell() {

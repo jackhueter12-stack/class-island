@@ -16,7 +16,7 @@ page = page.replace('href="app.css"', `href="app.css?v=${v}"`);
 writeFileSync(out + '/index.html', page);
 writeFileSync(out + '/404.html', `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Class Island: page not found</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FFD65C;color:#2B2A3A;font:700 22px/1.4 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}a{display:inline-block;background:#18808A;color:#fff;border:4px solid #2B2A3A;border-radius:16px 13px 18px 12px;padding:12px 24px;text-decoration:none}</style><div><h1>Nothing on this island</h1><p>That page doesn't exist, or it moved.</p><a href="/class-island/">Go to Class Island</a></div></html>`);
 for (const f of ['peerjs.min.js', 'qrcode.min.js']) copyFileSync('vendor/' + f, out + '/vendor/' + f);   // loaded only when a game needs them
-for (const f of ['favicon.svg', 'share.png', 'icon-180.png', 'icon-512.png', 'site.webmanifest', 'sounds.mp3', 'music.mp3']) copyFileSync(f, out + '/' + f);
+for (const f of ['favicon.svg', 'share.png', 'icon-180.png', 'icon-512.png', 'site.webmanifest', 'sounds.mp3', 'music.mp3', 'LICENSES.txt', 'README.md']) copyFileSync(f, out + '/' + f);
 cpSync('fonts', out + '/fonts', { recursive: true });
 rmSync(out + '/src', { recursive: true, force: true }); mkdirSync(out + '/src/vendor', { recursive: true });
 for (const f of [...own, 'app.src.css', 'app.css', 'index.html', 'favicon.svg', 'tailwind.config.js', 'build-icons.mjs', 'build-site.mjs', 'package.json']) copyFileSync(f, out + '/src/' + f);

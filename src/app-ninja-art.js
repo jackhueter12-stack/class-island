@@ -15,7 +15,7 @@
     im.onload = () => { const mk = (tint, a) => { const v = document.createElement('canvas'); v.width = im.width; v.height = im.height; const g = v.getContext('2d'); g.drawImage(im, 0, 0); if (tint) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = tint; g.fillRect(0, 0, v.width, v.height); } return v; }; o.c = mk(); o.w = mk('#fff', 0.5); o.i = mk('#4FC3F7', 0.38); waiting.slice().forEach(f => f()); };
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return o;
   }
-  const head = id => pic('h' + id, QI.A.blook(id, false, 1).replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -16 120 118" width="300" height="295">'));
+  const head = id => pic('h' + id, QI.A.critter(id, false, 1).replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -16 120 118" width="300" height="295">'));
 
   /* ---------- draw an enemy standing at 0,0. w: walk clock ---------- */
   const SIZE = { straw: 0.7, daruma: 0.62, umb: 0.7, kite: 0.62, shadow: 0.7, drum: 0.7, twin: 0.7, mini: 0.44, kettle: 0.7, lion: 0.84, boss: 1.62 };

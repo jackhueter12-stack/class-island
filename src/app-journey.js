@@ -42,18 +42,18 @@
 
   /* ---------- student home ---------- */
   function classArt(c, me) {
-    const n = QI.stageOf(c).i, crew = [me].concat(c.roster.map(r => r.blook).filter(b => b !== me)).slice(0, 3), seed = c.name.length + 2;
+    const n = QI.stageOf(c).i, crew = [me].concat(c.roster.map(r => r.critter).filter(b => b !== me)).slice(0, 3), seed = c.name.length + 2;
     let s = H.at(170, 178, 1, H.isle(150, 46, { seed, theme: c.theme || 'tropical' })) + H.at(62, 164, 0.72, H.palm(4 + seed % 4));
     if (c.built.includes('lighthouse') || n >= 2) s += H.at(152, 140, 0.84, H.lighthouse()); s += n >= 1 ? H.at(230, 156, 0.86, H.hut()) : H.at(224, 160, 0.82, H.tent());
-    s += H.at(284, 176, 0.62, H.flag(c.color)); crew.forEach((b, i) => { s += A.blookAt([118, 176, 58][i], [206, 212, 200][i], [66, 58, 52][i], b); }); return s;
+    s += H.at(284, 176, 0.62, H.flag(c.color)); crew.forEach((b, i) => { s += A.critterAt([118, 176, 58][i], [206, 212, 200][i], [66, 58, 52][i], b); }); return s;
   }
   const useWide = q => { const [w, setW] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return w; };
 
   QI.PlayHome = function PlayHome() {
     const { S, up, go, sfx } = QI.useApp(), me = S.me, wide = useWide('(min-width: 1024px)');
     const mine = QI.myClasses(S), lvl = levelOf(me.xp), into = me.xp % 100, size = QI.sizeOf(me.xp), next = QI.nextUnlock(me), part = QI.partOfDay(S), weather = QI.weatherOf(S);
-    const crew = useMemo(() => [me.blook].concat(me.show.filter(x => x !== me.blook && me.owned[x] > 0)).slice(0, 4), [me.blook, me.show, me.owned]);
-    const scene = useMemo(() => QI.myScene(me, { blooks: [], wide: true }), [me.island, me.theme, me.xp]);
+    const crew = useMemo(() => [me.critter].concat(me.show.filter(x => x !== me.critter && me.owned[x] > 0)).slice(0, 4), [me.critter, me.show, me.owned]);
+    const scene = useMemo(() => QI.myScene(me, { critters: [], wide: true }), [me.island, me.theme, me.xp]);
     const open = c => { sfx('whoosh'); up(s => QI.setClass(s, c.id)); go('class'); };
     const work = QI.myClassesOf(S).flatMap(c => QI.homework(S, c.id).filter(a => !me.hw[a.id]).map(a => ({ a, c }))).slice(0, 3);
     const startHw = ({ a, c }) => { up(s => QI.setClass(s, c.id)); go('class'); };
@@ -94,14 +94,14 @@
         <${QI.MoveOnline} />
         <section><div className="flex flex-wrap items-end justify-between gap-3"><h2 className="letter text-[42px] sm:text-[56px] leading-none text-white">Your classes</h2></div>
           <div className="mt-6 grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">${mine.map((c, i) => { const todo = QI.todo(S, c.id), live = QI.classRoom(S, c.id); return html`<button key=${c.id} type="button" onClick=${() => open(c)} aria-label=${'Open ' + c.name} className="hfocus group block text-left relative" style=${{ marginTop: [0, 18, 6][i % 3] }}>
-            <svg viewBox="0 0 340 240" className="w-full overflow-visible transition-transform duration-200 group-hover:-translate-y-1.5" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: classArt(c, me.blook) + H.wave(4, 226, 1, '#7FCBD0') + H.wave(286, 238, 1, '#7FCBD0') }}></svg>
+            <svg viewBox="0 0 340 240" className="w-full overflow-visible transition-transform duration-200 group-hover:-translate-y-1.5" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: classArt(c, me.critter) + H.wave(4, 226, 1, '#7FCBD0') + H.wave(286, 238, 1, '#7FCBD0') }}></svg>
             <${QI.Hand} className="mx-3 -mt-2" style=${{ transform: `rotate(${[-1.2, 0.9, -0.5][i % 3]}deg)` }} draw=${(w, h) => H.plank(w, h, c.color, i + 3, { board: 999, grain: [[0.72, 0.16], [0.6, 0.9]] })}><div className="px-6 py-3 text-white"><span className="letter block text-[30px] leading-tight truncate">${c.name}</span><span className="block text-lg leading-snug truncate font-semibold">${c.teacher}</span></div></${QI.Hand}>
             ${(live || todo > 0) && html`<${QI.Hand} className="w-fit ml-8 mt-1.5" draw=${(w, h) => H.paper(w, h, live ? '#FFD65C' : '#FFFFFF', i + 8)}><span className="flex items-center gap-2 px-4 py-2 text-lg font-bold text-ink"><${QI.Pic} n=${live ? 'pad' : 'pack'} size=${24} />${live ? 'Game on now' : `${todo} homework to do`}</span></${QI.Hand}>`}</button>`; })}
           <button type="button" onClick=${() => { sfx('click'); QI._joinClass(); }} className="hfocus group block text-left relative" aria-label="Join a class"><svg viewBox="0 0 340 240" className="w-full overflow-visible transition-transform duration-200 group-hover:-translate-y-1.5" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(170, 188, 1, H.isle(104, 28, { bare: true, seed: 17 })) + H.at(150, 186, 1.1, H.flag('#FFFFFF')) + H.wave(20, 214, 1, '#7FCBD0') + H.wave(270, 226, 1, '#7FCBD0') }}></svg><${QI.Hand} className="mx-3 -mt-2" draw=${(w, h) => H.plank(w, h, '#D29A5B', 9, { board: 999, grain: [[0.7, 0.2], [0.12, 0.92]] })}><div className="px-6 py-3"><span className="letter block text-[30px] leading-tight">${mine.length ? 'Join a class' : 'Join your first class'}</span><span className="block text-lg leading-snug font-semibold">Ask your teacher for the code</span></div></${QI.Hand}></button>
           </div></section>
 
         <div className="grid gap-5 lg:grid-cols-2 items-start"><${QI.WeekCard} />
-          <section className="card p-5 sm:p-6"><h2 className="font-bold text-2xl text-ink">Homework</h2>${work.length ? html`<ul className="mt-3 grid gap-2">${work.map(w => html`<li key=${w.a.id}><button type="button" onClick=${() => startHw(w)} className="w-full flex items-center gap-3 text-left rounded-xl p-2 -mx-2 hover:bg-foam focus-ring"><${QI.Pic} n="pack" size=${40} /><span className="flex-1 min-w-0"><b className="block text-xl leading-tight text-ink truncate">${w.a.title}</b><span className="block text-slate-600 truncate">${w.c.name}, ${QI.dueText(w.a)}</span></span><${QI.Icon} n="ChevronRight" size=${22} className="text-brand" /></button></li>`)}</ul>` : html`<div className="flex items-center gap-4 mt-3"><${QI.Blook} id=${me.blook} className="w-20 h-20" /><p className="text-lg text-slate-600">${mine.length ? 'All done! Nothing to hand in right now.' : 'Homework shows up here once you join a class.'}</p></div>`}</section></div>
+          <section className="card p-5 sm:p-6"><h2 className="font-bold text-2xl text-ink">Homework</h2>${work.length ? html`<ul className="mt-3 grid gap-2">${work.map(w => html`<li key=${w.a.id}><button type="button" onClick=${() => startHw(w)} className="w-full flex items-center gap-3 text-left rounded-xl p-2 -mx-2 hover:bg-foam focus-ring"><${QI.Pic} n="pack" size=${40} /><span className="flex-1 min-w-0"><b className="block text-xl leading-tight text-ink truncate">${w.a.title}</b><span className="block text-slate-600 truncate">${w.c.name}, ${QI.dueText(w.a)}</span></span><${QI.Icon} n="ChevronRight" size=${22} className="text-brand" /></button></li>`)}</ul>` : html`<div className="flex items-center gap-4 mt-3"><${QI.Critter} id=${me.critter} className="w-20 h-20" /><p className="text-lg text-slate-600">${mine.length ? 'All done! Nothing to hand in right now.' : 'Homework shows up here once you join a class.'}</p></div>`}</section></div>
 
         <section className="card p-5 sm:p-6"><div className="flex flex-wrap items-baseline justify-between gap-3 mb-5"><h2 className="font-bold text-2xl text-ink">Badges <span className="text-slate-600 text-lg">${QI.earned(me).length} of ${D.ACH.length}</span></h2><button type="button" onClick=${() => go('profile')} className="text-brand font-bold text-lg underline underline-offset-4 focus-ring rounded">See them all</button></div><${QI.BadgeShelf} some=${4} /></section>
       </div></div></${QI.StudentShell}>`;

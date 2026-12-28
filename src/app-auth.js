@@ -20,7 +20,7 @@
       if (busy) return; setErr(''); setWhy(false); setBusy(true); const no = await QI.Net.find(c); setBusy(false);
       if (no) { sfx('bad'); setErr(QI.Net.WHY[no]); setWhy(no === 'path' || no === 'blocked'); return; }
       up(s => { if (!s.auth) s.auth = { role: 'student', user: 'Guest', guest: true }; });
-      go('join', { joinCode: c, joinStep: QI.Net.info.rn ? 'blook' : 'name' });
+      go('join', { joinCode: c, joinStep: QI.Net.info.rn ? 'critter' : 'name' });
     };
     const join = e => { e.preventDefault(); enter(code); };
     // a shared link opens the site with the Game ID already filled in
@@ -105,7 +105,7 @@
     if (!open) return null;
     const H = A.hand, SEA = '#18808A', INK = '#2B2A3A', up2 = mode === 'signup', shut = peek && !show;
     const paper = (w, h, c, seed) => H.paper(w, h, c, seed);
-    const roleCard = (r, id, title, sub) => html`<button type="button" onClick=${() => { sfx('pop'); setRole(r); }} aria-pressed=${role === r} className="hbtn flex-1 text-left"><${QI.Hand} draw=${(w, h) => H.S([[12, 3], [w * 0.5, 1.5], [w - 12, 4], [w - 3, 14], [w - 3, h - 14], [w - 13, h - 3], [w * 0.5, h - 1.5], [12, h - 4], [3, h - 13], [4, 14]], role === r ? '#FFD65C' : '#FFFFFF', { seed: r.length, a: 1, w: 3.4, line: INK })}><span className="flex sm:flex-col items-center gap-2 p-3 text-ink"><${QI.Blook} id=${id} className="w-14 h-14 sm:w-20 sm:h-20 shrink-0" /><span className="sm:text-center"><span className="letter block text-[25px] leading-none">${title}</span><span className="block text-base leading-tight mt-1">${sub}</span></span></span></${QI.Hand}></button>`;
+    const roleCard = (r, id, title, sub) => html`<button type="button" onClick=${() => { sfx('pop'); setRole(r); }} aria-pressed=${role === r} className="hbtn flex-1 text-left"><${QI.Hand} draw=${(w, h) => H.S([[12, 3], [w * 0.5, 1.5], [w - 12, 4], [w - 3, 14], [w - 3, h - 14], [w - 13, h - 3], [w * 0.5, h - 1.5], [12, h - 4], [3, h - 13], [4, 14]], role === r ? '#FFD65C' : '#FFFFFF', { seed: r.length, a: 1, w: 3.4, line: INK })}><span className="flex sm:flex-col items-center gap-2 p-3 text-ink"><${QI.Critter} id=${id} className="w-14 h-14 sm:w-20 sm:h-20 shrink-0" /><span className="sm:text-center"><span className="letter block text-[25px] leading-none">${title}</span><span className="block text-base leading-tight mt-1">${sub}</span></span></span></${QI.Hand}></button>`;
     const inp = (id, label, props, extra) => html`<div className="grid gap-1"><label htmlFor=${id} className="letter text-[21px] leading-none">${label}</label><div className="relative"><${QI.Hand} draw=${(w, h) => paper(w, h, '#FFFFFF', id.length + 4)}><input id=${id} ...${props} className="w-full h-[54px] px-4 bg-transparent text-ink text-[21px] placeholder:text-[#6B6A7A] outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#FFD65C]" /></${QI.Hand}>${extra}</div></div>`;
     const crew = [['fox', 0], ['panda', 1], ['chick', 2], ['turtle', 3]];
     return ReactDOM.createPortal(html`<div className="fixed inset-0 z-[60] overflow-y-auto light fade-in" role="dialog" aria-modal="true" aria-label=${up2 ? 'Make an account' : 'Log in'} style=${{ background: '#FFD65C' }}>
@@ -117,7 +117,7 @@
         <svg viewBox="-160 -240 320 330" className="hidden xl:block absolute right-[4%] bottom-[8%] w-[290px] overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: H.at(0, 0, 1, H.isle(118, 34, { seed: 9 })) + H.at(6, -8, 1.35, H.lighthouse()) }}></svg>
         <div className="relative flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto"><button type="button" onClick=${onClose} aria-label="Class Island, back to the front page" className="hfocus"><${QI.Logo} /></button><${QI.HBtn} c="#FFFFFF" onClick=${onClose}>Back</${QI.HBtn}></div>
         <div className="relative flex-1 grid place-items-center px-4 pt-16 pb-12"><div className="w-full max-w-[500px] board-in">
-          <div className=${cx('absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[70px] flex', shut && 'eyes-shut')} aria-hidden="true">${crew.map(([id, i]) => html`<span key=${id} className="peek" style=${{ animationDelay: 0.15 + i * 0.07 + 's' }}><${QI.Blook} bare=${1} id=${id} className="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px]" /></span>`)}</div>
+          <div className=${cx('absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[70px] flex', shut && 'eyes-shut')} aria-hidden="true">${crew.map(([id, i]) => html`<span key=${id} className="peek" style=${{ animationDelay: 0.15 + i * 0.07 + 's' }}><${QI.Critter} bare=${1} id=${id} className="w-[84px] h-[84px] sm:w-[98px] sm:h-[98px]" /></span>`)}</div>
           <${QI.Hand} draw=${(w, h) => H.plank(w, h, '#D29A5B', 4, { board: 92, grain: [[0.68, 0.03], [0.1, 0.985], [0.6, 0.975]] })}><form onSubmit=${submit} noValidate className="px-6 sm:px-10 pt-8 pb-9 grid gap-4 text-ink">
             <h2 className="letter text-[42px] leading-none text-center">${up2 ? 'Make an account' : 'Welcome back!'}</h2>
             ${up2 && html`<div className="flex flex-col sm:flex-row gap-3">${roleCard('teacher', 'owl', 'I\u2019m a teacher', 'Make sets and run classes')}${roleCard('student', 'fox', 'I\u2019m a student', 'Play and build an island')}</div>`}

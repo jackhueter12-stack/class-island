@@ -36,7 +36,7 @@
       ${row('shop', till ? (took ? 'All collected. More tomorrow.' : today >= 5 ? `${till} coins are waiting.` : `${till} coins after ${5 - today} more right.`) : 'Build a shop to earn a few coins a day.', till > 0 && !took && today >= 5 && html`<${QI.Btn} kind="yellow" size="sm" onClick=${take}>Collect</${QI.Btn}>`)}
       ${row('learn', learn ? `+${learn} materials after each good game.` : 'Build a book hut for extra materials.')}
       ${row('fun', fun ? 'You can throw a party!' : 'Build a slide and you can throw parties.', fun > 0 && html`<${QI.Btn} kind="yellow" size="sm" onClick=${onParty}>Party!</${QI.Btn}>`)}
-      ${row('nature', `${QI.petCount(me)} ${QI.petCount(me) === 1 ? 'animal has' : 'animals have'} moved in.`, html`<${QI.Btn} kind="white" size="sm" onClick=${() => { up(s => { s.ctx.book = 'pets'; }); go('blooks'); }}>See them</${QI.Btn}>`)}
+      ${row('nature', `${QI.petCount(me)} ${QI.petCount(me) === 1 ? 'animal has' : 'animals have'} moved in.`, html`<${QI.Btn} kind="white" size="sm" onClick=${() => { up(s => { s.ctx.book = 'pets'; }); go('characters'); }}>See them</${QI.Btn}>`)}
       ${row('mark', 'Classmates see your tallest ones on the class map.')}</ul></section>`;
   }
 
@@ -65,7 +65,7 @@
   /* ---------- saved layouts ---------- */
   function Layouts({ open, onClose, change }) {
     const { S, up, sfx, toast } = QI.useApp(), me = S.me, saves = me.island.saves || [];
-    const pic = x => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: x.theme, style: x.style, items: x.items, blooks: [], seed: 7 }).svg.replace('xMidYMid meet', 'xMidYMid slice');
+    const pic = x => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: x.theme, style: x.style, items: x.items, critters: [], seed: 7 }).svg.replace('xMidYMid meet', 'xMidYMid slice');
     const keep = i => { sfx('good'); up(s => { const l = s.me.island.saves = (s.me.island.saves || []).slice(); l[i] = { theme: s.me.theme, style: s.me.island.style || {}, items: s.me.island.items.map((it, k) => ({ id: it.id, pos: QI.posOf(it, k), f: it.f })) }; }); toast('Saved.', 'good'); };
     const load = i => {
       const x = saves[i]; sfx('whoosh');
@@ -85,9 +85,9 @@
     const change = (fn, keepSel) => { const m = now.current; hist.current = hist.current.concat(JSON.stringify({ i: m.island.items, m: m.mats, d: m.deco, s: m.island.style, t: m.theme })).slice(-25); setUndos(hist.current.length); const mine = hist.current; up(s => { fn(s); QI.petStep(s); const last = mine[mine.length - 1]; if (last) { const p = JSON.parse(last), d = {}; Object.keys(s.me.mats).forEach(k => { d[k] = (s.me.mats[k] || 0) - (p.m[k] || 0); }); const dd = {}; Object.keys({ ...p.d, ...s.me.deco }).forEach(k => { const v = (s.me.deco[k] || 0) - (p.d[k] || 0); if (v) dd[k] = v; }); mine[mine.length - 1] = JSON.stringify({ ...p, dm: d, dd }); } }); if (!keepSel) return; };
     const undo = () => { const x = hist.current.pop(); if (!x) return; const p = JSON.parse(x); sfx('zoomout'); up(s => { // give back what that step cost, and nothing more: anything earned since then stays
       s.me.island.items = p.i; Object.keys(p.dm || {}).forEach(k => { s.me.mats[k] = Math.max(0, (s.me.mats[k] || 0) - p.dm[k]); }); Object.keys(p.dd || {}).forEach(k => { s.me.deco[k] = Math.max(0, (s.me.deco[k] || 0) - p.dd[k]); }); }); setUndos(hist.current.length); setSel(null); };
-    const part = QI.partOfDay(S), weather = QI.weatherOf(S), crew = useMemo(() => QI.crewOf(me), [me.blook, me.show, me.owned, me.pets, me.petsOff, items]);
-    const scene = useMemo(() => QI.myScene(me, { blooks: [], hide: works ? works.i : -1 }), [works, items, me.island.name, me.island.style, me.theme, tier]);
-    const bare = useMemo(() => QI.myScene(me, { blooks: [], items: [], name: null }), [me.island.style, me.theme, tier]);
+    const part = QI.partOfDay(S), weather = QI.weatherOf(S), crew = useMemo(() => QI.crewOf(me), [me.critter, me.show, me.owned, me.pets, me.petsOff, items]);
+    const scene = useMemo(() => QI.myScene(me, { critters: [], hide: works ? works.i : -1 }), [works, items, me.island.name, me.island.style, me.theme, tier]);
+    const bare = useMemo(() => QI.myScene(me, { critters: [], items: [], name: null }), [me.island.style, me.theme, tier]);
     const mine = QI.myClasses(S), [far, setFar] = useState(!!S.ctx.far && mine.length > 0), mates = far ? QI.classList(S) : [], myAt = mates.findIndex(x => x.me);
     useEffect(() => { if (S.ctx.far) { up(s => { s.ctx.far = false; if (mine.length && !s.me.classes.includes(s.cls.id)) QI.homeClass(s); }); if (!mine.length) QI._joinClass(); } }, []);
     const zoomOut = () => { if (!mine.length) { QI._joinClass(); return; } stop(); up(s => { if (!s.me.classes.includes(s.cls.id)) QI.homeClass(s); }); setFar(true); };

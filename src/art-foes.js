@@ -82,7 +82,7 @@ window.QI_FOES = function ({ pen, el, inn, puff, P }) {
       { a: 'none', d: k => { ink(k, '#3A6C92'); head(k, '#EAF5FC', inn('M50 46 C41 35 13 38 12 60 C11.6 78 32 90 50 90 C68 90 88.4 78 88 60 C87 38 59 35 50 46Z', '#8CC4E8')); eyes(k); brow(k, 5); k.s(OVAL, '#234A6B', inn(teeth, '#FFFFFF'), W); k.pair(p => p.s('M20 88 L27 109 L34 91Z', '#CBE9FA', '', 2.8)); k.s('M43 92 L50 116 L57 92Z', '#CBE9FA', '', 2.8); } }],
 
     /* ---------- one for each of the other games that has somebody in the way ---------- */
-    lava: [   // Floor is Lava: comes up with the lava
+    lava: [   // Lava Climb: comes up with the lava
       { a: 'puff', x: 50, y: 90, d: k => { k.ink('#9A2E0C').s('M4 62 C-6 42 6 30 10 14 C18 22 21 26 22 32 C24 14 36 4 40 -14 C51 -4 55 8 55 18 C60 12 64 8 66 0 C76 10 78 22 78 32 C83 28 87 24 89 16 C97 32 106 44 96 62Z', '#FFB03A', '', W); } },
       { a: 'none', d: k => { ink(k, '#9A2E0C'); head(k, '#FF7A38', inn(el(26, 40, 6, 4.4) + el(36, 35, 2.6, 2), '#FFC06A')); eyes(k); brow(k); k.s('M37 67 C42 70 58 70 63 67 C64 78 58 82.4 50 82.4 C42 82.4 36 78 37 67Z', '#7A1F10', inn(el(50, 83, 8, 5), '#FFD65C'), W); } }],
     puffer: [ // Treasure Dive: bumps you when you miss, and the gold goes everywhere

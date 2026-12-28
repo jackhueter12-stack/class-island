@@ -2,14 +2,14 @@
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;
   const { html, D, A, cx, fmt, levelOf } = QI;
-  const TABS = [['play', 'Home', 'Home', 'Home'], ['island', 'My Island', 'TreePalm', 'Island'], ['map', 'World map', 'globe', 'World'], ['practice', 'Practice', 'Gamepad2', 'Practice'], ['garden', 'My garden', 'Leaf', 'Garden'], ['blooks', 'Collection', 'Package', 'Collection'], ['market', 'Market', 'Store', 'Market'], ['profile', 'Profile', 'User', 'Profile']];
+  const TABS = [['play', 'Home', 'Home', 'Home'], ['island', 'My Island', 'TreePalm', 'Island'], ['map', 'World map', 'globe', 'World'], ['practice', 'Practice', 'Gamepad2', 'Practice'], ['garden', 'My garden', 'Leaf', 'Garden'], ['characters', 'Collection', 'Package', 'Collection'], ['market', 'Market', 'Store', 'Market'], ['profile', 'Profile', 'User', 'Profile']];
 
   function StudentMenu() {
     const { S, up, go, toast } = QI.useApp();
     const [open, setOpen] = useState(false);
     const [prefs, setPrefs] = useState(false), [files, setFiles] = useState(false), [acc, setAcc] = useState(false);
     return html`<div className="relative">
-      <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + S.me.name}><${QI.Blook} id=${S.me.blook} className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[140px] truncate">${S.me.name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
+      <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + S.me.name}><${QI.Critter} id=${S.me.critter} className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[140px] truncate">${S.me.name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
       ${open && html`<div className="absolute right-0 mt-2 w-60 card p-2 z-40 pop-in" onMouseLeave=${() => setOpen(false)}>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); go('profile'); }}><${QI.Icon} n="User" size=${18} />Profile</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setPrefs(true); }}><${QI.Icon} n="Settings" size=${18} />Settings</button>
@@ -82,17 +82,17 @@
     const [allB, setAllB] = useState(false);
     const { S, go } = QI.useApp();
     const me = S.me, lvl = levelOf(me.xp), into = me.xp % 100, st = QI.achStats(me), got = QI.earned(me);
-    const rows = [['Target', 'Right answers', me.stats.right, '#178A4C'], ['Gamepad2', 'Games played', me.stats.games, '#18808A'], ['Trophy', 'Games won', me.stats.wins, '#C98A00'], ['Flame', 'Best streak', me.stats.best, '#D9542B'], ['RefreshCw', 'Mistakes fixed', me.stats.fixed || 0, '#18808A'], ['CalendarDays', 'Days in a row', QI.streak(me), '#18808A'], ['Smile', 'Visitors helped', me.visits || 0, '#18808A'], ['Package', 'Characters', `${QI.unique(me)} of ${Object.keys(D.BLOOKS).length}`, '#2A74B0'], ['Gift', 'Packs opened', me.stats.packs, '#18808A']];
+    const rows = [['Target', 'Right answers', me.stats.right, '#178A4C'], ['Gamepad2', 'Games played', me.stats.games, '#18808A'], ['Trophy', 'Games won', me.stats.wins, '#C98A00'], ['Flame', 'Best streak', me.stats.best, '#D9542B'], ['RefreshCw', 'Mistakes fixed', me.stats.fixed || 0, '#18808A'], ['CalendarDays', 'Days in a row', QI.streak(me), '#18808A'], ['Smile', 'Visitors helped', me.visits || 0, '#18808A'], ['Package', 'Characters', `${QI.unique(me)} of ${Object.keys(D.CRITTERS).length}`, '#2A74B0'], ['Gift', 'Packs opened', me.stats.packs, '#18808A']];
     return html`<${QI.StudentShell}>
       <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] items-start">
         <section className="card overflow-hidden text-center">
-          <div className="h-36 overflow-hidden relative border-b-[3px] border-ink"><${QI.Svg} svg=${QI.myScene(me, { name: null, blooks: [] }).svg} className="absolute inset-x-0 -top-10 w-full aspect-[400/270]" /></div>
+          <div className="h-36 overflow-hidden relative border-b-[3px] border-ink"><${QI.Svg} svg=${QI.myScene(me, { name: null, critters: [] }).svg} className="absolute inset-x-0 -top-10 w-full aspect-[400/270]" /></div>
           <div className="px-6 pb-6 -mt-20 relative z-10">
-            <button type="button" onClick=${() => go('blooks')} className="w-40 h-40 mx-auto rounded-3xl bg-white border-2 border-slate-200 p-3 block focus-ring lift" aria-label="Change your character"><${QI.Blook} id=${me.blook} className="w-full h-full" /></button>
+            <button type="button" onClick=${() => go('characters')} className="w-40 h-40 mx-auto rounded-3xl bg-white border-2 border-slate-200 p-3 block focus-ring lift" aria-label="Change your character"><${QI.Critter} id=${me.critter} className="w-full h-full" /></button>
             <h1 className="font-display font-bold text-3xl text-ink mt-3 break-words">${me.name}</h1>
             <div className="mt-4 text-left"><div className="flex items-baseline justify-between"><span className="font-display font-bold text-xl text-ink">Level ${lvl}</span><span className="font-bold text-slate-600 text-sm">${into} of 100 XP</span></div><div className="mt-1.5"><${QI.Bar} pct=${into} color="#18808A" h="h-5" label="XP to the next level" /></div>
               <p className="text-sm text-slate-600 font-semibold mt-2">Every right answer is 10 XP. Right answers also make your island bigger.</p></div>
-            <div className="grid gap-2 mt-5"><${QI.Btn} kind="purple" icon="Package" onClick=${() => go('blooks')}>Change character</${QI.Btn}><${QI.Btn} kind="white" icon="TreePalm" onClick=${() => go('island')}>My Island</${QI.Btn}></div>
+            <div className="grid gap-2 mt-5"><${QI.Btn} kind="purple" icon="Package" onClick=${() => go('characters')}>Change character</${QI.Btn}><${QI.Btn} kind="white" icon="TreePalm" onClick=${() => go('island')}>My Island</${QI.Btn}></div>
           </div>
         </section>
         <div className="grid gap-8">
@@ -111,8 +111,8 @@
     const step = S.ctx.joinStep || 'name', seat = QI.Net.seat(), back = seat.code === code ? seat : null;
     const [name, setName] = useState(back ? back.n : !guest ? S.me.name : '');
     // guests don't have a collection, so they pick from the common and uncommon animals
-    const owned = guest ? Object.keys(D.BLOOKS).filter(k => ['common', 'uncommon'].includes(D.BLOOKS[k].rarity)) : Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
-    const [pickB, setPickB] = useState(back && owned.includes(back.b) ? back.b : owned.includes(S.me.blook) ? S.me.blook : owned[0]);
+    const owned = guest ? Object.keys(D.CRITTERS).filter(k => ['common', 'uncommon'].includes(D.CRITTERS[k].rarity)) : Object.keys(S.me.owned).filter(k => S.me.owned[k] > 0);
+    const [pickB, setPickB] = useState(back && owned.includes(back.b) ? back.b : owned.includes(S.me.critter) ? S.me.critter : owned[0]);
     const [why, setWhy] = useState(null), [how, setHow] = useState('');
     const unit = () => S.on && QI.Net.info && QI.inClass(S, QI.Net.info.c) ? S.on.id : undefined;
     const enter = () => { up(s => { s.ctx.joinStep = 'wait'; s.ctx.game = { setId: 'live', mode: QI.Net.mode, solo: false, live: true, code, back: guest ? 'home' : 'play' }; }); go('game'); };
@@ -120,8 +120,8 @@
     const look = async () => { setWhy(null); const w = await QI.Net.find(code); if (w) setWhy(w); else if (back) { QI.Net.hello(back.n, back.b, unit()); up(s => { s.ctx.joinStep = 'wait'; }); } else if (step === 'wait') up(s => { s.ctx.joinStep = 'name'; }); };
     useEffect(() => { if (N.role !== 'player' || N.code !== code || N.state === 'over') look(); }, []);
     const quit = () => { QI.Net.close(); try { sessionStorage.removeItem('class-island-guest'); } catch (e) { } if (guest) up(s => { s.auth = null; s.route = 'home'; }); else go('play'); };
-    const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } if (QI.Net.rude(n)) { sfx('bad'); toast('Pick a different nickname, please.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'blook'; }); };
-    const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB, unit()); up(s => { if (!guest) s.me.blook = pickB; s.ctx.joinStep = 'wait'; }); };
+    const next = e => { e && e.preventDefault(); const n = name.trim(); if (n.length < 2) { sfx('bad'); toast('Type a nickname with at least 2 letters.', 'bad'); return; } if (QI.Net.rude(n)) { sfx('bad'); toast('Pick a different nickname, please.', 'bad'); return; } up(s => { s.ctx.joinName = n; s.ctx.joinStep = 'critter'; }); };
+    const ready = () => { sfx('join'); QI.Net.hello(S.ctx.joinName || name || QI.funName(), pickB, unit()); up(s => { if (!guest) s.me.critter = pickB; s.ctx.joinStep = 'wait'; }); };
     const nice = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';
     if (why) return html`<div className="min-h-[100dvh] text-white grid place-items-center p-6"><div className="grid gap-4 justify-items-center text-center max-w-md pop-in">
       <${QI.Pic} n=${why === 'blocked' ? 'spyglass' : 'lock'} size=${96} />
@@ -137,11 +137,11 @@
         ${step === 'name' && html`<form onSubmit=${next} className="grid gap-5"><h1 className="font-display font-bold text-4xl sm:text-5xl">What's your nickname?</h1>
           <div className="flex gap-2 p-2 bg-white rounded-3xl shadow-lift"><label className="sr-only" htmlFor="nick">Nickname</label><input id="nick" autoFocus maxLength="16" autoComplete="off" value=${name} onInput=${e => setName(e.target.value)} placeholder="Nickname" className="w-0 flex-1 min-w-0 h-14 px-5 rounded-2xl bg-slate-50 font-display font-bold text-2xl text-ink outline-none focus:ring-4 focus:ring-brand/20" /><${QI.Btn} kind="yellow" size="lg" type="submit" icon="ArrowRight">Go</${QI.Btn}></div>
           <button type="button" onClick=${() => setName(QI.funName())} className="mx-auto h-11 px-4 rounded-2xl bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2 focus-ring"><${QI.Icon} n="Dices" size=${18} />Give me a random name</button><p className="text-white text-lg">Use a nickname, not your full name. Everyone in the game can see it.</p></form>`}
-        ${step === 'blook' && html`<div className="grid gap-5"><h1 className="font-display font-bold text-4xl">Pick your character</h1>
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1">${owned.map(id => html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setPickB(id); }} aria-pressed=${pickB === id} className=${cx('rounded-2xl p-2 bg-white/10 hover:bg-white/20 focus-ring transition', pickB === id && '!bg-white ring-4 ring-sun')}><${QI.Blook} id=${id} className="w-full aspect-square" /><span className=${cx('block text-sm font-bold truncate', pickB === id ? 'text-ink' : '')}>${D.BLOOKS[id].n}</span></button>`)}</div>
+        ${step === 'critter' && html`<div className="grid gap-5"><h1 className="font-display font-bold text-4xl">Pick your character</h1>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1">${owned.map(id => html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setPickB(id); }} aria-pressed=${pickB === id} className=${cx('rounded-2xl p-2 bg-white/10 hover:bg-white/20 focus-ring transition', pickB === id && '!bg-white ring-4 ring-sun')}><${QI.Critter} id=${id} className="w-full aspect-square" /><span className=${cx('block text-sm font-bold truncate', pickB === id ? 'text-ink' : '')}>${D.CRITTERS[id].n}</span></button>`)}</div>
           <${QI.Btn} kind="yellow" size="xl" icon="Check" onClick=${ready} className="mx-auto">I'm ready</${QI.Btn}></div>`}
-        ${step === 'wait' && html`<div className="grid gap-5"><div className="flex items-center justify-center gap-3 sm:gap-5 text-left"><${QI.Blook} id=${(N.me && N.me.b) || pickB} className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 bob" /><div className="min-w-0"><h1 className="ink-text letter text-4xl sm:text-6xl leading-none break-words">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-xl sm:text-2xl text-white dots mt-1">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p></div></div>
-          <${QI.WaitGame} blook=${(N.me && N.me.b) || pickB} />
+        ${step === 'wait' && html`<div className="grid gap-5"><div className="flex items-center justify-center gap-3 sm:gap-5 text-left"><${QI.Critter} id=${(N.me && N.me.b) || pickB} className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 bob" /><div className="min-w-0"><h1 className="ink-text letter text-4xl sm:text-6xl leading-none break-words">You\u2019re in, ${(N.me && N.me.n) || name}!</h1><p className="text-xl sm:text-2xl text-white dots mt-1">${N.state === 'lost' ? 'Lost the connection. Trying again' : N.state === 'in' ? 'Waiting for your teacher' : 'Joining'}</p></div></div>
+          <${QI.WaitGame} critter=${(N.me && N.me.b) || pickB} />
           ${N.info && html`<div><${QI.Btn} kind="white" icon="CircleHelp" onClick=${() => setHow('cards')}>How to play ${QI.modeOf(N.info.mode).n}</${QI.Btn}></div>`}
           ${N.info && N.state === 'in' && (how || S.ctx.asked !== code) && html`<${QI.KnowHow} key=${how} mode=${N.info.mode} live start=${how || 'ask'} last="Done" onDone=${() => { setHow(''); up(s => { s.ctx.asked = code; }); }} />`}</div>`}
       </div>
@@ -160,16 +160,16 @@
      The tide comes in one color at a time: gray, green, blue, purple, gold, red. Each wave lifts the pack a little higher,
      and it stops on the color of what's inside, so you know how rare it is before you see it. What you get is decided
      before the first wave. The waves never hint at something better than what's really in there. Tap to skip ahead. */
-  const LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'chroma'], TIDE = { common: '#9AA5B1', uncommon: '#4DAE57', rare: '#2A86C2', epic: '#8A63C7', legendary: '#F2B93B', chroma: '#D9513F' }, WAIT = [620, 640, 720, 840, 1000, 1150];
+  const LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'gem'], TIDE = { common: '#9AA5B1', uncommon: '#4DAE57', rare: '#2A86C2', epic: '#8A63C7', legendary: '#F2B93B', gem: '#D9513F' }, WAIT = [620, 640, 720, 840, 1000, 1150];
   const CREST = 'M0 26Q30 -4 60 18T120 18T180 18T240 18T300 18T360 18T420 18T480 18T540 18T600 18T660 18T720 18T780 18T840 18T900 18T960 18T1020 18T1080 18T1140 18T1200 18T1260 18T1320 18T1380 18T1440 18V60H0Z';
   function Opening({ pack, onClose }) {
     const { S, up, sfx, toast } = QI.useApp();
-    const deco = !!pack.deco, bag = deco ? 'deco' : 'owned', info = id => deco ? D.DECOR[id] : D.BLOOKS[id];
+    const deco = !!pack.deco, bag = deco ? 'deco' : 'owned', info = id => deco ? D.DECOR[id] : D.CRITTERS[id];
     const steps = useMemo(() => { const has = new Set(pack.items.map(i => i[1])); return LADDER.filter(r => has.has(r)); }, [pack.id]);
     const [phase, setPhase] = useState('climb'), [at, setAt] = useState(-1), [got, setGot] = useState(null), [wasNew, setWasNew] = useState(false), [turn, setTurn] = useState(0), timers = useRef([]), said = useRef([]);   // badge messages wait, so they can't give it away
     useEffect(() => { if (phase !== 'reveal') return; const t = setTimeout(() => { said.current.splice(0).forEach(a => toast(...a)); }, 1700); return () => { clearTimeout(t); }; }, [phase, turn]);
     const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; }, later = (f, ms) => timers.current.push(setTimeout(f, ms));
-    const show = r => { clear(); setAt(steps.indexOf(r)); setPhase('burst'); sfx('burst'); later(() => { setPhase('reveal'); sfx(['legendary', 'chroma'].includes(r) ? 'fanfare' : r === 'epic' ? 'win' : 'prize'); }, QI.calm ? 60 : 480); };
+    const show = r => { clear(); setAt(steps.indexOf(r)); setPhase('burst'); sfx('burst'); later(() => { setPhase('reveal'); sfx(['legendary', 'gem'].includes(r) ? 'fanfare' : r === 'epic' ? 'win' : 'prize'); }, QI.calm ? 60 : 480); };
     const open = () => {
       if (S.me.tokens < pack.price) { sfx('bad'); toast('Not enough coins yet. Play a game to earn more!', 'bad'); return; }
       const id = rollPack(pack), r = info(id).rarity, stop = steps.indexOf(r), isNew = !(S.me[bag][id] > 0) && !(deco && S.me.island.items.some(x => x.id === id));
@@ -180,7 +180,7 @@
       later(() => show(r), ms + 60);
     };
     useEffect(() => { open(); return clear; }, []);
-    const b = got && info(got), r = b && D.RARITY[b.rarity], color = at < 0 ? '#18808A' : TIDE[steps[at]], skip = () => { if (phase === 'climb' && b) show(b.rarity); }, wild = phase === 'reveal' && b && b.rarity === 'chroma';
+    const b = got && info(got), r = b && D.RARITY[b.rarity], color = at < 0 ? '#18808A' : TIDE[steps[at]], skip = () => { if (phase === 'climb' && b) show(b.rarity); }, wild = phase === 'reveal' && b && b.rarity === 'gem';
     useEffect(() => { const f = e => { if (phase === 'climb' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); skip(); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
     const art = html`<${QI.Svg} svg=${A.pack(pack)} className="w-full aspect-[120/152]" />`;
     return html`<div onClick=${skip} className="fixed inset-0 z-[75] grid place-items-center p-4 fade-in overflow-hidden bg-[#18808A]" role="dialog" aria-modal="true" aria-label=${'Opening the ' + pack.n}>
@@ -192,10 +192,10 @@
         <div className="flex items-center gap-2.5 rounded-full border-[3px] border-ink bg-white px-4 py-2.5" aria-hidden="true">${steps.map((k, i) => html`<span key=${k} className="rounded-full border-[3px] border-ink transition-all duration-300" style=${{ width: i === at ? 30 : 20, height: i === at ? 30 : 20, background: i <= at ? TIDE[k] : '#E6EDF2' }}></span>`)}</div>
         <p className=${cx('text-white text-lg font-semibold rounded-full px-4 py-1 bg-ink/80', phase !== 'climb' && 'invisible')}>Tap to skip</p></div>`}
       ${phase === 'reveal' && b && html`<div className="relative z-10 grid justify-items-center gap-4 text-center" role="status">
-        ${['legendary', 'chroma', 'epic'].includes(b.rarity) && html`<${QI.Confetti} n=${b.rarity === 'epic' ? 60 : 130} />`}
+        ${['legendary', 'gem', 'epic'].includes(b.rarity) && html`<${QI.Confetti} n=${b.rarity === 'epic' ? 60 : 130} />`}
         <div className="relative w-[300px] sm:w-[340px] inked !border-[5px] bg-white reveal-pop"><span className="block rounded-t-[1.05rem] border-b-[4px] border-ink py-1.5 letter text-2xl leading-tight" style=${{ background: TIDE[b.rarity], color: b.rarity === 'legendary' ? '#2B2A3A' : '#fff' }}>${r.n}</span>
           ${wasNew && html`<span className="absolute -top-4 -right-4 h-10 px-3 rounded-xl border-[3px] border-ink bg-sun text-ink text-xl grid place-items-center rotate-6">New!</span>`}
-          <div className="px-9 pt-2">${deco ? html`<${QI.Svg} svg=${A.itemSvg(got)} className="relative w-full aspect-square" />` : html`<${QI.Blook} id=${got} className="relative w-full aspect-square" />`}</div>
+          <div className="px-9 pt-2">${deco ? html`<${QI.Svg} svg=${A.itemSvg(got)} className="relative w-full aspect-square" />` : html`<${QI.Critter} id=${got} className="relative w-full aspect-square" />`}</div>
           <div className="px-4 pb-4"><h2 className="letter text-5xl leading-none text-ink">${b.n}</h2><p className="text-slate-600 text-lg leading-snug mt-1.5">${deco ? 'Place it from My Island, or give it to a class island.' : wasNew ? 'Added to your characters.' : `You now have ${S.me.owned[got]}. Extra ones can be sold for ${r.sell} coins each.`}</p></div></div>
         <div className="flex gap-3 flex-wrap justify-center"><${QI.Btn} kind="yellow" size="lg" icon="Gift" disabled=${S.me.tokens < pack.price} onClick=${open}>Open another (${pack.price})</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${onClose}>Done</${QI.Btn}></div>
       </div>`}
@@ -205,7 +205,7 @@
     const { S, up, sfx, toast } = QI.useApp();
     const [sel, setSel] = useState(null);
     const [opening, setOpening] = useState(null);
-    const p = sel && D.PACKS.concat(D.DPACKS).find(x => x.id === sel), info = id => p.deco ? D.DECOR[id] : D.BLOOKS[id], has = (pk, id) => pk.deco ? S.me.deco[id] > 0 || S.me.island.items.some(x => x.id === id) : S.me.owned[id] > 0;
+    const p = sel && D.PACKS.concat(D.DPACKS).find(x => x.id === sel), info = id => p.deco ? D.DECOR[id] : D.CRITTERS[id], has = (pk, id) => pk.deco ? S.me.deco[id] > 0 || S.me.island.items.some(x => x.id === id) : S.me.owned[id] > 0;
     const daily = S.me.daily !== QI.today();
     const [spin, setSpin] = useState(false);
     const packCard = pk => { const have = pk.items.filter(([id]) => has(pk, id)).length; return html`<button key=${pk.id} type="button" onClick=${() => { sfx('pop'); setSel(pk.id); }} aria-label=${`${pk.n}, ${pk.price} coins, ${have} of ${pk.items.length} found`} className="group text-left focus-ring rounded-2xl overflow-hidden border-[3px] lift" style=${{ background: `color-mix(in srgb, ${pk.color} 32%, #fff)`, borderColor: pk.dark }}>
@@ -233,7 +233,7 @@
         ${p && html`<div className="grid sm:grid-cols-[150px_1fr] gap-5 items-start">
           <${QI.Svg} svg=${A.pack(p)} className="w-36 mx-auto aspect-[120/152]" />
           <div><h3 className="font-display font-bold text-ink mb-2">What's inside</h3>
-            <div className="grid grid-cols-4 gap-2">${p.items.map(([id, r]) => html`<div key=${id} className="rounded-xl bg-slate-50 p-1.5 text-center" style=${{ boxShadow: `inset 0 -3px 0 ${D.RARITY[r].color}` }} title=${info(id).n}>${p.deco ? html`<${QI.Svg} svg=${A.itemSvg(id)} className=${cx('w-full aspect-square', !has(p, id) && 'grayscale opacity-40')} label=${info(id).n} />` : S.me.owned[id] > 0 ? html`<${QI.Blook} id=${id} className="w-full aspect-square" label=${D.BLOOKS[id].n} />` : html`<${QI.Svg} svg=${A.silhouette(id)} className="w-full aspect-square" label="Not found yet" />`}</div>`)}</div>
+            <div className="grid grid-cols-4 gap-2">${p.items.map(([id, r]) => html`<div key=${id} className="rounded-xl bg-slate-50 p-1.5 text-center" style=${{ boxShadow: `inset 0 -3px 0 ${D.RARITY[r].color}` }} title=${info(id).n}>${p.deco ? html`<${QI.Svg} svg=${A.itemSvg(id)} className=${cx('w-full aspect-square', !has(p, id) && 'grayscale opacity-40')} label=${info(id).n} />` : S.me.owned[id] > 0 ? html`<${QI.Critter} id=${id} className="w-full aspect-square" label=${D.CRITTERS[id].n} />` : html`<${QI.Svg} svg=${A.silhouette(id)} className="w-full aspect-square" label="Not found yet" />`}</div>`)}</div>
             <h3 className="font-display font-bold text-ink mt-4 mb-2">Chances</h3>
             <ul className="grid gap-1">${odds(p).map(o => html`<li key=${o.r} className="flex items-center gap-2 text-sm font-bold"><span className="w-3 h-3 rounded-full" style=${{ background: D.RARITY[o.r].color }}></span><span className="flex-1 text-ink">${D.RARITY[o.r].n}</span><span className="text-slate-600 tabular-nums">${o.pct < 1 ? o.pct.toFixed(1) : Math.round(o.pct)}%</span></li>`)}</ul>
           </div></div>`}
@@ -244,38 +244,38 @@
 
   /* ---------- collection ---------- */
   // what a character costs if you'd rather not leave it to a pack
-  const SURE = { common: 60, uncommon: 100, rare: 200, epic: 450, legendary: 900, chroma: 1800 };
+  const SURE = { common: 60, uncommon: 100, rare: 200, epic: 450, legendary: 900, gem: 1800 };
   QI.Characters = function Characters() {
     const { S, up, sfx, toast } = QI.useApp();
     const [sel, setSel] = useState(null);
-    const total = Object.keys(D.BLOOKS).length, have = QI.unique(S.me);
-    const b = sel && D.BLOOKS[sel], r = b && D.RARITY[b.rarity], count = sel ? (S.me.owned[sel] || 0) : 0;
+    const total = Object.keys(D.CRITTERS).length, have = QI.unique(S.me);
+    const b = sel && D.CRITTERS[sel], r = b && D.RARITY[b.rarity], count = sel ? (S.me.owned[sel] || 0) : 0;
     const onIsle = sel && S.me.show.includes(sel);
     const extras = Object.values(S.me.owned).reduce((a, n) => a + Math.max(0, n - 1), 0);
-    const extraValue = Object.entries(S.me.owned).reduce((a, [k, n]) => a + Math.max(0, n - 1) * (D.BLOOKS[k] ? D.RARITY[D.BLOOKS[k].rarity].sell : 0), 0);
+    const extraValue = Object.entries(S.me.owned).reduce((a, [k, n]) => a + Math.max(0, n - 1) * (D.CRITTERS[k] ? D.RARITY[D.CRITTERS[k].rarity].sell : 0), 0);
     const getIt = () => { const p = SURE[b.rarity]; if (S.me.tokens < p) { sfx('bad'); toast(`You need ${QI.fmt(p - S.me.tokens)} more coins. Right answers earn them.`, 'bad'); return; } sfx('fanfare'); up(s => QI.withTrophies(s, () => { s.me.tokens -= p; s.me.owned[sel] = 1; }, toast)); toast(`${b.n} is yours!`, 'good'); };
     const sellExtras = () => { sfx('coin'); up(s => { Object.keys(s.me.owned).forEach(k => { if (s.me.owned[k] > 1) s.me.owned[k] = 1; }); s.me.tokens += extraValue; }); toast(`Sold ${extras} extra ${extras === 1 ? 'character' : 'characters'} for ${extraValue} coins.`, 'good'); };
     return html`<div><div className="flex flex-wrap items-end justify-between gap-4 mb-6"><div><p className="text-xl">Open packs in the Market, or tap one you want and get it for sure.</p></div>
         <div className="flex flex-wrap items-center gap-3"><div className="w-48 sm:w-64"><div className="flex justify-between text-sm font-bold text-slate-600 mb-1"><span>Collection</span><span className="tabular-nums">${Math.round(have / total * 100)}%</span></div><${QI.Bar} pct=${have / total * 100} color="#F2B632" h="h-4" label="Collection" /></div>${extras > 0 && html`<${QI.Btn} kind="yellow" icon="Coins" onClick=${sellExtras}>Sell ${extras} ${extras === 1 ? 'extra' : 'extras'} for ${extraValue}</${QI.Btn}>`}</div></div>
       <div className="grid gap-8 stagger">${D.PACKS.map(pk => { const got = pk.items.filter(([id]) => S.me.owned[id] > 0).length; return html`<section key=${pk.id} className="inked light p-3 sm:p-5" style=${{ background: `color-mix(in srgb, ${pk.color} 34%, #fff)` }}>
         <h2 className="letter text-[28px] sm:text-[34px] leading-none text-ink mb-3 flex items-center justify-between gap-3"><span>${pk.n}${pk.gear && html`<span className="block text-lg sm:text-xl font-normal mt-1">${pk.gear}</span>`}</span><span className="text-xl sm:text-2xl flex items-center gap-1.5">${got === pk.items.length ? html`<${QI.Pic} n="cup" size=${30} />All found` : `${got} of ${pk.items.length}`}</span></h2>
-        <div className="grid gap-3 grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-4 xl:grid-cols-8">${pk.items.map(([id, rr]) => { const n = S.me.owned[id] || 0, rc = D.RARITY[rr].color; return n > 0 ? html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setSel(id); }} className=${cx('group card p-2 relative text-center hover:-translate-y-1 active:scale-95 transition focus-ring', S.me.blook === id && 'ring-4 ring-brand', rr === 'chroma' && 'chroma-ring')} style=${{ boxShadow: `inset 0 -5px 0 ${rc}` }}>
+        <div className="grid gap-3 grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-4 xl:grid-cols-8">${pk.items.map(([id, rr]) => { const n = S.me.owned[id] || 0, rc = D.RARITY[rr].color; return n > 0 ? html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setSel(id); }} className=${cx('group card p-2 relative text-center hover:-translate-y-1 active:scale-95 transition focus-ring', S.me.critter === id && 'ring-4 ring-brand', rr === 'gem' && 'gem-ring')} style=${{ boxShadow: `inset 0 -5px 0 ${rc}` }}>
             ${n > 1 && html`<span className="absolute right-1.5 top-1.5 min-w-6 h-6 px-1.5 rounded-full bg-ink text-white text-xs font-bold grid place-items-center">x${n}</span>`}
-            <span className="block qi-hop"><${QI.Blook} id=${id} className="w-full aspect-square" /></span><span className="block text-sm font-bold text-ink truncate">${D.BLOOKS[id].n}</span><span className="block text-[15px] leading-tight pb-1" style=${{ color: `color-mix(in srgb, ${D.RARITY[rr].ink} 55%, #17202C)` }}>${D.RARITY[rr].n}</span></button>`
+            <span className="block qi-hop"><${QI.Critter} id=${id} className="w-full aspect-square" /></span><span className="block text-sm font-bold text-ink truncate">${D.CRITTERS[id].n}</span><span className="block text-[15px] leading-tight pb-1" style=${{ color: `color-mix(in srgb, ${D.RARITY[rr].ink} 55%, #17202C)` }}>${D.RARITY[rr].n}</span></button>`
           : html`<button key=${id} type="button" onClick=${() => { sfx('pop'); setSel(id); }} aria-label=${`A ${D.RARITY[rr].n.toLowerCase()} character you haven’t found. See how to get it`} className="rounded-2xl p-2 text-center focus-ring hover:-translate-y-1 transition" style=${{ background: `color-mix(in srgb, ${pk.color} 24%, #fff)`, '--sil': `color-mix(in srgb, ${pk.color} 58%, #6B6F86)` }}><${QI.Svg} svg=${A.silhouette(id)} className="w-full aspect-square silh" /><span className="block text-sm font-bold text-ink">???</span><span className="block text-[15px] leading-tight pb-1" style=${{ color: `color-mix(in srgb, ${D.RARITY[rr].ink} 55%, #17202C)` }}>${D.RARITY[rr].n}</span></button>`; })}</div>
       </section>`; })}</div>
       <${QI.Modal} open=${!!b} onClose=${() => setSel(null)} title=${b ? (count ? b.n : 'Not found yet') : ''}>
         ${b && !count && html`<div className="grid gap-4 justify-items-center text-center"><div className="w-52 rounded-[2rem] p-4" style=${{ background: `color-mix(in srgb, ${D.PACKS.find(x => x.id === b.pack).color} 40%, #fff)`, '--sil': `color-mix(in srgb, ${D.PACKS.find(x => x.id === b.pack).color} 58%, #6B6F86)` }}><${QI.Svg} svg=${A.silhouette(sel)} className="w-full aspect-square silh" /></div><p className="text-lg text-ink">There are two ways to get this ${r.n.toLowerCase()} character. Find it in the <b>${D.PACKS.find(x => x.id === b.pack).n}</b>, or save up and get it for sure.</p>
           <${QI.Btn} kind="yellow" size="lg" icon="Coins" onClick=${getIt}>Get it for ${QI.fmt(SURE[b.rarity])} coins</${QI.Btn}>${S.me.tokens < SURE[b.rarity] && html`<p className="text-slate-600">You have ${QI.fmt(S.me.tokens)}. ${QI.fmt(SURE[b.rarity] - S.me.tokens)} to go.</p>`}</div>`}
         ${b && count > 0 && html`<div className="grid gap-4 justify-items-center text-center">
-          <div className=${cx('w-56 rounded-[2rem] p-4 bg-slate-50', b.rarity === 'chroma' && 'chroma-ring')} style=${{ boxShadow: `0 0 0 5px ${r.color}` }}><${QI.Blook} id=${sel} className="w-full aspect-square bounce-slow" /></div>
+          <div className=${cx('w-56 rounded-[2rem] p-4 bg-slate-50', b.rarity === 'gem' && 'gem-ring')} style=${{ boxShadow: `0 0 0 5px ${r.color}` }}><${QI.Critter} id=${sel} className="w-full aspect-square bounce-slow" /></div>
           <div className="flex gap-2 flex-wrap justify-center"><span className="h-8 px-3 rounded-full font-bold text-white grid place-items-center" style=${{ background: r.color }}>${r.n}</span><${QI.Pill} color="#64748B">${D.PACKS.find(x => x.id === b.pack).n}</${QI.Pill}><${QI.Pill} color="#18808A">You have ${count}</${QI.Pill}></div>
           <div className="grid sm:grid-cols-3 gap-2 w-full">
-            <${QI.Btn} kind=${S.me.blook === sel ? 'white' : 'purple'} className="!px-3" disabled=${S.me.blook === sel} onClick=${() => { up(s => { s.me.blook = sel; }); toast(`${b.n} is your character now.`, 'good'); }}>${S.me.blook === sel ? 'Your character' : 'Use this one'}</${QI.Btn}>
+            <${QI.Btn} kind=${S.me.critter === sel ? 'white' : 'purple'} className="!px-3" disabled=${S.me.critter === sel} onClick=${() => { up(s => { s.me.critter = sel; }); toast(`${b.n} is your character now.`, 'good'); }}>${S.me.critter === sel ? 'Your character' : 'Use this one'}</${QI.Btn}>
             <${QI.Btn} kind="teal" icon="TreePalm" onClick=${() => { up(s => { if (onIsle) s.me.show = s.me.show.filter(x => x !== sel); else { s.me.show = [sel].concat(s.me.show.filter(x => x !== sel)).slice(0, 2); } }); toast(onIsle ? 'Taken off your island.' : `${b.n} is visiting your island.`); }}>${onIsle ? 'Off my island' : 'On my island'}</${QI.Btn}>
-            <${QI.Btn} kind="white" icon="Coins" disabled=${count <= 1 && S.me.blook === sel} onClick=${() => { sfx('coin'); up(s => { s.me.owned[sel]--; s.me.tokens += r.sell; if (!s.me.owned[sel]) { s.me.show = s.me.show.filter(x => x !== sel); } }); toast(`Sold for ${r.sell} coins.`); if (count <= 1) setSel(null); }}>Sell for ${r.sell}</${QI.Btn}>
+            <${QI.Btn} kind="white" icon="Coins" disabled=${count <= 1 && S.me.critter === sel} onClick=${() => { sfx('coin'); up(s => { s.me.owned[sel]--; s.me.tokens += r.sell; if (!s.me.owned[sel]) { s.me.show = s.me.show.filter(x => x !== sel); } }); toast(`Sold for ${r.sell} coins.`); if (count <= 1) setSel(null); }}>Sell for ${r.sell}</${QI.Btn}>
           </div>
-          ${count <= 1 && S.me.blook === sel && html`<p className="text-sm text-slate-600">You can't sell your last one while it's your character.</p>`}
+          ${count <= 1 && S.me.critter === sel && html`<p className="text-sm text-slate-600">You can't sell your last one while it's your character.</p>`}
         </div>`}
       </${QI.Modal}>
     </div>`;
@@ -293,7 +293,7 @@
       if (!own && me.tokens < t.price) { sfx('bad'); toast(`You need ${t.price - me.tokens} more coins.`, 'bad'); return; }
       sfx(own ? 'pop' : 'fanfare'); up(s => { if (!own) { s.me.tokens -= t.price; s.me.themes.push(t.id); } s.me.theme = t.id; }); toast(own ? `${t.n} theme on.` : `Your island is ${t.n} now!`, 'good');
     };
-    return html`<div className=${cx('grid gap-3', wide ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>${list.map(t => { const own = mine(t), on = me.theme === t.id; return html`<button key=${t.id} type="button" aria-pressed=${on} onClick=${() => pick(t)} className=${cx('rounded-2xl overflow-hidden border-[3px] bg-white text-left focus-ring', on ? 'border-brand' : 'border-slate-200 hover:border-slate-300')}><${QI.Svg} svg=${A.miniIsland({ n: me.name, xp: Math.max(me.xp, 1100), theme: t.id, blook: me.blook, items: [] })} className="w-full aspect-[120/84]" /><span className="px-3 py-2 flex flex-wrap items-center justify-between gap-x-2 font-display font-bold text-ink">${t.n}<span className="text-sm flex items-center gap-1">${on ? html`<span className="text-brand">On</span>` : own ? html`<span className="text-leaf">Yours</span>` : t.price ? html`<span className="text-[#D99A00]"><${QI.Icon} n="Coins" size=${16} /></span>${t.price}` : html`<${QI.Pic} n="lock" size=${20} />`}</span></span></button>`; })}</div>`;
+    return html`<div className=${cx('grid gap-3', wide ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2')}>${list.map(t => { const own = mine(t), on = me.theme === t.id; return html`<button key=${t.id} type="button" aria-pressed=${on} onClick=${() => pick(t)} className=${cx('rounded-2xl overflow-hidden border-[3px] bg-white text-left focus-ring', on ? 'border-brand' : 'border-slate-200 hover:border-slate-300')}><${QI.Svg} svg=${A.miniIsland({ n: me.name, xp: Math.max(me.xp, 1100), theme: t.id, critter: me.critter, items: [] })} className="w-full aspect-[120/84]" /><span className="px-3 py-2 flex flex-wrap items-center justify-between gap-x-2 font-display font-bold text-ink">${t.n}<span className="text-sm flex items-center gap-1">${on ? html`<span className="text-brand">On</span>` : own ? html`<span className="text-leaf">Yours</span>` : t.price ? html`<span className="text-[#D99A00]"><${QI.Icon} n="Coins" size=${16} /></span>${t.price}` : html`<${QI.Pic} n="lock" size=${20} />`}</span></span></button>`; })}</div>`;
   };
 
 })();

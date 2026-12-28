@@ -80,7 +80,7 @@
     const H = S.ctx.host;
     const [ask, setAsk] = useState(null), [qr, setQr] = useState(false); QI.useMusic(true);
     const set = QI.findSet(S, H && H.setId), m = QI.modeOf(H && H.mode);
-    const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length && sampleCls(H.cls) ? S.roster.map(r => [r.n, r.blook, r.id]) : quick; }, []);
+    const queue = useMemo(() => { const quick = D.EXTRA_JOINERS.map(([n, b], i) => [n, b, 'x' + i]); return H && H.cls && S.roster.length && sampleCls(H.cls) ? S.roster.map(r => [r.n, r.critter, r.id]) : quick; }, []);
     const N = QI.useNet(ev => { if (ev.t === 'join' && !ev.back) sfx('join'); if (ev.t === 'newcode') up(s => { if (!s.ctx.host) return; const code = QI.code6(); s.ctx.host.code = code; QI.openRoom(s, s.ctx.host.setId, s.ctx.host.mode, code, s.ctx.host.cls); }); });
     useEffect(() => { if (H && !QI.liveRoom(S, H.code)) up(s => QI.openRoom(s, H.setId, H.mode, H.code, H.cls)); if (H) QI.Net.host(H.code, QI.netInfo(S, H), !(N.role === 'host' && N.code === H.code)); }, [H && H.code]);
     // pretend players only come when the teacher asks for them
@@ -91,7 +91,7 @@
         up(s => {
           const h = s.ctx.host; if (!h || h.queue >= queue.length) return;
           const [n, b, id] = queue[h.queue]; h.queue++;
-          h.players.push({ id, n: s.host.randomNames ? QI.funName() : n, real: n, blook: b });
+          h.players.push({ id, n: s.host.randomNames ? QI.funName() : n, real: n, critter: b });
         });
         sfx('join');
       }, 700);
@@ -145,10 +145,10 @@
   QI.netInfo = (S, H) => { const set = QI.findSet(S, H.setId), m = QI.modeOf(H.mode), h = S.host; return { mode: m.id, title: set.title, set: { ...set, questions: H.check ? set.questions : QI.levelQs(set, h.lv) }, cls: S.on && QI.Cloud.isId(H.cls) ? H.cls : null, opt: { pv: !!h.private || !!H.check, n: H.check || null, rw: h.rewards !== false, show: h.showAnswers !== false, late: h.late !== false, rn: !!h.randomNames, goal: H.check || h.end === 'time' ? null : (h.goal && h.goalMode === m.id ? h.goal : m.goal), qf: h.qsize === 'full' } }; };
   // what the board shows when scores are private: everyone, and what the class has done together
   function Together({ ps, right, check }) {
-    if (check) { const done = ps.filter(p => p.tries >= check).length; return html`<div><div className="flex flex-wrap items-end justify-between gap-3"><h2 className="font-display font-bold text-2xl">Everyone answers ${check} questions</h2><span className="text-xl"><b key=${done} className="letter text-5xl leading-none tabular-nums mr-2 bump inline-block">${done}</b>of ${ps.length} finished</span></div><div className="mt-3"><${QI.Bar} pct=${ps.reduce((a, p) => a + Math.min(check, p.tries), 0) / Math.max(1, ps.length * check) * 100} color="#55B551" h="h-6" label="Answers in" /></div><p className="text-slate-600 text-lg mt-1">It ends when the last person is done.</p><ul className="mt-5 grid gap-x-3 gap-y-4 grid-cols-3 sm:grid-cols-5 xl:grid-cols-6">${ps.map(p => html`<li key=${p.id} className="text-center relative"><span key=${p.tries} className="block qi-hop"><${QI.Blook} id=${p.blook} className="w-16 h-16 mx-auto" /></span>${p.tries >= check && html`<span className="absolute left-1/2 ml-4 -top-1"><${QI.Pic} n="ok" size=${30} /></span>`}<b className="block text-lg leading-tight truncate">${p.n}</b></li>`)}</ul></div>`; }
+    if (check) { const done = ps.filter(p => p.tries >= check).length; return html`<div><div className="flex flex-wrap items-end justify-between gap-3"><h2 className="font-display font-bold text-2xl">Everyone answers ${check} questions</h2><span className="text-xl"><b key=${done} className="letter text-5xl leading-none tabular-nums mr-2 bump inline-block">${done}</b>of ${ps.length} finished</span></div><div className="mt-3"><${QI.Bar} pct=${ps.reduce((a, p) => a + Math.min(check, p.tries), 0) / Math.max(1, ps.length * check) * 100} color="#55B551" h="h-6" label="Answers in" /></div><p className="text-slate-600 text-lg mt-1">It ends when the last person is done.</p><ul className="mt-5 grid gap-x-3 gap-y-4 grid-cols-3 sm:grid-cols-5 xl:grid-cols-6">${ps.map(p => html`<li key=${p.id} className="text-center relative"><span key=${p.tries} className="block qi-hop"><${QI.Critter} id=${p.critter} className="w-16 h-16 mx-auto" /></span>${p.tries >= check && html`<span className="absolute left-1/2 ml-4 -top-1"><${QI.Pic} n="ok" size=${30} /></span>`}<b className="block text-lg leading-tight truncate">${p.n}</b></li>`)}</ul></div>`; }
     const steps = [10, 25, 50, 100, 200, 400, 800, 1600], to = steps.find(x => right < x) || right + 100, from = steps.filter(x => right >= x).pop() || 0;
     return html`<div><div className="flex flex-wrap items-end justify-between gap-3"><h2 className="font-display font-bold text-2xl">Everyone together</h2><span className="text-xl"><b key=${right} className="letter text-5xl leading-none tabular-nums mr-2 bump inline-block">${right}</b>right answers</span></div><div className="mt-3"><${QI.Bar} pct=${(right - from) / (to - from) * 100} color="#55B551" h="h-6" label="Right answers together" /></div><p className="text-slate-600 text-lg mt-1">${to - right} more to reach ${to}</p>
-      <ul className="mt-5 grid gap-x-3 gap-y-4 grid-cols-3 sm:grid-cols-5 xl:grid-cols-6">${ps.map(p => html`<li key=${p.id} className="text-center"><span key=${p.right} className="block qi-hop"><${QI.Blook} id=${p.blook} className="w-16 h-16 mx-auto" /></span><b className="block text-lg leading-tight truncate">${p.n}</b></li>`)}</ul></div>`;
+      <ul className="mt-5 grid gap-x-3 gap-y-4 grid-cols-3 sm:grid-cols-5 xl:grid-cols-6">${ps.map(p => html`<li key=${p.id} className="text-center"><span key=${p.right} className="block qi-hop"><${QI.Critter} id=${p.critter} className="w-16 h-16 mx-auto" /></span><b className="block text-lg leading-tight truncate">${p.n}</b></li>`)}</ul></div>`;
   }
   QI.LiveHost = function LiveHost() {
     const { S, up, go, sfx } = QI.useApp();
@@ -158,10 +158,10 @@
     const [bots, setBots] = useState(() => (H ? H.players : []).map(p => { const r = S.roster.find(x => x.id === p.id); return { ...p, acc: r ? r.acc : 0.72, score: 0, right: 0, tries: 0, streak: 0, best: 0, x: 1 }; }));
     const plays = useMemo(() => set.questions.map((q, i) => i).filter(i => QI.playable(set.questions[i])), []);
     const N = QI.useNet(ev => {
-      if (ev.t === 'answer') { const i = plays[ev.i]; if (i !== undefined) { qStats[i].t++; if (ev.ok) qStats[i].r++; } if (ev.ok && (ev.p.streak >= 3 && ev.p.streak % 3 === 0 || Math.random() < 0.4)) news(ev.p.streak >= 3 && ev.p.streak % 3 === 0 ? `${ev.p.n} got ${ev.p.streak} in a row!` : `${ev.p.n} got one right`, ev.p.blook); }
-      if (ev.t === 'join') news(ev.back ? `${ev.p.n} is back` : `${ev.p.n} joined`, ev.p.blook);
+      if (ev.t === 'answer') { const i = plays[ev.i]; if (i !== undefined) { qStats[i].t++; if (ev.ok) qStats[i].r++; } if (ev.ok && (ev.p.streak >= 3 && ev.p.streak % 3 === 0 || Math.random() < 0.4)) news(ev.p.streak >= 3 && ev.p.streak % 3 === 0 ? `${ev.p.n} got ${ev.p.streak} in a row!` : `${ev.p.n} got one right`, ev.p.critter); }
+      if (ev.t === 'join') news(ev.back ? `${ev.p.n} is back` : `${ev.p.n} joined`, ev.p.critter);
     });
-    const news = (msg, blook) => !pv && setFeed(f => [{ id: Math.random(), msg, blook }].concat(f).slice(0, 7));
+    const news = (msg, critter) => !pv && setFeed(f => [{ id: Math.random(), msg, critter }].concat(f).slice(0, 7));
     const size = useRef(0); if (!size.current) size.current = (H ? H.players.length : 0) + (QI.Net.role === 'host' ? QI.Net.here().length : 0);
     const [left, setLeft] = useState(S.host.minutes * 60);
     const [feed, setFeed] = useState([]);
@@ -175,7 +175,7 @@
     const finish = (list, won) => {
       if (done.current) return; done.current = true; sfx('win'); size.current = 0;
       const seats = H && H.cls ? (S.cls.id === H.cls ? S.roster : (S.classes.find(c => c.id === H.cls) || {}).roster || []) : [], nameOf = p => (p.u && (seats.find(r => r.id === p.u) || {}).n) || p.n;
-      const players = list.map(p => ({ id: p.id, n: nameOf(p), blook: p.blook, right: p.right, tries: p.tries, bot: bots.some(b => b.id === p.id) ? 1 : undefined, best: p.best || 0, score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
+      const players = list.map(p => ({ id: p.id, n: nameOf(p), critter: p.critter, right: p.right, tries: p.tries, bot: bots.some(b => b.id === p.id) ? 1 : undefined, best: p.best || 0, score: Math.round(p.score) })).sort((a, b) => b.score - a.score);
       QI.Net.board(pv ? [] : rows(list), timed ? 0 : null, boss); QI.Net.end(rows(list).map(r => ({ id: r.i, n: r.n })), !!won, pv);
       /* Pretend players are for trying a game out. In a real class nothing they do is kept: no report, no wind, no bricks. */
       const real = H && H.cls && sampleCls(H.cls) ? players : players.filter(p => !p.bot), correct = real.reduce((a, p) => a + p.right, 0), hc = H && H.cls || null, same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
@@ -192,7 +192,7 @@
       go('podium');
     };
     // private scores: nothing about anyone else is sent to a player at all
-    const rows = list => list.slice().sort((a, b) => b.score - a.score).map(p => ({ i: p.id, n: p.n, b: p.blook, s: Math.round(p.score), x: p.x === 0 ? 0 : 1 }));
+    const rows = list => list.slice().sort((a, b) => b.score - a.score).map(p => ({ i: p.id, n: p.n, b: p.critter, s: Math.round(p.score), x: p.x === 0 ? 0 : 1 }));
     // the class starts together, then hears the scores and the clock once a second
     const clock = useRef(left); clock.current = left;
     useEffect(() => { if (QI.Net.role === 'host') QI.Net.begin(timed ? left : null); }, []);
@@ -212,7 +212,7 @@
             p.tries++; qStats[qi].t++; p.x = ok ? 1 : 0; p.streak = ok ? p.streak + 1 : 0; p.best = Math.max(p.best, p.streak); if (!ok) return;
             p.right++; qStats[qi].r++;
             const [msg, val] = (EVT[m.id] || EVT.classic)(p); p.score += val; if (m.id === 'boss' && Math.random() < 0.3) p.fix = (p.fix || 0) + 1;
-            if (Math.random() < 0.35) ev.push({ id: Math.random(), msg, blook: p.blook });
+            if (Math.random() < 0.35) ev.push({ id: Math.random(), msg, critter: p.critter });
           });
           if (ev.length && !pv) setFeed(f => ev.concat(f).slice(0, 7));
           return next;
@@ -238,13 +238,13 @@
         <${QI.MusicBtn} tight /><${QI.FullBtn} size="md" tight /><${QI.Btn} kind="coral" icon="Flag" onClick=${() => finish(ps)}>End game</${QI.Btn}>
       </header></div>
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 pb-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="grid gap-6 content-start min-w-0">${boss && html`<section className="card text-ink p-3 sm:p-4" aria-label=${baddie.n}><${QI.BossBoard} wide boss=${baddie} hp=${boss.hp} max=${boss.max} shield=${boss.shield} out=${boss.hp <= 0 ? 'won' : ''} crew=${ps.map(p => ({ id: p.id, blook: p.blook, n: p.n, hit: null }))} /><div className="grid gap-2.5 mt-3 px-1"><${QI.BossBar} label=${baddie.n} v=${boss.hp} max=${boss.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${boss.shield} max=${100} color="#2A86C2" /></div></section>`}
+        <div className="grid gap-6 content-start min-w-0">${boss && html`<section className="card text-ink p-3 sm:p-4" aria-label=${baddie.n}><${QI.BossBoard} wide boss=${baddie} hp=${boss.hp} max=${boss.max} shield=${boss.shield} out=${boss.hp <= 0 ? 'won' : ''} crew=${ps.map(p => ({ id: p.id, critter: p.critter, n: p.n, hit: null }))} /><div className="grid gap-2.5 mt-3 px-1"><${QI.BossBar} label=${baddie.n} v=${boss.hp} max=${boss.max} color="#D9513F" /><${QI.BossBar} label="Class shield" v=${boss.shield} max=${100} color="#2A86C2" /></div></section>`}
         <section className="card text-ink p-4 sm:p-6">${pv ? html`<${Together} ps=${ps} right=${right} check=${check} />` : html`${!boss && ps.length > 0 && html`${QI.PLUG[m.id] && QI.PLUG[m.id].host ? QI.PLUG[m.id].host(ps, H.code) : html`<${QI.PillarStage} wide players=${ps} val=${p => p.score} />`}`}
           <h2 className=${cx('font-display font-bold text-xl mb-4 flex items-center gap-2', !boss && 'mt-4')}><${QI.Pic} n="cup" size=${32} />Leaderboard</h2>
           <div className="relative" style=${{ height: sorted.length * ROW + 'px' }}>
             ${ps.map(p => { const r = sorted.indexOf(p); return html`<div key=${p.id} className="lb-row absolute inset-x-0 flex items-center gap-3 h-14 px-3 rounded-2xl" style=${{ transform: `translateY(${r * ROW}px)`, background: r === 0 ? '#FFE9A8' : '#EAF6F7' }}>
               <span className=${cx('w-9 h-9 rounded-xl grid place-items-center font-display font-bold shrink-0', r === 0 ? 'bg-sun text-ink' : r === 1 ? 'bg-slate-300 text-ink' : r === 2 ? 'bg-[#E0A26B] text-ink' : 'bg-white')}>${r + 1}</span>
-              <${QI.Blook} id=${p.blook} className="w-11 h-11 shrink-0" />
+              <${QI.Critter} id=${p.critter} className="w-11 h-11 shrink-0" />
               <span className="font-display font-bold text-lg truncate flex-1 min-w-0 sm:flex-none sm:w-44">${p.n}${p.on === false ? html`<span className="text-slate-600"> (away)</span>` : ''}</span>
               <div className="flex-1 h-4 rounded-full bg-white border-2 border-ink overflow-hidden hidden sm:block"><div className="h-full rounded-full transition-[width] duration-700" style=${{ width: (p.score / top * 100) + '%', background: m.color }}></div></div>
               <span className="font-display font-bold text-lg sm:text-xl tabular-nums sm:w-28 text-right shrink-0">${fmt(p.score)}<span className="text-base text-slate-600"> ${QI.unit(m, p.score)}</span></span>
@@ -254,7 +254,7 @@
         <aside className="grid gap-4 content-start">
           <div className="card text-ink p-5 grid grid-cols-2 gap-4">${[['Questions answered', tries], ['Class accuracy', tries ? Math.round(right / tries * 100) + '%' : '-'], ['Players', ps.length], H && H.cls ? ['Bricks for the class island', Math.round((sampleCls(H.cls) ? ps : ps.filter(p => !bots.some(b => b.id === p.id))).reduce((a, p) => a + p.right, 0) / 2)] : ['Right answers', right]].map(([l, v]) => html`<div key=${l}><div className="font-display font-bold text-3xl tabular-nums">${v}</div><div className="text-slate-600 leading-tight">${l}</div></div>`)}</div>
           <div className=${cx('card text-ink p-5', pv && 'hidden')}><h2 className="font-display font-bold text-xl mb-3">What's happening</h2>
-            <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Blook} id=${f.blook} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
+            <ul className="grid gap-2" aria-live="polite">${feed.length ? feed.map(f => html`<li key=${f.id} className="flex items-center gap-2 pop-in"><${QI.Critter} id=${f.critter} className="w-8 h-8 shrink-0" /><span className="text-lg leading-tight">${f.msg}</span></li>`) : html`<li className="text-slate-600">Players are reading their first question.</li>`}</ul></div>
           ${paused && html`<div className="rounded-3xl bg-sun text-ink p-5 font-display font-bold text-xl text-center">Paused</div>`}
         </aside>
       </main>
@@ -274,7 +274,7 @@
     useEffect(() => { sfx('fanfare'); }, []);
     return html`<div className="min-h-[100dvh] podium-bg text-white relative overflow-hidden" style=${{ background: m.color }}><span className="burst-rays !opacity-10" style=${{ '--rc': '#fff' }} aria-hidden="true"></span><${QI.Confetti} />
       <div className="relative max-w-5xl mx-auto px-4 sm:px-8 pt-10 pb-12 grid gap-8 text-center"><div><p className="text-xl">${m.n}, ${g.title}</p><h1 className="ink-text letter text-5xl sm:text-7xl leading-none mt-2">You all did it!</h1><p className="text-2xl mt-3">${right} right answers, together.</p></div>
-        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-6 stagger">${crew.map(p => html`<li key=${p.id} className="w-24 sm:w-28"><${QI.Blook} bare=${1} id=${p.blook} className="w-20 h-20 sm:w-24 sm:h-24 mx-auto bounce-slow" /><b className="block text-xl truncate mt-1">${p.n}</b></li>`)}</ul>
+        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-6 stagger">${crew.map(p => html`<li key=${p.id} className="w-24 sm:w-28"><${QI.Critter} bare=${1} id=${p.critter} className="w-20 h-20 sm:w-24 sm:h-24 mx-auto bounce-slow" /><b className="block text-xl truncate mt-1">${p.n}</b></li>`)}</ul>
         <div className="flex flex-wrap gap-3 justify-center"><${QI.Btn} kind="yellow" size="lg" onClick=${() => { up(s => { s.ctx.reportId = g.id; }); go('history'); }}>View report</${QI.Btn}><${QI.Btn} kind="white" size="lg" icon="RefreshCw" onClick=${() => replay({ S, up, go }, g)}>Play again</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${() => go('sets')}>Back to My Sets</${QI.Btn}></div></div></div>`;
   }
   const replay = ({ S, up, go }, g) => { const same = QI.Net.role === 'host' && QI.Net.code, code = same || QI.code6(), H = { setId: g.setId, mode: g.mode, code, players: [], queue: 0, cls: g.cls || null }; if (same) QI.Net.lobby(QI.netInfo(S, H)); up(s => { s.ctx.host = H; QI.openRoom(s, g.setId, g.mode, code, H.cls); }); go('lobby'); };
@@ -282,7 +282,7 @@
     const { S, up, go, sfx } = QI.useApp();
     const g = S.ctx.lastGame && S.ctx.lastGame.id === S.ctx.lastGameId ? S.ctx.lastGame : S.history.find(x => x.id === S.ctx.lastGameId);
     const ps = g ? g.players : [], places = Math.min(3, ps.length);
-    // Kahoot-style reveal: third, then second, then the winner, with a drumroll before each.
+    // The reveal: third, then second, then the winner, with a drumroll before each.
     const [shown, setShown] = useState(QI.calm ? places : 0);
     useEffect(() => {
       if (!g || QI.calm) return; const ts = [];
@@ -309,7 +309,7 @@
           ${order.map(i => { const p = ps[i], on = isShown(i); return html`<div key=${p.id} className="flex flex-col items-center w-28 sm:w-40">
             ${on ? html`<div className="flex flex-col items-center drop-in w-full">
               ${i === 0 && html`<span className="-mb-3 bump relative z-10"><${QI.Pic} n="crown" size=${60} /></span>`}
-              <${QI.Blook} bare=${1} id=${p.blook} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
+              <${QI.Critter} bare=${1} id=${p.critter} className=${cx('bounce-slow', i === 0 ? 'w-28 h-28 sm:w-36 sm:h-36' : 'w-20 h-20 sm:w-28 sm:h-28')} />
               <span className=${cx('font-display font-bold text-center leading-none line-clamp-2 break-words max-w-full mt-1', i === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl')}>${QI.wrapName(p.n)}</span>
               <span className="text-lg text-white tabular-nums">${fmt(p.score)} ${QI.unit(m, p.score)}</span>
             </div>` : html`<div className="w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-ink/25 border-[3px] border-ink/40 grid place-items-center letter text-5xl text-white mb-8">?</div>`}
@@ -322,7 +322,7 @@
         ${!done && html`<div className="text-center pt-3"><${QI.Btn} kind="white" onClick=${() => { setShown(places); sfx('fanfare'); }}>Skip to the winner</${QI.Btn}></div>`}
         ${done && html`<div className="card p-4 sm:p-6 text-ink rise-in">
           ${ps.length > 2 && most.right > 0 && html`<div className="grid sm:grid-cols-2 gap-3 mb-5">${[['target', 'Most right answers', most, `${most.right} right`], streaky.best > 2 && ['flame', 'Longest streak', streaky, `${streaky.best} in a row`]].filter(Boolean).map(([pic, t, p, v]) => html`<div key=${t} className="inked bg-foam px-4 py-3 flex items-center gap-3"><${QI.Pic} n=${pic} size=${40} /><span className="flex-1 min-w-0 leading-tight"><span className="block text-slate-600">${t}</span><b className="block text-xl truncate">${p.n}</b></span><span className="text-lg tabular-nums shrink-0">${v}</span></div>`)}</div>`}
-          ${ps.length > 3 && html`<ol className="grid sm:grid-cols-2 gap-x-8 gap-y-1 stagger" start="4">${ps.slice(3).map((p, k) => html`<li key=${p.id} className="flex items-center gap-3 py-1.5"><span className="w-7 text-center font-display font-bold text-slate-600">${k + 4}</span><${QI.Blook} id=${p.blook} className="w-9 h-9" /><span className="font-bold flex-1 truncate">${p.n}</span><span className="font-display font-bold tabular-nums">${fmt(p.score)}</span></li>`)}</ol>`}
+          ${ps.length > 3 && html`<ol className="grid sm:grid-cols-2 gap-x-8 gap-y-1 stagger" start="4">${ps.slice(3).map((p, k) => html`<li key=${p.id} className="flex items-center gap-3 py-1.5"><span className="w-7 text-center font-display font-bold text-slate-600">${k + 4}</span><${QI.Critter} id=${p.critter} className="w-9 h-9" /><span className="font-bold flex-1 truncate">${p.n}</span><span className="font-display font-bold tabular-nums">${fmt(p.score)}</span></li>`)}</ol>`}
           <div className="flex flex-wrap gap-3 justify-center mt-5">
             ${S.history.some(h => h.id === g.id) ? html`<${QI.Btn} kind="purple" icon="BarChart3" onClick=${() => { up(s => { s.ctx.reportId = g.id; }); go('history'); }}>View report</${QI.Btn}>` : html`<p className="w-full text-center text-slate-600 text-lg">Only pretend players were in this one, so nothing was saved.</p>`}
             <${QI.Btn} kind="teal" icon="RefreshCw" onClick=${() => replay({ S, up, go }, g)}>Play again</${QI.Btn}>

@@ -19,7 +19,7 @@
   const RAMP = [[0, [84, 48, 0]], [0.28, [138, 82, 0]], [0.55, [226, 160, 34]], [0.78, [249, 204, 78]], [1, [255, 240, 184]]];
   const gild = v => v.replace(/#([0-9a-fA-F]{6})\b/g, (m, h) => { const n = parseInt(h, 16), l = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255; let i = 1; while (i < RAMP.length - 1 && l > RAMP[i][0]) i++; const [a, p] = RAMP[i - 1], [b, q] = RAMP[i], k = Math.max(0, Math.min(1, (l - a) / (b - a))); return '#' + p.map((c, j) => Math.round(c + (q[j] - c) * k).toString(16).padStart(2, '0')).join(''); });
   window.QI_GOLD = id => 'gold_' + id;
-  Object.keys(window.QI_DATA.BLOOKS).forEach(id => add('gold_' + id, 'legendary', () => { const A2 = window.QI_ART, raw = A2.blook(id, false, true).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''); return `<svg x="-24" y="-61.4" width="48" height="48.9" viewBox="-6 -16 112 114" overflow="visible">${gild(raw)}</svg>`; }));
+  Object.keys(window.QI_DATA.CRITTERS).forEach(id => add('gold_' + id, 'legendary', () => { const A2 = window.QI_ART, raw = A2.critter(id, false, true).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''); return `<svg x="-24" y="-61.4" width="48" height="48.9" viewBox="-6 -16 112 114" overflow="visible">${gild(raw)}</svg>`; }));
   TH.add(A, big);
 
   /* ---------- medals ----------

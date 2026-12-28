@@ -24,7 +24,7 @@
   const SAYS = ['Nice island!', 'I like it here.', 'Is that a crab?', 'What should we build next?', 'You got this!', 'Hop hop.', 'The sea is warm today.', 'I found a shell!', 'Want to play a game?', 'Look how big it is now!'];
   function Walker({ id, i, at, size, sleepy, dance }) {
     const { sfx } = QI.useApp();
-    const pet = id.startsWith('p_') && D.pet(id.slice(2)), name = pet ? pet.n : D.BLOOKS[id].n;
+    const pet = id.startsWith('p_') && D.pet(id.slice(2)), name = pet ? pet.n : D.CRITTERS[id].n;
     const home = [[0.08, 0.72], [-0.46, 0.74], [0.6, 0.72], [-0.14, 1.12], [-0.92, 0.34], [0.98, 0.3], [0.34, 1.04], [-0.62, 1.02], [0.34, 0.4]][i % 9];
     const spot = () => [home[0] + (Math.random() - 0.5) * 0.42, home[1] + (Math.random() - 0.5) * 0.3];
     const [p, setP] = useState(home), [go, setGo] = useState(0), [say, setSay] = useState(''), ref = useRef(null), last = useRef(home);
@@ -37,7 +37,7 @@
     const [x, y] = at(p[0], p[1]), poke = () => { sfx('pop'); setSay(sleepy ? 'Zzz...' : pet && Math.random() < 0.5 ? `I came from ${D.region(pet.region).n}.` : SAYS[Math.floor(Math.random() * SAYS.length)]); if (ref.current && !still()) ref.current.animate([{ transform: 'none' }, { transform: 'translateY(-34%) rotate(-6deg)' }, { transform: 'translateY(0) scale(1.08,.9)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)' }); };
     return html`<button type="button" onClick=${poke} aria-label=${`Say hello to the ${name.toLowerCase()}`} className="absolute focus-ring rounded-full" style=${{ left: x + '%', top: y + '%', width: size + '%', transform: 'translate(-50%,-86%)', zIndex: 10 + Math.round(y), transition: go ? `left ${go}ms linear, top ${go}ms linear` : 'none' }}>
       <span className="absolute left-[12%] right-[12%] bottom-[8%] h-[13%] rounded-full bg-black/15"></span>
-      <span ref=${ref} className="block"><span className=${cx('block', dance ? 'dancing' : go ? 'walking' : 'breathing', sleepy && 'eyes-shut')} style=${{ animationDelay: -i * 0.7 + 's' }}>${pet ? html`<${QI.Svg} svg=${A.itemSvg(id)} className="w-full aspect-square" />` : html`<${QI.Blook} bare=${1} id=${id} className="w-full aspect-square" />`}</span></span>
+      <span ref=${ref} className="block"><span className=${cx('block', dance ? 'dancing' : go ? 'walking' : 'breathing', sleepy && 'eyes-shut')} style=${{ animationDelay: -i * 0.7 + 's' }}>${pet ? html`<${QI.Svg} svg=${A.itemSvg(id)} className="w-full aspect-square" />` : html`<${QI.Critter} bare=${1} id=${id} className="w-full aspect-square" />`}</span></span>
       ${sleepy && html`<span className="absolute left-[74%] -top-[12%] letter text-white text-lg sm:text-xl zzz" aria-hidden="true">z</span>`}
       ${say && html`<span className="absolute left-1/2 bottom-[96%] w-[280px] -ml-[140px] flex justify-center pointer-events-none" role="status"><span className="whitespace-nowrap bg-white border-[3px] border-ink rounded-xl px-2.5 py-1 text-ink text-base sm:text-lg leading-none pop-in">${say}</span></span>`}
     </button>`;
@@ -68,7 +68,7 @@
   QI.GrowthMoment = function GrowthMoment({ show, onClose }) {
     const { S, go, sfx } = QI.useApp(), [done, setDone] = useState(false);
     useEffect(() => { const t = setTimeout(() => { setDone(true); sfx('fanfare'); }, still() ? 0 : 1500); return () => clearTimeout(t); }, []);
-    const base = { theme: S.me.theme, style: S.me.island.style, items: S.me.island.items, blooks: [S.me.blook], seed: 7 }, a = A.islandScene({ ...base, tier: show.from }), b = A.islandScene({ ...base, tier: show.to }), shut = onClose;
+    const base = { theme: S.me.theme, style: S.me.island.style, items: S.me.island.items, critters: [S.me.critter], seed: 7 }, a = A.islandScene({ ...base, tier: show.from }), b = A.islandScene({ ...base, tier: show.to }), shut = onClose;
     const gained = A.GAINS.slice(show.from, show.to);
     return ReactDOM.createPortal(html`<div className="fixed inset-0 z-[78] grid place-items-center p-4 bg-[#0F5F69] overflow-hidden fade-in" role="dialog" aria-modal="true" aria-label="Your island grew">
       <span className="burst-rays" style=${{ '--rc': '#18808A' }} aria-hidden="true"></span>

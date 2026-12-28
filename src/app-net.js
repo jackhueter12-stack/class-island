@@ -18,7 +18,7 @@
   const txt = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, n) : '';
   const RUDE = atob('ZnVjayxzaGl0LGJpdGNoLGN1bnQsbmlnZyxmYWcscmV0YXJkLHdob3JlLHNsdXQscG9ybixwZW5pcyx2YWdpbmEscmFwZSxoaXRsZXIsYXNzaG9sZSxkaWNraGVhZA==').split(',');
   N.rude = n => { const t = n.toLowerCase().replace(/[^a-z0-9@$!]/g, '').replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[1!]/g, 'i').replace(/0/g, 'o').replace(/[$5]/g, 's'); return RUDE.some(w => t.includes(w)); };
-  const animal = b => D.BLOOKS[b] ? b : 'chick';
+  const animal = b => D.CRITTERS[b] ? b : 'chick';
   const read = d => { if (typeof d !== 'string' || d.length > 3e6) return null; try { const m = JSON.parse(d); return m && typeof m === 'object' && typeof m.t === 'string' ? m : null; } catch (e) { return null; } };
   const send = (c, m) => { try { if (c && c.open) c.send(JSON.stringify(m)); } catch (e) { } };
   // a question set, rebuilt from only the parts a game needs
@@ -80,7 +80,7 @@
         if (!old && N.players.size >= MAX) return bye('full');
         if (old) { p = old; if (p.conn && p.conn !== c) try { p.conn.close(); } catch (e) { } }
         else { let name = N.info.opt.rn ? '' : str(m.n, 16); if (name.length < 2 || N.rude(name)) name = QI.funName(); p = { id: 'p' + Math.random().toString(36).slice(2, 9), key, n: uniq(name), score: 0, right: 0, tries: 0, x: 1, streak: 0, best: 0 }; N.players.set(p.id, p); }
-        Object.assign(p, { conn: c, on: true, seen: Date.now(), blook: animal(m.b), u: N.info.cls && QI.Cloud.isId(m.u) ? m.u : undefined });
+        Object.assign(p, { conn: c, on: true, seen: Date.now(), critter: animal(m.b), u: N.info.cls && QI.Cloud.isId(m.u) ? m.u : undefined });
         welcome(p, c);
         tell({ t: 'join', p, back: !!old }); return;
       }
@@ -164,7 +164,7 @@
     if (N.state !== 'in') return;
     if (m.t === 'go') { N.phase = 'live'; N.left = m.left === null ? null : num(m.left); N.start = 0; N.paused = false; N.rows = []; last = ''; tell({ t: 'go' }); }
     if (m.t === 'pause') { N.paused = !!m.on; tell(); }
-    if (m.t === 'board') { N.left = m.left === null || m.left === undefined ? null : num(m.left); N.rows = (Array.isArray(m.rows) ? m.rows : []).slice(0, 80).map(r => ({ id: str(r.i, 12), n: str(r.n, 20), blook: animal(r.b), s: num(r.s), x: r.x === 0 ? 0 : 1 })); N.boss = m.boss ? { hp: num(m.boss.hp), max: Math.max(1, num(m.boss.max)), shield: num(m.boss.shield, 100) } : null; tell({ t: 'board' }); }
+    if (m.t === 'board') { N.left = m.left === null || m.left === undefined ? null : num(m.left); N.rows = (Array.isArray(m.rows) ? m.rows : []).slice(0, 80).map(r => ({ id: str(r.i, 12), n: str(r.n, 20), critter: animal(r.b), s: num(r.s), x: r.x === 0 ? 0 : 1 })); N.boss = m.boss ? { hp: num(m.boss.hp), max: Math.max(1, num(m.boss.max)), shield: num(m.boss.shield, 100) } : null; tell({ t: 'board' }); }
     if (m.t === 'end') { N.phase = 'end'; tell({ t: 'end', rank: num(m.rank, 99), of: num(m.of, 99), won: !!m.won }); }
     if (m.t === 'lobby') { N.phase = 'lobby'; N.info = { ...N.info, mode: m.mode, title: str(m.title, 80) }; N.state = 'found'; send(conn, { t: 'beat' }); N.state = 'in'; tell({ t: 'lobby', mode: m.mode }); }
     if (m.t === 'bye') { N.state = 'over'; const live = N.phase === 'live'; N.phase = 'end'; tell({ t: 'hostgone', live }); }

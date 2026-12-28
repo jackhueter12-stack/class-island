@@ -8,7 +8,7 @@
   /* Everyone in the class: the teacher's roster, with this browser's student swapped in once they've joined. */
   QI.classList = S => {
     const me = S.me, joined = me && QI.inClass(S, S.cls.id);
-    const mine = { id: 'me', n: me.name, blook: me.blook, xp: me.xp, acc: me.stats && me.stats.tries >= 5 ? Math.min(1, me.stats.right / Math.max(me.stats.right, me.stats.tries)) : 0.84, items: me.island.items.map(it => it.id), theme: me.theme, bridge: me.island.items.length >= 4, me: true };
+    const mine = { id: 'me', n: me.name, critter: me.critter, xp: me.xp, acc: me.stats && me.stats.tries >= 5 ? Math.min(1, me.stats.right / Math.max(me.stats.right, me.stats.tries)) : 0.84, items: me.island.items.map(it => it.id), theme: me.theme, bridge: me.island.items.length >= 4, me: true };
     if (!joined) return S.roster.map(r => ({ ...r }));
     const list = S.roster.map(r => r.n.toLowerCase() === me.name.toLowerCase() ? mine : { ...r });
     if (!list.some(r => r.me)) list.push(mine);
@@ -21,14 +21,14 @@
 
   /* The zooming archipelago. Click an island: the camera flies to it, then the close-up fades in. */
   /* a student's own island, drawn the same way on My Island and on the class map */
-  QI.myScene = (me, extra) => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: me.theme, style: me.island.style, items: me.island.items.map(it => ({ ...it, n: D.thing(it.id).n })), blooks: [me.blook].concat(me.show.filter(x => x !== me.blook && me.owned[x] > 0)), name: me.island.name || me.name + '\u2019s island', seed: 7, ring: QI.ringOf(me), ...extra });
+  QI.myScene = (me, extra) => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: me.theme, style: me.island.style, items: me.island.items.map(it => ({ ...it, n: D.thing(it.id).n })), critters: [me.critter].concat(me.show.filter(x => x !== me.critter && me.owned[x] > 0)), name: me.island.name || me.name + '\u2019s island', seed: 7, ring: QI.ringOf(me), ...extra });
   QI.IslandWorld = function IslandWorld({ list, cls, openRef, onOpen, from, onHome, homeRef }) {
     const { S, sfx } = QI.useApp();
     const [sel, setSel] = useState(from === undefined ? null : from);
     const [phase, setPhase] = useState(from === undefined ? 'map' : 'detail');
     const [cheers, setCheers] = useState([]);
     const timers = useRef([]);
-    const arch = useMemo(() => A.archipelago(list, cls), [list.map(s => s.id + s.xp + s.items.length + s.blook + s.theme).join(), cls.id, cls.built.length, cls.current, cls.theme]);
+    const arch = useMemo(() => A.archipelago(list, cls), [list.map(s => s.id + s.xp + s.items.length + s.critter + s.theme).join(), cls.id, cls.built.length, cls.current, cls.theme]);
     const later = (fn, ms) => { timers.current.push(setTimeout(fn, QI.calm ? 0 : ms)); };
     useEffect(() => () => timers.current.forEach(clearTimeout), []);
     // My Island hands its island over here, already up close, and then we pull back to show the whole class
@@ -47,10 +47,10 @@
     if (homeRef) homeRef.current = () => { if (phase === 'map') open(list.findIndex(s => s.me)); else onHome(); };
     if (openRef) openRef.current = i => { if (phase === 'map') open(i); };
     useEffect(() => { if (phase !== 'detail') return; const k = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [phase]);
-    const plaza = sel === -1, st = plaza ? { id: 'plaza', n: cls.name, items: [], blook: 'owl', xp: 0 } : sel != null ? list[sel] : null, spot = plaza ? [50, 48.9] : sel != null ? arch.spots[sel] : [50, 50];
+    const plaza = sel === -1, st = plaza ? { id: 'plaza', n: cls.name, items: [], critter: 'owl', xp: 0 } : sel != null ? list[sel] : null, spot = plaza ? [50, 48.9] : sel != null ? arch.spots[sel] : [50, 50];
     const teacher = S.auth && S.auth.role === 'teacher';
     const zoomed = phase === 'zoom' || phase === 'detail' || phase === 'out';
-    const scene = useMemo(() => plaza ? A.islandScene({ tier: 8, big: true, theme: cls.theme, items: QI.plazaItems(cls), blooks: [], seed: 101 }) : st && st.me && !teacher ? QI.myScene(S.me, { blooks: [] }) : st ? A.islandScene({ theme: st.theme, tier: A.tierOf(QI.levelOf(st.xp)), items: st.items.map(id => ({ id })), blooks: [], name: st.me ? 'Your island' : st.n + '\u2019s island', seed: (sel + 1) * 31 + 5 }) : null, [cls.total, cls.built.length, st && st.id, st && st.items.length, st && st.blook, st && st.theme, cls.theme, cls.built.length, (cls.decos || []).length]);
+    const scene = useMemo(() => plaza ? A.islandScene({ tier: 8, big: true, theme: cls.theme, items: QI.plazaItems(cls), critters: [], seed: 101 }) : st && st.me && !teacher ? QI.myScene(S.me, { critters: [] }) : st ? A.islandScene({ theme: st.theme, tier: A.tierOf(QI.levelOf(st.xp)), items: st.items.map(id => ({ id })), critters: [], name: st.me ? 'Your island' : st.n + '\u2019s island', seed: (sel + 1) * 31 + 5 }) : null, [cls.total, cls.built.length, st && st.id, st && st.items.length, st && st.critter, st && st.theme, cls.theme, cls.built.length, (cls.decos || []).length]);
     const cheer = () => { sfx('cheer'); const id = Math.random(); setCheers(c => [...c.slice(-6), id]); setTimeout(() => setCheers(c => c.filter(x => x !== id)), 1300); };
 
     return html`<div className="relative rounded-2xl overflow-hidden select-none" style=${{ background: `linear-gradient(180deg, ${A.THEMES[cls.theme || 'tropical'].sea.join(', ')})` }}>
@@ -66,10 +66,10 @@
       <${Cloud} className="w-[15%] top-[3%] left-[4%] sea-sway" />
       <${Cloud} n=${2} className="w-[12%] bottom-[4%] right-[2%] sea-sway" style=${{ animationDelay: '-3s' }} />
       ${(phase === 'detail' || phase === 'out') && st && html`<div className=${cx('absolute inset-x-0 top-0 aspect-[400/270] grid', phase === 'out' ? 'opacity-0 transition-opacity duration-200' : 'fade-in')} style=${{ background: A.THEMES[(plaza ? cls.theme : st.theme) || 'tropical'].sea[1] }}>
-        <div className=${cx('absolute inset-0', phase === 'detail' && 'reveal-pop')}>${scene && html`<${QI.LiveIsland} scene=${scene} crew=${plaza ? [...new Set(['owl'].concat(list.map(s => s.blook)))].slice(0, 6) : st.me && !teacher ? QI.crewOf(S.me).slice(0, 6) : [st.blook]} items=${plaza ? QI.plazaItems(cls) : st.me && !teacher ? S.me.island.items : st.items.map(id => ({ id }))} part=${QI.partOfDay(S)} weather=${QI.weatherOf(S)} className="w-full h-full" />`}</div>
+        <div className=${cx('absolute inset-0', phase === 'detail' && 'reveal-pop')}>${scene && html`<${QI.LiveIsland} scene=${scene} crew=${plaza ? [...new Set(['owl'].concat(list.map(s => s.critter)))].slice(0, 6) : st.me && !teacher ? QI.crewOf(S.me).slice(0, 6) : [st.critter]} items=${plaza ? QI.plazaItems(cls) : st.me && !teacher ? S.me.island.items : st.items.map(id => ({ id }))} part=${QI.partOfDay(S)} weather=${QI.weatherOf(S)} className="w-full h-full" />`}</div>
         <div className="absolute z-[62] left-2 top-2 right-2 sm:left-3 sm:top-3 sm:right-3 flex items-center gap-2 flex-wrap">
           <${QI.Btn} kind="white" size="sm" icon="ChevronLeft" onClick=${close}>Zoom out</${QI.Btn}>
-          <span className="h-10 px-3 rounded-xl bg-white border-[3px] border-ink flex items-center gap-2 text-lg text-ink"><${QI.Blook} id=${st.blook} className="w-7 h-7" />${plaza ? 'The Plaza' : st.me && !teacher ? 'You' : st.n}</span>
+          <span className="h-10 px-3 rounded-xl bg-white border-[3px] border-ink flex items-center gap-2 text-lg text-ink"><${QI.Critter} id=${st.critter} className="w-7 h-7" />${plaza ? 'The Plaza' : st.me && !teacher ? 'You' : st.n}</span>
         </div>
       </div>`}
       ${phase === 'detail' && st && html`<div className="relative z-[62] p-3 bg-white sm:bg-transparent sm:p-0 sm:absolute sm:left-3 sm:right-3 sm:bottom-3 flex items-end justify-between gap-2 flex-wrap">

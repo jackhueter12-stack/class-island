@@ -50,9 +50,9 @@
     }
   };
 
-  QI.WaitGame = function WaitGame({ blook }) {
+  QI.WaitGame = function WaitGame({ critter }) {
     const { S, up } = QI.useApp(), guest = !S.auth || S.auth.guest, box = useRef(null), cv = useRef(null), st = useRef(null), hold = useRef(false), [ui, setUi] = useState({ on: false, over: false, n: 0 }), top = Math.max(best, guest ? 0 : S.me.splash || 0), face = useRef(null);
-    useEffect(() => { load(); face.current = shot(A.blook(blook).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" ')); }, [blook]);
+    useEffect(() => { load(); face.current = shot(A.critter(critter).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" ')); }, [critter]);
     const start = () => { st.current = QI.Splash.fresh(); hold.current = false; setUi({ on: true, over: false, n: 0 }); };
     useEffect(() => {
       const c = cv.current, x = c.getContext('2d'); let raf, was = 0, shown = -1, alive = true, idle = 0;

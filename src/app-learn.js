@@ -82,7 +82,7 @@
     if (a) {
       const id = a.cls || 'c1', p = me.hwp[a.id] = me.hwp[a.id] || { log: [] }; p.log = p.log.concat(log);
       QI.addBricks(s, id, pay.right); QI.classLearn(s, id, subj, pay.right);
-      if (p.log.length >= a.goal) { doneHw = true; const first = !me.hw[a.id]; s.subs = s.subs || []; s.subs.unshift({ id: QI.newId(s, 'u'), hw: a.id, cls: id, sid: 'me', who: me.name, blook: me.blook, at: Date.now(), right: p.log.filter(l => l.ok).length, tries: p.log.length, log: p.log.slice(0, 60), note: '' }); me.hw[a.id] = true; me.hwp[a.id] = { log: [] }; if (first) { me.tokens += 10; QI.quest(s, 'hw', 1); } }
+      if (p.log.length >= a.goal) { doneHw = true; const first = !me.hw[a.id]; s.subs = s.subs || []; s.subs.unshift({ id: QI.newId(s, 'u'), hw: a.id, cls: id, sid: 'me', who: me.name, critter: me.critter, at: Date.now(), right: p.log.filter(l => l.ok).length, tries: p.log.length, log: p.log.slice(0, 60), note: '' }); me.hw[a.id] = true; me.hwp[a.id] = { log: [] }; if (first) { me.tokens += 10; QI.quest(s, 'hw', 1); } }
     } else if (cls && QI.inClass(s, cls)) { QI.addBricks(s, cls, pay.right); QI.classLearn(s, cls, subj, pay.right); }
     return { fixed, doneHw };
   };
@@ -105,7 +105,7 @@
       roster.forEach((st, i) => {
         if (st.n === 'Maya' && a.id !== 'a3') return; if (st.n !== 'Maya' && R() > (a.id === 'a3' ? 0.93 : 0.62)) return;
         const log = Array.from({ length: a.goal }, (_, j) => { const q = qs[(i + j) % qs.length], hard = [2, 4, 7].includes((i + j) % qs.length) ? 0.28 : 0, ok = R() < Math.min(0.97, st.acc - hard + 0.05), wrong = QI.isShort(q) ? 'not sure' : QI.isOrder(q) ? q.a.slice().reverse().join(', ') : q.a.filter((x, z) => z !== q.c && x)[Math.floor(R() * (q.a.filter(Boolean).length - 1))]; return { q: q.q, pick: ok ? QI.rightOf(q) : wrong, right: QI.rightOf(q), ok, x: q.x || '' }; });
-        out.push({ id: 'u' + k + '_' + i, hw: a.id, cls: c.id, sid: st.id, who: st.n, blook: st.blook, at: Math.min(Date.now() - 3600000, (a.at || Date.now()) + (0.3 + R() * 1.4) * DAY), right: log.filter(l => l.ok).length, tries: log.length, log, note: st.n === 'Maya' ? 'Great work on the adding ones! Take another look at 5/6 \u2212 1/3.' : '' });
+        out.push({ id: 'u' + k + '_' + i, hw: a.id, cls: c.id, sid: st.id, who: st.n, critter: st.critter, at: Math.min(Date.now() - 3600000, (a.at || Date.now()) + (0.3 + R() * 1.4) * DAY), right: log.filter(l => l.ok).length, tries: log.length, log, note: st.n === 'Maya' ? 'Great work on the adding ones! Take another look at 5/6 \u2212 1/3.' : '' });
       });
     });
     return out;
@@ -155,7 +155,7 @@
     useEffect(() => { if (!picked || end) return; const k = e => { if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); next(); } }; const t = setTimeout(() => addEventListener('keydown', k), 250); return () => { clearTimeout(t); removeEventListener('keydown', k); }; });
     if (!set.questions.length) return html`<${Frame} title="My garden" sub="" back=${() => go('garden')}><${QI.Empty} icon="CircleCheck" title="Nothing to water today">Questions you miss in any game get planted here, and come back later so they stick.</${QI.Empty}></${Frame}>`;
     if (end) return html`<${Frame} title=${st.kind === 'fix' ? 'Watering your garden' : 'Quiet practice'} sub=${set.title} back=${() => go(st.back || (isStu ? 'practice' : 'sets'))}>
-      <div className="card p-6 text-center grid gap-4 justify-items-center"><${QI.Blook} id=${isStu ? S.me.blook : 'owl'} className="w-28 h-28" /><h2 className="font-display font-bold text-3xl text-ink">${end.right} of ${end.tries} on the first try</h2>
+      <div className="card p-6 text-center grid gap-4 justify-items-center"><${QI.Critter} id=${isStu ? S.me.critter : 'owl'} className="w-28 h-28" /><h2 className="font-display font-bold text-3xl text-ink">${end.right} of ${end.tries} on the first try</h2>
         ${end.mats && html`<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-display font-bold text-lg"><span className="text-brand">+${end.xp} XP</span><span className="text-[#8A6100]">+${end.coins} coins</span><${QI.Mats} m=${end.mats} /></div>`}
         ${isStu && plan.length > 0 && html`<${QI.GardenGrew} plan=${plan} />`}
         <${QI.Btn} kind="purple" size="lg" onClick=${() => go(st.back || (isStu ? 'practice' : 'sets'))}>Done</${QI.Btn}></div><${QI.AnswerList} log=${run.answers} /></${Frame}>`;

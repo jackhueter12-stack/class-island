@@ -29,7 +29,7 @@
     const days = [1, 2, 4, 6, 9, 11, 13, 16, 20, 23, 27, 30, 34, 38, 41, 45, 48, 52];
     return days.map((d, k) => {
       const kl = of(k), pool = kl.id === 'c2' ? sets.filter(s => s.subject === 'Science') : sets, set = pool[k % pool.length], mode = modes[k % modes.length];
-      const players = kl.roster.map(s => { const tries = set.questions.length + Math.floor(R() * 6); const right = Math.max(1, Math.round(tries * Math.min(0.98, Math.max(0.3, s.acc + (R() - 0.5) * 0.2)))); return { id: s.id, n: s.n, blook: s.blook, right, tries, score: Math.round(right * (80 + R() * 60)) }; }).sort((a, b) => b.score - a.score);
+      const players = kl.roster.map(s => { const tries = set.questions.length + Math.floor(R() * 6); const right = Math.max(1, Math.round(tries * Math.min(0.98, Math.max(0.3, s.acc + (R() - 0.5) * 0.2)))); return { id: s.id, n: s.n, critter: s.critter, right, tries, score: Math.round(right * (80 + R() * 60)) }; }).sort((a, b) => b.score - a.score);
       const qs = set.questions.map((q, i) => ({ q: q.q, right: q.a[q.c], pct: Math.round(45 + R() * 50 - (i % 5 === 3 ? 25 : 0)) }));
       const dt = new Date(); dt.setDate(dt.getDate() - d);
       return { id: 'g' + k, cls: kl.id, date: QI.localDate(dt), setId: set.id, title: set.title, mode, players, qs };
@@ -90,7 +90,7 @@
       sets: clone(D.MY_SETS), discover: clone(D.DISCOVER), history: seedHistory(),
       classes: clone(D.CLASSES), ...openClass(clone(D.CLASSES[0])),
       host: { end: 'time', minutes: 5, goal: null, randomNames: false, late: true, showAnswers: true, rewards: true, lv: 0, private: false, qsize: 'game' },
-      me: { classes: ['c1', 'c2'], name: 'Maya', blook: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, ...demoPast(), days: {}, quest: null, visitor: '', seen: null, album: [], pets: { hermit: Date.now() - 4 * 86400000 }, lab: { ice: 1, steam: 1, sand: 1 }, track: { find: 'toucan', n: { toucan: 5 } } }
+      me: { classes: ['c1', 'c2'], name: 'Maya', critter: 'bunny', tokens: 150, mats: { wood: 9, stone: 14, shell: 6 }, deco: { gnome: 1 }, themes: ['tropical'], theme: 'tropical', xp: 340, owned: { bunny: 1, chick: 1, pig: 1, fox: 1, crab: 2 }, show: ['fox'], island: { name: 'Sunny Rock', items: [{ id: 'palm' }, { id: 'tent' }, { id: 'flowers' }] }, stats: { right: 41, games: 4, wins: 1, packs: 1, best: 4 }, daily: '', hw: { a3: true }, hwp: {}, ...demoPast(), days: {}, quest: null, visitor: '', seen: null, album: [], pets: { hermit: Date.now() - 4 * 86400000 }, lab: { ice: 1, steam: 1, sand: 1 }, track: { find: 'toucan', n: { toucan: 5 } } }
     };
   }
   // the sample student has played a little, so the garden and the progress pages have something real in them
@@ -101,10 +101,10 @@
     return { miss, results, bloom: { Math: 2, Science: 1 } };
   }
   // characters that were replaced become one of the same rarity
-  const newId = id => D.BLOOKS[id] ? id : D.RENAMED[id] || 'chick';
+  const newId = id => D.CRITTERS[id] ? id : D.RENAMED[id] || 'chick';
   function fixMe(me) {
     const owned = {}; Object.keys(me.owned || {}).forEach(k => { const n = newId(k); owned[n] = (owned[n] || 0) + me.owned[k]; });
-    me.owned = owned; me.blook = newId(me.blook); me.show = (me.show || []).map(newId);
+    me.owned = owned; me.critter = newId(me.critter); me.show = (me.show || []).map(newId);
     if (!Array.isArray(me.classes)) me.classes = me.cls === null ? [] : ['c1'];
     delete me.cls;
     if (!me.mats) me.mats = { wood: 9, stone: 14, shell: 6 }; if (!me.deco) me.deco = {}; if (!Array.isArray(me.themes)) me.themes = ['tropical']; if (!me.theme) me.theme = 'tropical';
@@ -113,7 +113,7 @@
   }
   QI.fixMe = fixMe;
   // a brand new student starts small: a sandbar, a few materials and three animals to pick from
-  QI.newMe = name => ({ classes: [], name, blook: 'chick', tokens: 40, mats: { wood: 4, stone: 3, shell: 2 }, deco: {}, themes: ['tropical'], theme: 'tropical', xp: 0, owned: { chick: 1, bunny: 1, fox: 1 }, show: [], island: { name: '', items: [] }, stats: { right: 0, games: 0, wins: 0, packs: 0, best: 0 }, daily: '', hw: {}, hwp: {}, miss: [], days: {}, results: [], pets: {}, lab: {}, bloom: {}, quest: null, visitor: '', seen: null, album: [], fresh: true });
+  QI.newMe = name => ({ classes: [], name, critter: 'chick', tokens: 40, mats: { wood: 4, stone: 3, shell: 2 }, deco: {}, themes: ['tropical'], theme: 'tropical', xp: 0, owned: { chick: 1, bunny: 1, fox: 1 }, show: [], island: { name: '', items: [] }, stats: { right: 0, games: 0, wins: 0, packs: 0, best: 0 }, daily: '', hw: {}, hwp: {}, miss: [], days: {}, results: [], pets: {}, lab: {}, bloom: {}, quest: null, visitor: '', seen: null, album: [], fresh: true });
   // Older saves (and live-reload snapshots from an earlier version) can lack newer keys, so every
   // source is merged over a fresh state, one level deep for objects.
   function migrate(s) {
@@ -152,9 +152,9 @@
     // keep the browser save from growing forever
     if (!n.on && Array.isArray(n.subs) && n.subs.length > 800) n.subs = n.subs.slice(0, 800); if (!n.on && n.history.length > 250) n.history = n.history.slice(-250);
     // classmates, reports and handed-in work all carry a character, so walk through everything once
-    const swap = v => { if (!v || typeof v !== 'object') return; if (typeof v.blook === 'string') v.blook = newId(v.blook); Object.values(v).forEach(swap); };
+    const swap = v => { if (!v || typeof v !== 'object') return; if (typeof v.critter === 'string') v.critter = newId(v.critter); Object.values(v).forEach(swap); };
     [n.classes, n.cls, n.roster, n.history, n.subs].forEach(swap);
-    if (n.ctx && n.ctx.host && Array.isArray(n.ctx.host.players)) n.ctx.host.players.forEach(p => { p.blook = newId(p.blook); });
+    if (n.ctx && n.ctx.host && Array.isArray(n.ctx.host.players)) n.ctx.host.players.forEach(p => { p.critter = newId(p.critter); });
     // two regions were swapped for new ones: a class that had the old ones open has the new ones open
     [n.cls].concat(n.classes).forEach(k => { if (k.voy && D.OLDPLACE) { const m = x => D.OLDPLACE[x] || x; k.voy.open = [...new Set((k.voy.open || ['tropical']).map(m))]; k.voy.to = m(k.voy.to); if (k.voy.open.includes(k.voy.to)) k.voy.to = (D.REGIONS.find(r => !k.voy.open.includes(r.id)) || {}).id || null; } });
     n.v = 1; return n;
@@ -167,15 +167,17 @@
   QI.classRoom = (S, id) => { const o = S.on && S.on.role === 'student' && QI.allClasses(S).find(c => c.id === id); if (o) return o.room && Date.now() - o.room.at < 9 * 60000 ? o.room : null; const r = S.room; return r && id && r.cls === id && Date.now() - r.at < ROOM_TTL ? r : null; };
   QI.liveRoom = (S, code) => { const r = S && S.room; return r && r.code === code && Date.now() - r.at < ROOM_TTL ? r : null; };
   // someone logged in to an online account has their own save, apart from what this browser had before they came
+  // saves from before December 28 used an older word for characters. Nothing is lost, only renamed
+  QI.renew = raw => raw.replace(/"blook":/g, '"critter":').replace(/"route":"blooks"/g, '"route":"characters"');
   function load(local) {
     const on = !local && QI.Cloud.stored(); if (on) return migrate(on);
-    try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return migrate(s); } } catch (e) { }
+    try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(QI.renew(raw)); if (s && s.v === 1) return migrate(s); } } catch (e) { }
     try { const h = window.claude && window.claude.hot && window.claude.hot.data; if (h && h.v === 1) return migrate(JSON.parse(JSON.stringify(h))); } catch (e) { }
     return migrate(fresh());
   }
   /* ---------- demo accounts: kept in this browser only, passwords stored as salted PBKDF2 hashes ---------- */
   const AKEY = 'quest-island-accounts-v1'; let memAccounts = {};
-  const readAccounts = () => { try { const a = JSON.parse(localStorage.getItem(AKEY)); if (a && typeof a === 'object') return a; } catch (e) { } return memAccounts; };
+  const readAccounts = () => { try { const a = JSON.parse(QI.renew(localStorage.getItem(AKEY) || 'null')); if (a && typeof a === 'object') return a; } catch (e) { } return memAccounts; };
   const writeAccounts = a => { memAccounts = a; try { localStorage.setItem(AKEY, JSON.stringify(a)); } catch (e) { } };
   const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
   async function pwHash(pw, salt) {
@@ -282,9 +284,9 @@
     return html`<span className=${cx('block [&>svg]:w-full [&>svg]:h-full', className)} style=${style} role=${label ? 'img' : undefined} aria-label=${label} aria-hidden=${label ? undefined : 'true'} dangerouslySetInnerHTML=${{ __html: svg }}></span>`;
   };
   // Characters blink on their own, each at its own moment so a crowd never blinks together.
-  QI.Blook = function Blook({ id, className = 'w-16 h-16', label, still, bare }) {   // bare: no wave, for boats, rocks and land
+  QI.Critter = function Critter({ id, className = 'w-16 h-16', label, still, bare }) {   // bare: no wave, for boats, rocks and land
     const delay = useMemo(() => (Math.random() * -6).toFixed(2) + 's', []);
-    return html`<${QI.Svg} svg=${A.blook(id, false, bare)} className=${cx(!still && 'blink', className)} style=${still ? undefined : { '--bd': delay }} label=${label} />`;
+    return html`<${QI.Svg} svg=${A.critter(id, false, bare)} className=${cx(!still && 'blink', className)} style=${still ? undefined : { '--bd': delay }} label=${label} />`;
   };
 
   QI.Logo = function Logo({ small, light }) {
@@ -333,7 +335,7 @@
   };
   QI.Empty = function Empty({ icon = 'Search', title, children }) {
     const who = ['fox', 'panda', 'owl', 'turtle', 'penguin'][title.length % 5];
-    return html`<div className="card px-6 py-9 text-center grid justify-items-center gap-2"><svg viewBox="0 0 220 128" className="w-52 overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: A.hand.at(110, 96, 1, A.hand.isle(92, 24, { seed: title.length })) + A.blookAt(96, 108, 74, who) + `<g transform="translate(140 58) scale(1.5)">${QI_PICS_ART[QI_PICS.id(icon) || 'spyglass']}</g>` }}></svg><h3 className="font-bold text-2xl text-ink">${title}</h3><div className="text-slate-600 text-lg max-w-md">${children}</div></div>`;
+    return html`<div className="card px-6 py-9 text-center grid justify-items-center gap-2"><svg viewBox="0 0 220 128" className="w-52 overflow-visible" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: A.hand.at(110, 96, 1, A.hand.isle(92, 24, { seed: title.length })) + A.critterAt(96, 108, 74, who) + `<g transform="translate(140 58) scale(1.5)">${QI_PICS_ART[QI_PICS.id(icon) || 'spyglass']}</g>` }}></svg><h3 className="font-bold text-2xl text-ink">${title}</h3><div className="text-slate-600 text-lg max-w-md">${children}</div></div>`;
   };
   const Volume = ({ id, label, value, onChange, onDone }) => html`<label className="flex items-center gap-4 py-2.5 font-bold text-ink" htmlFor=${id}><span className="shrink-0 w-28">${label}</span><input id=${id} type="range" min="5" max="100" step="5" value=${value} onInput=${e => onChange(+e.target.value)} onPointerUp=${onDone} onKeyUp=${onDone} className="range flex-1 min-w-0 !my-0" /><span className="w-8 text-right tabular-nums text-slate-600">${value}</span></label>`;
   QI.SettingsModal = function SettingsModal({ open, onClose }) {
@@ -387,12 +389,20 @@
 
   /* ---------- questions ---------- */
   const ANS = [
-    { c: '#0F6470', d: '#0A4750', shape: 'Triangle', name: 'Dark blue' },
-    { c: '#FFD65C', d: '#D99E1F', shape: 'Diamond', name: 'Yellow' },
-    { c: '#F0805C', d: '#B9502F', shape: 'Circle', name: 'Coral' },
-    { c: '#2274AC', d: '#185A87', shape: 'Square', name: 'Light blue' }
+    { c: '#0F6470', d: '#0A4750', shape: 'Leaf', name: 'Dark blue' },
+    { c: '#FFD65C', d: '#D99E1F', shape: 'Sun', name: 'Yellow' },
+    { c: '#F0805C', d: '#B9502F', shape: 'Fish', name: 'Coral' },
+    { c: '#2274AC', d: '#185A87', shape: 'Star', name: 'Light blue' }
   ];
   QI.ANS = ANS;
+  // four island signs, so an answer can be told apart without its color
+  const SIGNS = {
+    Leaf: '<path d="M21 3C9 2.500 2.500 9 4.300 18.200L2.500 20l1.500 1.500 1.800-1.800C15 21.500 21.500 15 21 3Z"/>',
+    Sun: '<circle cx="12" cy="12" r="5.200"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/>',
+    Fish: '<path fill-rule="evenodd" d="M1.500 12C4.500 6 11 4.500 15.500 9L22 5v14l-6.500-4C11 19.500 4.500 18 1.500 12ZM7.500 9.300a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200Z"/>',
+    Star: '<path d="M12 1.800l3 6.700 7.200.8-5.400 4.900 1.500 7.200L12 17.700l-6.300 3.700 1.500-7.200L1.800 9.300 9 8.500Z" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/>'
+  };
+  QI.AnsSign = ({ i, size = 20 }) => html`<span aria-hidden="true" className="block" style=${{ width: size, height: size }} dangerouslySetInnerHTML=${{ __html: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor">${SIGNS[ANS[i].shape]}</svg>` }}></span>`;
   /* a deck that deals the set's questions in a shuffled loop, answers shuffled each time */
   /* Question kinds: mc (pick one), tf (true or false), short (type it; every entry in `a` is accepted),
      order (put them in order; `a` holds the right order). */
@@ -422,7 +432,7 @@
     const [picked, setPicked] = useState(null);
     // a teacher can keep the right answer hidden after a miss
     const rev = !hide || (picked !== null && (picked >= 0 && q.opts[picked] && !['short', 'order'].includes(q.type) ? q.opts[picked].ok : picked === 1));
-    const { S: SS } = QI.useApp(), buddy = who || (SS.role === 'student' && SS.me ? SS.me.blook : ''), T = q.t * (SS.prefs && SS.prefs.slow ? 2 : 1);
+    const { S: SS } = QI.useApp(), buddy = who || (SS.role === 'student' && SS.me ? SS.me.critter : ''), T = q.t * (SS.prefs && SS.prefs.slow ? 2 : 1);
     const [left, setLeft] = useState(T), [typed, setTyped] = useState('');
     const short = q.type === 'short', ord = q.type === 'order', [seq, setSeq] = useState([]);
     const { sfx } = QI.useApp();
@@ -444,7 +454,7 @@
     useEffect(() => { const onKey = e => { const k = +e.key; if (k >= 1 && k <= q.opts.length && !e.target.closest('input, textarea')) (ord ? tap : choose)(k - 1); }; addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey); });
     const over = picked !== null, won = over && (short || ord ? picked === 1 : !!(q.opts[picked] && q.opts[picked].ok));
     return html`<div className=${cx('card p-4 sm:p-6 grid gap-3 sm:gap-4 relative', look && 'q-' + look, look && q.opts.length === 4 && !short && !ord && q.opts.every(o => o.t.length <= 26) && 'q-row', look && q.q.length > 90 && 'q-long', over && (won ? 'is-right' : 'is-wrong'))}>
-      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${look && onNext && html`<button type="button" onClick=${onNext} className="q-next focus-ring">Next</button>`}${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Blook} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
+      ${over && html`<div key="v" className=${cx('verdict', won ? 'v-ok' : 'v-no')} role="status"><span className="v-mark" aria-hidden="true"><${QI.Icon} n=${won ? 'Check' : 'X'} size=${30} stroke=${4.5} /></span><span className=${cx('min-w-0 flex-1', !compact && buddy && 'pr-[84px]')}><b className=${cx('letter block leading-none', compact ? 'text-[28px]' : 'text-3xl sm:text-[38px]')}>${won ? 'Correct!' : picked === -1 ? 'Time\u2019s up!' : 'Incorrect'}</b>${!won && rev && !ord && html`<span className="block text-lg leading-tight line-clamp-2">The answer is <b>${q.right}</b></span>`}</span>${look && onNext && html`<button type="button" onClick=${onNext} className="q-next focus-ring">Next</button>`}${!compact && buddy && html`<span className="v-who" aria-hidden="true"><${QI.Critter} bare=${1} id=${buddy} className=${cx('w-full aspect-square', won ? 'v-hop' : 'v-aw')} /></span>`}</div>`}
       <div className=${cx('q-top flex items-center justify-between gap-3 min-h-[60px]', over && 'hidden')}>
         <button type="button" onClick=${speak} className="q-read inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 focus-ring" aria-label="Read aloud"><${QI.Icon} n="Volume2" size=${look ? 20 : 16} /><span>Read aloud</span></button>
         ${q.again && picked === null && html`<span className="q-again mr-auto inline-flex items-center h-9 px-3 rounded-xl bg-sun border-2 border-ink text-ink text-base whitespace-nowrap"><span className=${look === 'dock' ? '' : 'sm:hidden'}>Try it again!</span>${look !== 'dock' && html`<span className="max-sm:hidden">You missed this one. Try again!</span>`}</span>`}
@@ -463,7 +473,7 @@
         ${!ord && q.opts.map((o, i) => {
           const done = picked !== null, st = !done ? '' : o.ok && rev ? 'ans-ok' : i === picked ? 'ans-no' : 'ans-dim';
           return html`<button key=${i} type="button" onClick=${() => choose(i)} disabled=${done || locked} className=${cx('ans', !done && 'ans-in', st)} style=${{ '--c': ANS[i].c, '--d': ANS[i].d }} aria-label=${ANS[i].name + ': ' + o.t}>
-            <span className="ans-shape"><${QI.Icon} n=${ANS[i].shape} size=${20} stroke=${3} /></span><span className="flex-1 text-left">${o.t}</span>
+            <span className="ans-shape"><${QI.AnsSign} i=${i} size=${22} /></span><span className="flex-1 text-left">${o.t}</span>
             ${done && o.ok && rev && html`<${QI.Icon} n="Check" size=${34} stroke=${4} />`}${done && !o.ok && i === picked && html`<${QI.Icon} n="X" size=${34} stroke=${4} />`}
           </button>`;
         })}
@@ -477,7 +487,7 @@
   QI.unique = me => Object.keys(me.owned).filter(k => me.owned[k] > 0).length;
   QI.achStats = me => {
     const owned = Object.keys(me.owned).filter(k => me.owned[k] > 0);
-    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, town: me.town || 0, cups: me.cups || 0, lab: Object.keys(me.lab || {}).length, pets: Object.keys(me.pets || {}).length, big: Math.max(0, ...me.island.items.map(i => D.powerOf(i.id))), level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, flowers: Object.values(me.bloom || {}).reduce((a, b) => a + b, 0), hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'ninja').length, arcade: owned.filter(k => D.BLOOKS[k] && D.BLOOKS[k].pack === 'arcade').length, legend: owned.filter(k => D.BLOOKS[k] && ['legendary', 'chroma'].includes(D.BLOOKS[k].rarity)).length };
+    return { ...me.stats, unique: owned.length, items: me.island.items.length, weeks: me.weeks || 0, cases: me.cases || 0, stack: me.stack || 0, town: me.town || 0, cups: me.cups || 0, lab: Object.keys(me.lab || {}).length, pets: Object.keys(me.pets || {}).length, big: Math.max(0, ...me.island.items.map(i => D.powerOf(i.id))), level: levelOf(me.xp), days: QI.streak(me), quests: me.questsDone || 0, visits: me.visits || 0, flowers: Object.values(me.bloom || {}).reduce((a, b) => a + b, 0), hws: Object.values(me.hw || {}).filter(Boolean).length, ninjas: owned.filter(k => D.CRITTERS[k] && D.CRITTERS[k].pack === 'ninja').length, arcade: owned.filter(k => D.CRITTERS[k] && D.CRITTERS[k].pack === 'arcade').length, legend: owned.filter(k => D.CRITTERS[k] && ['legendary', 'gem'].includes(D.CRITTERS[k].rarity)).length };
   };
   QI.earned = me => { const st = QI.achStats(me); return D.ACH.filter(a => (st[a.stat] || 0) >= a.need).map(a => a.id); };
   /* award: wraps a change to the student and announces new trophies */

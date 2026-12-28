@@ -132,8 +132,8 @@
   @media (min-width: 1280px) { .ans-big .ans { min-height: 112px; font-size: 1.95rem; gap: 1rem; padding-inline: 1.3rem; } .ans-big .ans-shape { width: 48px; height: 48px; } }
   @keyframes lavaflow { to { background-position: 90px 0, -70px 0, 0 0; } }
   .lb-row { transition: transform .4s cubic-bezier(.2,.8,.2,1); }
-  .chroma-ring { position: relative; }
-  .chroma-ring::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; padding: 4px; background: conic-gradient(#FF6B6B, #FFD65C, #2ECC71, #18808A, #18808A, #FF4FA0, #FF6B6B); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: hue 3s linear infinite; }
+  .gem-ring { position: relative; }
+  .gem-ring::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; padding: 4px; background: conic-gradient(#FF6B6B, #FFD65C, #2ECC71, #18808A, #18808A, #FF4FA0, #FF6B6B); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: hue 3s linear infinite; }
   .rays { background: repeating-conic-gradient(from 0deg, var(--rc) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); animation: spin 12s linear infinite; }
   .no-bar { scrollbar-width: none; } .no-bar::-webkit-scrollbar { display: none; }
   .dots::after { content: "..."; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.4s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
