@@ -98,7 +98,7 @@
   };
   /* Two computers changed the same save before they heard about each other. Keep the best of both: things you've earned are
      never taken away. Coins and materials follow the newer save, so nothing can be spent twice. */
-  const NEWER = ['tokens', 'mats', 'critter', 'theme', 'island', 'show', 'quest', 'visitor', 'daily', 'seen', 'miss', 'hwp', 'track', 'fresh'];
+  const NEWER = ['hunt', 'went', 'sent', 'tokens', 'mats', 'critter', 'theme', 'island', 'show', 'quest', 'visitor', 'daily', 'seen', 'miss', 'hwp', 'track', 'fresh'];
   const best = (a, b) => { if (a === undefined || a === null) return b; if (b === undefined || b === null) return a; if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b); if (Array.isArray(a) && Array.isArray(b)) { const key = x => x && typeof x === 'object' ? x.id || JSON.stringify(x) : x, have = new Set(a.map(key)); return a.concat(b.filter(x => !have.has(key(x)))); } if (typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) { const o = { ...b }; Object.keys(a).forEach(k => { o[k] = best(a[k], b[k]); }); return o; } return typeof a === 'boolean' && typeof b === 'boolean' ? a || b : a; };
   const join = (mineMe, theirs) => { const o = best(mineMe, theirs); NEWER.forEach(k => { if (mineMe[k] !== undefined) o[k] = mineMe[k]; else delete o[k]; }); if (Array.isArray(o.results)) o.results = o.results.sort((a, b) => b.at - a.at).slice(0, 30); return o; };
   C._join = join;
@@ -237,6 +237,8 @@
         c.asks.filter(x => isId(x.id) && !(x.id in base.asks)).forEach(x => job(() => row('POST', 'asks', { id: x.id, class_id: c.id, user_id: on.id, body: x.q }), s => { const y = forBase(s, c.id); if (y) y.asks[x.id] = FP.ask({ a: '' }); }));
         (c.ideas || []).filter(x => isId(x.id) && !(x.id in base.ideas)).forEach(x => job(() => row('POST', 'ideas', { id: x.id, class_id: c.id, user_id: on.id, body: x.q, answers: x.a.filter(Boolean) }), s => { const y = forBase(s, c.id); if (y) y.ideas[x.id] = 'new'; }));
       });
+      // high fives. If the database can't take one, it's dropped: nobody should be stuck because of a high five
+      (on.nice || []).forEach(g => job(() => row('POST', 'cheers', { class_id: g.c, from_user: on.id, to_user: g.to, kind: g.kind }), s => { s.on.nice = (s.on.nice || []).filter(x => !(x.c === g.c && x.to === g.to && x.kind === g.kind)); }));
       S.subs.filter(u => isId(u.id) && !(u.id in B.subs)).reverse().forEach(u => job(() => rpc('hand_in', { id: u.id, hw: u.hw, answers: u.log }), s => { s.on.base.subs[u.id] = FP.sub(u); s.on.hash = ''; }));
     } return out;
   }
@@ -262,8 +264,15 @@
     last = Date.now(); if (r.j.same) { await change(s => { s.on.since = r.j.at; }); return true; }
     await change(s => apply(s, r.j)); const n = live(); if (n && !n.on.since && !force) return fetchNew(true); return true;
   }
+  // what classmates left for this student. A database that was set up before high fives existed doesn't have the table, and then the buttons stay hidden
+  let niceAt = 0;
+  async function fetchNice() {
+    const S = live(); if (!S || S.on.role !== 'student' || S.auth.look || Date.now() - niceAt < 45000) return; niceAt = Date.now();
+    const r = await row('GET', `cheers?select=class_id,from_user,kind,at&to_user=eq.${S.on.id}&at=gte.${new Date(Date.now() - 7 * 86400000).toISOString()}&order=at.desc&limit=60`), can = r.s === 200 && Array.isArray(r.j); if (!can && r.s !== 404) return; if (!can) niceAt = Date.now() + 3600000;
+    const got = can ? r.j.filter(x => isId(x.class_id) && isId(x.from_user) && QI.SENDS[x.kind]).map(x => ({ c: x.class_id, u: x.from_user, kind: x.kind, at: Date.parse(x.at) || 0 })) : [], n = live(); if (n && (n.on.can !== can || print(n.on.got || []) !== print(got))) await change(s => { s.on.can = can; s.on.got = got; });
+  }
   // send first, then look for news. Calls that arrive while this is running wait for it
-  C.sync = (o = {}) => { if (busy) { return o.after ? busy.then(() => C.sync(o)) : busy; } clearTimeout(timer); timer = null; busy = (async () => { try { let ok = await send(); if (ok && (o.fetch || o.force)) ok = await fetchNew(o.force) && await send(); if (ok && live()) mood('saved'); return ok; } catch (e) { console.error('Tropiquiz: saving online failed', e); return false; } finally { busy = null; } })(); busy.then(ok => { if (!ok && live()) { clearTimeout(timer); timer = setTimeout(() => C.sync({ fetch: 1 }), Math.min(60000, 4000 * 2 ** Math.min(tries, 4)) * (0.7 + Math.random() * 0.6)); } }); return busy; };
+  C.sync = (o = {}) => { if (busy) { return o.after ? busy.then(() => C.sync(o)) : busy; } clearTimeout(timer); timer = null; busy = (async () => { try { let ok = await send(); if (ok && (o.fetch || o.force)) ok = await fetchNew(o.force) && await send(); if (ok) await fetchNice(); if (ok && live()) mood('saved'); return ok; } catch (e) { console.error('Tropiquiz: saving online failed', e); return false; } finally { busy = null; } })(); busy.then(ok => { if (!ok && live()) { clearTimeout(timer); timer = setTimeout(() => C.sync({ fetch: 1 }), Math.min(60000, 4000 * 2 ** Math.min(tries, 4)) * (0.7 + Math.random() * 0.6)); } }); return busy; };
   // S changed: wait for a quiet moment, but not forever
   C.changed = () => { if (!live() || (timer && C.state === 'waiting')) return; const t = Date.now(); if (!late) late = t + 7000; clearTimeout(timer); timer = setTimeout(() => { late = 0; timer = null; const S = live(); if (S && jobs(S).length) C.sync(); }, Math.max(50, Math.min(1300, late - t))); };
   const every = () => { const S = live(); if (!S) return 0; if (['game', 'live', 'join', 'edit'].includes(S.route)) return 0; return ['play', 'todo', 'class', 'classes', 'lobby'].includes(S.route) ? 15000 : 60000; };

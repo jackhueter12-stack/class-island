@@ -364,7 +364,7 @@
     const at = n => Date.now() - n * 86400000;
     c.posts = (c.posts || []).map(([kind, to, text, ago], i) => ({ id: c.id + 'p' + i, kind, to, text, at: at(ago) }));
     c.asks = (c.asks || []).map(([who, critter, q, ago, a], i) => ({ id: c.id + 'q' + i, who, critter, q, at: at(ago), a }));
-    c.decos = [];
+    c.decos = []; if (c.id === 'c1') c.cheers = [['Priya', 'ninjacat', 'five', 0.1], ['Mateo', 'pad', 'cool', 0.4]].map(([who, critter, kind, ago]) => ({ to: 'Maya', who, critter, kind, at: at(ago) }));
     c.marks = { c1: { Math: 412, ELA: 64, 'Social Studies': 38, Science: 22 }, c2: { Science: 236, Math: 41 }, c3: { ELA: 178, Languages: 52 }, c4: { Math: 96 } }[c.id];
     c.total = Object.values(c.marks).reduce((a, b) => a + b, 0);
     if (c.id === 'c1') c.goal = { need: 150, got: 97, subj: 'Math', reward: 'Music while we work', at: at(3), done: 0 };

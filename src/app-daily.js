@@ -45,6 +45,7 @@
       (c.ideas || []).filter(i => i.st === 'yes' && i.who === me.name).forEach(i => add('idea' + i.id, 'Lightbulb', 'Your question is in the class set', i.q, { r: 'class', cid }, i.at));
       if (QI.classRoom(S, cid)) add('game' + QI.classRoom(S, cid).code, 'Play', `${c.name} is playing a game now`, 'Tap to join', { r: 'class', cid });
     });
+    QI.nice(S).slice(0, 12).forEach(g => add('nice' + g.id, QI.SENDS[g.kind].pic, `${g.who} ${QI.SENDS[g.kind].got}`, 'Tap to visit their island', { r: 'class', cid: g.cid, visit: g.who }, g.at));
     const due = QI.due(me).length; if (due) add('due' + QI.dayNum(), 'Leaf', `${due} ${due === 1 ? 'plant is' : 'plants are'} thirsty`, 'Fix old mistakes in your garden', { r: 'garden' });
     if (me.visitor !== QI.today()) add('vis' + QI.dayNum(), 'Smile', `A ${D.CRITTERS[QI.visitorOf(S).id].n.toLowerCase()} is visiting your island`, 'It has a question for you', { r: 'island' });
     return out.sort((a, b) => b.at - a.at);
@@ -53,7 +54,7 @@
     const { S, up, go } = QI.useApp();
     const [open, setOpen] = useState(false), list = QI.notices(S), seen = S.me.seen || [], fresh = list.filter(x => !seen.includes(x.id)).length, [was, setWas] = useState([]);
     const toggle = () => { if (!open) { setWas(seen); up(s => { s.me.seen = list.map(x => x.id); }); } setOpen(!open); };
-    const tap = x => { setOpen(false); if (x.to.cid) up(s => QI.setClass(s, x.to.cid)); go(x.to.r); };
+    const tap = x => { setOpen(false); if (x.to.cid) up(s => { QI.setClass(s, x.to.cid); if (x.to.visit) s.ctx.visit = x.to.visit; }); go(x.to.r); };
     return html`<div className="relative" onKeyDown=${e => e.key === 'Escape' && setOpen(false)}><${QI.TopChip} onClick=${toggle} expanded=${open} label=${fresh ? `What\u2019s new, ${fresh} unread` : 'What\u2019s new'}><span className=${cx('grid', fresh > 0 && 'ring-bell')}><${QI.Icon} n="Bell" size=${23} /></span></${QI.TopChip}>${fresh > 0 && html`<span key=${fresh} className="bump pointer-events-none absolute -top-1.5 -right-1.5 min-w-[24px] h-6 px-1 rounded-full bg-sun border-[2.5px] border-ink text-ink text-[15px] leading-none font-bold grid place-items-center">${fresh}</span>`}
       ${open && html`<div className="fixed inset-0 z-30" onClick=${() => setOpen(false)}></div><div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-[72px] sm:top-14 sm:w-96 card p-2 z-40 pop-in max-h-[70vh] overflow-y-auto"><h2 className="font-display font-bold text-lg text-ink px-3 py-2">What\u2019s new</h2>${list.length ? html`<ul>${list.slice(0, 15).map(x => html`<li key=${x.id}><button type="button" onClick=${() => tap(x)} className="w-full flex items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-100 focus-ring"><${QI.Pic} n=${x.icon} size=${40} className="shrink-0" /><span className="min-w-0 flex-1"><span className="block font-bold text-ink break-words">${x.text}</span><span className="block text-sm font-semibold text-slate-600 break-words">${x.sub}</span></span>${!was.includes(x.id) && html`<span className="w-2.5 h-2.5 mt-2 rounded-full bg-[#C43D3D] shrink-0"><span className="sr-only">New</span></span>`}</button></li>`)}</ul>` : html`<p className="px-3 pb-3 text-slate-600 font-semibold">You\u2019re all caught up.</p>`}</div>`}</div>`;
   };

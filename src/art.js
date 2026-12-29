@@ -168,9 +168,10 @@
   }
   function archipelago(students, cls) {
     // up to 13 islands fit in one ring. A bigger class gets a bigger sea with two or three rings
-    const n = students.length, rings = n <= 13 ? [[n, 158, 100]] : n <= 27 ? [[Math.round(n * 0.36), 168, 108], [0, 278, 178]] : [[Math.round(n * 0.22), 172, 112], [Math.round(n * 0.33), 278, 180], [0, 372, 242]], k = rings.length === 1 ? 1 : rings.length === 2 ? 1.62 : 2.1, W = 400 * k, H = 270 * k, CX = W / 2, CY = 132 * k;
+    const n = students.length, rings = n <= 13 ? [[n, 158, 100]] : n <= 27 ? [[Math.round(n * 0.36), 168, 108], [0, 278, 178]] : [[Math.round(n * 0.22), 172, 106], [Math.round(n * 0.33), 278, 174], [0, 372, 243]], k = rings.length === 1 ? 1 : rings.length === 2 ? 1.62 : 2.1, W = 400 * k, H = 270 * k, CX = W / 2, CY = 132 * k;
     if (rings.length > 1) rings[rings.length - 1][0] = n - rings.slice(0, -1).reduce((a, r) => a + r[0], 0);
-    const spots = rings.flatMap(([m, a0, b0], j) => Array.from({ length: m }, (_, i) => { const a = -Math.PI / 2 + (i + (j % 2) * 0.5) * Math.PI * 2 / m; return [CX + Math.cos(a) * a0, CY + Math.sin(a) * b0]; }));
+    const seats = n < 6 ? 6 : 0, round = ([m, a0, b0], turn) => Array.from({ length: m }, (_, i) => { const a = -Math.PI / 2 + (i + turn) * Math.PI * 2 / m; return [CX + Math.cos(a) * a0, CY + Math.sin(a) * b0]; });
+    const spots = seats ? round([seats, 146, 92], 0) : []; if (!seats) rings.forEach((r, j) => { let best = round(r, 0), far = 0; if (j) for (let q = 0; q < 24; q++) { const l = round(r, q / 24), d = Math.min(...l.map(p => Math.min(...spots.map(o => Math.hypot((p[0] - o[0]) * 0.8, (p[1] - o[1]) * 1.15))))); if (d > far) { far = d; best = l; } } spots.push(...best); });
     const fs = k === 1 ? 10.4 : k < 2 ? 14 : 17, cut = s => k > 1 && s.length > 9 ? s.slice(0, 8) + '\u2026' : s;
     let s = '';
     const ct = themeOf(cls.theme); s += G.sea(-10, -10, W + 20, H + 20, 31, ct);
@@ -178,6 +179,7 @@
     for (let j = 0; j < 9 * k; j++) s += `<path class="wv" style="animation-delay:-${(j * 0.6 % 5).toFixed(1)}s" d="M${(R() * W).toFixed(0)} ${(R() * H).toFixed(0)} q5 -3.5 10 0 t10 0" stroke="${ct.foam}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
     // someone who helped the class town gets a real bridge; everyone else is a row of stepping stones
     students.forEach((st, i) => { const [x, y] = spots[i]; if (st.bridge && i < rings[0][0]) { const q = Math.hypot((x - CX), (y - CY) / 0.6), a = [(x - CX) / q, (y - CY) / q]; s += G.bridge(CX + a[0] * 44, CY + a[1] * 44, x - a[0] * 14, y - a[1] * 14, 9.5, { arch: 3 }); } else if (i < rings[0][0]) for (let q = 1; q < 9; q++) s += `<ellipse cx="${(CX + (x - CX) * q / 9).toFixed(1)}" cy="${(CY + (y - CY) * q / 9 + 2).toFixed(1)}" rx="3" ry="1.8" fill="${ct.sand}" stroke="${ct.edge}" stroke-width=".8"/>`; });
+    if (seats && n) spots.slice(n).forEach(([x, y], q) => { s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cy="2.4" rx="19" ry="9.4" fill="${ct.foam}" opacity=".75"/><path d="M-14 1.6C-15 -3.4 -6 -5.4 1 -5.2C9 -5.4 15 -2.4 14 1.8C13 5.8 5 6.4 -2 6.2C-9 6.4 -13.4 5 -14 1.6Z" fill="${ct.sand}" stroke="${ct.edge}" stroke-width="1.4"/><path d="M${q % 2 ? 4 : -3} 0v-13" stroke="#6B3F1A" stroke-width="1.8" stroke-linecap="round"/><path d="M${q % 2 ? 4 : -3} -13l9 2.6l-9 3Z" fill="${['#FFD65C', '#F0805C', '#FFFFFF', '#8FE3E8', '#FF9DB4'][q % 5]}" stroke="#2B2A3A" stroke-width="1.1" stroke-linejoin="round"/></g>`; });
     const nb = Math.min(8, (cls.built || []).length), crx = (62 + nb * 3.6) * (k > 1 ? 1.12 : 1), cry = crx * 0.6;
     s += land(CX, CY, crx, cry, 101, true, cls.theme) + landmarks(CX, CY, crx, cry, cls.theme, 0.34);
     const cb = (cls.built || []).concat(cls.current ? ['scaffold'] : []);
@@ -191,7 +193,7 @@
       const lw = name.length * fs * 0.54 + 12;
       s += `<rect x="${(x - lw / 2).toFixed(1)}" y="${(y + ry + 3).toFixed(1)}" width="${lw.toFixed(1)}" height="${(fs * 1.25).toFixed(1)}" rx="4" fill="#FFFFFF" stroke="#2B2A3A" stroke-width="1.2"/><text x="${x.toFixed(1)}" y="${(y + ry + 3 + fs * 0.93).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-family="Londrina Solid, sans-serif" font-weight="900" fill="#2B2A3A">${esc(name)}</text>`;
     });
-    return { k, svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`, spots: spots.map(([x, y]) => [x / W * 100, y / H * 100]) };
+    return { k, svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`, spots: spots.slice(0, Math.max(n, 1)).map(([x, y]) => [x / W * 100, y / H * 100]) };
   }
 
   // one small island, sized by how far the student has come

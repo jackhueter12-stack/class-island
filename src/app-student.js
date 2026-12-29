@@ -48,7 +48,7 @@
           <button type="button" onClick=${() => go('play')} className="lg:hidden focus-ring rounded-xl" aria-label="Tropiquiz home"><${QI.Svg} svg=${A.hand.mark()} className="w-11 h-11" /></button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <${QI.Bell} />
-            <${QI.TopChip} onClick=${() => go('profile')} label=${`Lv ${lvl}, ${into} of 100 XP. Open your profile`} title=${`${into} of 100 XP to level ${lvl + 1}`}><span>Lv ${lvl}</span><span className="hidden sm:block w-16 h-3.5 rounded-full bg-[#0F5F69] border-2 border-[#2B2A3A] overflow-hidden"><span className="block h-full bg-sun transition-[width] duration-500" style=${{ width: into + '%' }}></span></span></${QI.TopChip}>
+            <${QI.TopChip} className="lv-chip" onClick=${() => go('profile')} label=${`Lv ${lvl}, ${into} of 100 XP. Open your profile`} title=${`${into} of 100 XP to level ${lvl + 1}`}><span>Lv ${lvl}</span><span className="hidden sm:block w-16 h-3.5 rounded-full bg-[#0F5F69] border-2 border-[#2B2A3A] overflow-hidden"><span className="block h-full bg-sun transition-[width] duration-500" style=${{ width: into + '%' }}></span></span></${QI.TopChip}>
             <span ref=${chip} className="inline-flex"><${QI.TopChip} onClick=${() => go('market')} label=${`${S.me.tokens} coins. Open the Market`} title="Coins. Spend them in the Market."><${QI.Pic} n="coin" size=${26} /><span key=${S.me.tokens} className="bump">${fmt(S.me.tokens)}</span></${QI.TopChip}></span>
             <${StudentMenu} />
           </div>

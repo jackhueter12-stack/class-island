@@ -293,7 +293,7 @@
     const [play, setPlay] = useState(false); const [edit, setEdit] = useState(false), [del, setDel] = useState(false), [hw, setHw] = useState(false);
     const tab = S.ctx.ctab || 'island', setTab = v => { sfx('pop'); up(s => { s.ctx.ctab = v; s.ctx.hwId = null; s.ctx.stu = null; }); };
     const putAway = () => { up(s => { s.cls.archived = true; QI.homeClass(s); }); sfx('pop'); toast(`${c.name} is put away. You can bring it back from Classes.`); go('classes'); };
-    const visit = i => { window.scrollTo({ top: 0, behavior: 'smooth' }); openRef.current && openRef.current(i); };
+    const visit = i => { if (openRef.current) openRef.current(i); };
     const c = S.cls;
     if (!c.id) return html`<${QI.TeacherShell} title="Classes"><${NoClass} /></${QI.TeacherShell}>`;
     const remove = () => { setDel(false); up(s => { const id = s.cls.id; QI.setClass(s, null); s.classes = s.classes.filter(x => x.id !== id); s.assign = s.assign.filter(a => (a.cls || 'c1') !== id); QI.homeClass(s); }); sfx('pop'); toast(`${c.name} was deleted.`); go('classes'); };
@@ -320,13 +320,13 @@
       ${tab === 'students' && html`<${QI.StudentsTab} key=${c.id} />`}
       ${tab === 'setup' && html`<div className="grid gap-5 lg:grid-cols-2 items-start">
         ${codeCard}
-        <section className="card p-5 grid gap-3"><div><h2 className="font-display font-bold text-xl text-ink">When can students build?</h2><p className="text-slate-600">They can always look around and visit classmates.</p></div><${QI.Seg} label="When can students build?" value=${S.cls.buildRule || 'always'} onChange=${v => { up(s => { s.cls.buildRule = v; }); toast(v === 'earned' ? 'Building opens after 5 right answers each day.' : 'Building is always open.', 'good'); }} options=${[['always', 'Any time'], ['earned', 'After 5 right a day']]} /></section>
+        <section className="card p-5 grid gap-3"><div><h2 className="font-display font-bold text-xl text-ink">When can students build?</h2><p className="text-slate-600">This covers building and the hiding crabs. They can always visit classmates.</p></div><${QI.Seg} label="When can students build?" value=${S.cls.buildRule || 'always'} onChange=${v => { up(s => { s.cls.buildRule = v; }); toast(v === 'earned' ? 'Building opens after 5 right answers each day.' : 'Building is always open.', 'good'); }} options=${[['always', 'Any time'], ['earned', 'After 5 right a day']]} /></section>
         <section className="card p-5"><label className="field" htmlFor="rw">Reward when the build is done<input id="rw" value=${S.cls.reward} maxLength="60" onInput=${e => up(s => { s.cls.reward = e.target.value; })} placeholder="10 minutes of extra recess" /></label></section>
         <section className="card p-5 grid gap-3 justify-items-start"><h2 className="font-display font-bold text-xl text-ink">Name, color and island</h2><${QI.Btn} kind="white" icon="Pencil" onClick=${() => setEdit(true)}>Edit class</${QI.Btn}></section>
         <section className="card p-5 grid gap-3 justify-items-start"><h2 className="font-display font-bold text-xl text-ink">Done with this class?</h2><p className="text-slate-600 font-semibold">Put it away at the end of the year. Everything is kept, and you can bring it back.</p><div className="flex flex-wrap gap-2"><${QI.Btn} kind="white" onClick=${putAway}>Put away</${QI.Btn}><${QI.Btn} kind="white" className="!text-[#C43D3D]" icon="Trash2" onClick=${() => setDel(true)}>Delete class</${QI.Btn}></div></section>
       </div>`}
       <div className=${cx('grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr] items-start', tab !== 'island' && 'hidden')}>
-        <div className="grid gap-7 min-w-0"><div className="card p-3"><${QI.IslandWorld} list=${list} cls=${S.cls} openRef=${openRef} /><p className="text-sm text-slate-600 font-semibold px-2 pt-3">Click an island to visit it. Islands grow with every right answer, all year.</p></div>${list.length > 0 && html`<div className="hidden xl:block"><${QI.Progress} list=${list} onVisit=${visit} /></div>`}</div>
+        <div className="grid gap-7 min-w-0"><div className="card p-3"><div className="rounded-2xl overflow-hidden border-[3px] border-ink"><${QI.IslandWorld} list=${list} cls=${S.cls} openRef=${openRef} /></div><p className="text-sm text-slate-600 font-semibold px-2 pt-3">Click an island to visit it. Islands grow with every right answer, all year.</p></div>${list.length > 0 && html`<div className="hidden xl:block"><${QI.Progress} list=${list} onVisit=${visit} /></div>`}</div>
         <div className="grid gap-5 content-start">
           ${codeCard}
           <${QI.ClassGoal} />

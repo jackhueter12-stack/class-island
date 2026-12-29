@@ -15,70 +15,6 @@
     return list;
   };
 
-  function Cloud({ n = 1, className, style }) {
-    return html`<div className=${cx('absolute pointer-events-none', className)} style=${style} aria-hidden="true"><svg viewBox="-84 -68 172 88" className="w-full h-auto" dangerouslySetInnerHTML=${{ __html: A.hand.cloud(n) }}></svg></div>`;
-  }
-
-  /* The zooming archipelago. Click an island: the camera flies to it, then the close-up fades in. */
-  /* a student's own island, drawn the same way on My Island and on the class map */
-  QI.myScene = (me, extra) => A.islandScene({ tier: A.tierOf(QI.levelOf(me.xp)), theme: me.theme, style: me.island.style, items: me.island.items.map(it => ({ ...it, n: D.thing(it.id).n })), critters: [me.critter].concat(me.show.filter(x => x !== me.critter && me.owned[x] > 0)), name: me.island.name || me.name + '\u2019s island', seed: 7, ring: QI.ringOf(me), ...extra });
-  QI.IslandWorld = function IslandWorld({ list, cls, openRef, onOpen, from, onHome, homeRef }) {
-    const { S, sfx } = QI.useApp();
-    const [sel, setSel] = useState(from === undefined ? null : from);
-    const [phase, setPhase] = useState(from === undefined ? 'map' : 'detail');
-    const [cheers, setCheers] = useState([]);
-    const timers = useRef([]);
-    const arch = useMemo(() => A.archipelago(list, cls), [list.map(s => s.id + s.xp + s.items.length + s.critter + s.theme).join(), cls.id, cls.built.length, cls.current, cls.theme]);
-    const later = (fn, ms) => { timers.current.push(setTimeout(fn, QI.calm ? 0 : ms)); };
-    useEffect(() => () => timers.current.forEach(clearTimeout), []);
-    // My Island hands its island over here, already up close, and then we pull back to show the whole class
-    useEffect(() => { if (from !== undefined) { const t = setTimeout(() => close(), 90); return () => clearTimeout(t); } }, []);
-    const open = i => {
-      if (phase !== 'map') return;
-      if (onHome && i >= 0 && list[i].me) { sfx('whoosh'); setSel(i); setPhase('zoom'); later(() => onHome(), 700); return; }
-      sfx('whoosh'); setSel(i); setPhase('zoom'); onOpen && i >= 0 && onOpen(list[i]);
-      later(() => setPhase('detail'), 620);
-    };
-    const close = () => {
-      sfx('zoomout'); setPhase('out');
-      later(() => setPhase('back'), 180);
-      later(() => { setPhase('map'); setSel(null); }, 820);
-    };
-    if (homeRef) homeRef.current = () => { if (phase === 'map') open(list.findIndex(s => s.me)); else onHome(); };
-    if (openRef) openRef.current = i => { if (phase === 'map') open(i); };
-    useEffect(() => { if (phase !== 'detail') return; const k = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [phase]);
-    const plaza = sel === -1, st = plaza ? { id: 'plaza', n: cls.name, items: [], critter: 'owl', xp: 0 } : sel != null ? list[sel] : null, spot = plaza ? [50, 48.9] : sel != null ? arch.spots[sel] : [50, 50];
-    const teacher = S.auth && S.auth.role === 'teacher';
-    const zoomed = phase === 'zoom' || phase === 'detail' || phase === 'out';
-    const scene = useMemo(() => plaza ? A.islandScene({ tier: 8, big: true, theme: cls.theme, items: QI.plazaItems(cls), critters: [], seed: 101 }) : st && st.me && !teacher ? QI.myScene(S.me, { critters: [] }) : st ? A.islandScene({ theme: st.theme, tier: A.tierOf(QI.levelOf(st.xp)), items: st.items.map(id => ({ id })), critters: [], name: st.me ? 'Your island' : st.n + '\u2019s island', seed: (sel + 1) * 31 + 5 }) : null, [cls.total, cls.built.length, st && st.id, st && st.items.length, st && st.critter, st && st.theme, cls.theme, cls.built.length, (cls.decos || []).length]);
-    const cheer = () => { sfx('cheer'); const id = Math.random(); setCheers(c => [...c.slice(-6), id]); setTimeout(() => setCheers(c => c.filter(x => x !== id)), 1300); };
-
-    return html`<div className="relative rounded-2xl overflow-hidden select-none" style=${{ background: `linear-gradient(180deg, ${A.THEMES[cls.theme || 'tropical'].sea.join(', ')})` }}>
-      ${list.length === 0 && html`<div className="absolute inset-x-0 bottom-4 z-10 grid place-items-center"><span className="px-4 py-2 rounded-xl bg-white font-display font-bold text-ink">Islands show up here as students join</span></div>`}
-      <div className="relative will-change-transform aspect-[400/270]" style=${{ transformOrigin: `${spot[0]}% ${spot[1]}%`, transform: zoomed ? `translate(${50 - spot[0]}%, ${50 - spot[1]}%) scale(2.7)` : 'none', transition: 'transform .7s cubic-bezier(.65,0,.25,1)' }}>
-        <${QI.Svg} svg=${arch.svg} className="w-full aspect-[400/270]" label="The class archipelago" />
-        <button type="button" disabled=${phase !== 'map'} onClick=${() => open(-1)} className="group absolute left-1/2 top-[48.9%] aspect-[1/0.62] -translate-x-1/2 -translate-y-1/2 rounded-full focus-ring" style=${{ width: 38 / Math.min(1.75, arch.k) + '%' }} aria-label="Visit the plaza"><span className="absolute inset-0 rounded-full ring-4 ring-white/0 group-hover:ring-white/70 transition"></span><span className="absolute left-1/2 bottom-0 translate-y-1/3 -translate-x-1/2 px-3 py-1 rounded-lg bg-white text-ink text-xs sm:text-base font-display font-bold">Plaza</span></button>
-        ${list.map((s, i) => html`<button key=${s.id} type="button" disabled=${phase !== 'map'} onClick=${() => open(i)} className="group absolute aspect-[1/0.8] -translate-x-1/2 -translate-y-1/2 rounded-full focus-ring" style=${{ width: 13 / Math.sqrt(arch.k * arch.k * 0.72 + 0.28) + '%', left: arch.spots[i][0] + '%', top: arch.spots[i][1] + '%' }} aria-label=${s.me && !teacher ? 'Visit your island' : 'Visit ' + s.n + '\u2019s island'}>
-          <span className="absolute inset-0 rounded-full ring-4 ring-white/0 group-hover:ring-white/70 group-hover:scale-110 transition"></span>
-          ${s.me && !teacher && html`<span className="absolute left-1/2 -top-1 -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full bg-sun text-ink text-[13px] font-display font-bold shadow-soft bob whitespace-nowrap">You</span>`}
-        </button>`)}
-      </div>
-      <${Cloud} className="w-[15%] top-[3%] left-[4%] sea-sway" />
-      <${Cloud} n=${2} className="w-[12%] bottom-[4%] right-[2%] sea-sway" style=${{ animationDelay: '-3s' }} />
-      ${(phase === 'detail' || phase === 'out') && st && html`<div className=${cx('absolute inset-x-0 top-0 aspect-[400/270] grid', phase === 'out' ? 'opacity-0 transition-opacity duration-200' : 'fade-in')} style=${{ background: A.THEMES[(plaza ? cls.theme : st.theme) || 'tropical'].sea[1] }}>
-        <div className=${cx('absolute inset-0', phase === 'detail' && 'reveal-pop')}>${scene && html`<${QI.LiveIsland} scene=${scene} crew=${plaza ? [...new Set(['owl'].concat(list.map(s => s.critter)))].slice(0, 6) : st.me && !teacher ? QI.crewOf(S.me).slice(0, 6) : [st.critter]} items=${plaza ? QI.plazaItems(cls) : st.me && !teacher ? S.me.island.items : st.items.map(id => ({ id }))} part=${QI.partOfDay(S)} weather=${QI.weatherOf(S)} className="w-full h-full" />`}</div>
-        <div className="absolute z-[62] left-2 top-2 right-2 sm:left-3 sm:top-3 sm:right-3 flex items-center gap-2 flex-wrap">
-          <${QI.Btn} kind="white" size="sm" icon="ChevronLeft" onClick=${close}>Zoom out</${QI.Btn}>
-          <span className="h-10 px-3 rounded-xl bg-white border-[3px] border-ink flex items-center gap-2 text-lg text-ink"><${QI.Critter} id=${st.critter} className="w-7 h-7" />${plaza ? 'The Plaza' : st.me && !teacher ? 'You' : st.n}</span>
-        </div>
-      </div>`}
-      ${phase === 'detail' && st && html`<div className="relative z-[62] p-3 bg-white sm:bg-transparent sm:p-0 sm:absolute sm:left-3 sm:right-3 sm:bottom-3 flex items-end justify-between gap-2 flex-wrap">
-          ${plaza ? html`<${QI.PlazaBar} />` : html`<div className="flex gap-1.5 sm:gap-2 flex-wrap">${[['xp', 'Level', QI.levelOf(st.xp)], ...(teacher || st.me ? [['ok', 'Right answers', Math.floor(st.xp / 10)]] : []), ['isle', 'Size', QI.sizeOf(st.xp).name]].concat(teacher ? [['target', 'Accuracy', Math.round(st.acc * 100) + '%']] : []).map(([ic, l, v]) => html`<span key=${l} title=${l} className="h-8 sm:h-11 px-2 sm:px-3 rounded-xl bg-white border-[3px] border-ink flex items-center gap-1.5 sm:gap-2 text-sm font-bold text-slate-600"><${QI.Pic} n=${ic} size=${24} /><span className="hidden sm:inline">${l}</span> <b className="font-display text-ink text-sm sm:text-base">${v}</b></span>`)}</div>`}
-          ${!st.me && !plaza && html`<div className="relative"><${QI.Btn} kind="yellow" size="sm" icon="Hand" onClick=${cheer}>High five</${QI.Btn}>${cheers.map((id, k) => html`<span key=${id} className="absolute left-1/2 -top-2 font-display font-bold text-[#C43D3D] float-up pointer-events-none" style=${{ marginLeft: (k % 3 - 1) * 14 + 'px' }}><${QI.Icon} n="Star" size=${20} /></span>`)}</div>`}
-        </div>`}
-    </div>`;
-  };
-
   /* ---------- class cards, the sidebar list and the class picker (both sides use these) ---------- */
   QI.ClassCard = function ClassCard({ c, onOpen, foot }) {
     const { S } = QI.useApp();
@@ -145,16 +81,18 @@
     const openRef = useRef(null);
     const [leave, setLeave] = useState(false);
     const c = S.cls, list = QI.classList(S);
+    // somebody left you something: the bell brings you straight to their island
+    const want = S.ctx.visit; useEffect(() => { if (!want) return; up(s => { s.ctx.visit = null; }); const i = list.findIndex(s => s.n === want && !s.me); if (i >= 0) setTimeout(() => openRef.current && openRef.current(i), 350); }, [want]);
     if (!QI.inClass(S, c.id)) return html`<${QI.StudentShell}><div className="max-w-xl mx-auto card p-6 sm:p-8 grid gap-4"><h1 className="font-display font-bold text-3xl text-ink">Join a class</h1><${JoinClassForm} /></div></${QI.StudentShell}>`;
     const mineIdx = list.findIndex(s => s.me);
-    const visit = i => { window.scrollTo({ top: 0, behavior: 'smooth' }); openRef.current && openRef.current(i); };
+    const visit = i => { if (openRef.current) openRef.current(i); };
     const quit = () => { sfx('pop'); setLeave(false); up(s => { s.me.classes = s.me.classes.filter(x => x !== c.id); QI.homeClass(s); }); toast(`You left ${c.name}.`); go('play'); };
     return html`<${QI.StudentShell}>
       <${QI.ClassPicker} join />
       <div key=${c.id} className="page-in">
       <${QI.GameOn} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.7fr_1fr] items-start">
-        <div className="grid gap-7 min-w-0"><div className="card overflow-hidden max-sm:-mx-4 max-sm:!rounded-none max-sm:!border-x-0"><div className="text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b-[3px] border-ink" style=${{ background: c.color }}><${QI.Pic} n=${c.icon} size=${50} /><div className="flex-1 min-w-[170px]"><h1 className="ink-text letter text-[34px] sm:text-[46px] leading-none">${c.name}</h1><p className="text-lg leading-tight mt-1.5">${c.teacher}, ${list.length} ${list.length === 1 ? 'student' : 'students'}</p></div><div className="flex gap-2"><${QI.Btn} kind="yellow" icon="TreePalm" onClick=${() => openRef.current && openRef.current(mineIdx)}>My island</${QI.Btn}><${QI.Btn} kind="white" icon="LogOut" className="!px-3.5" label=${'Leave ' + c.name} onClick=${() => setLeave(true)} /></div></div><div className="map-square"><${QI.IslandWorld} list=${list} cls=${c} openRef=${openRef} /></div><p className="text-slate-600 px-4 py-3">Tap an island to visit it. The plaza in the middle is for everyone.</p></div>
+        <div className="grid gap-7 min-w-0"><div className="card overflow-hidden max-sm:-mx-4 max-sm:!rounded-none max-sm:!border-x-0"><div className="text-white px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b-[3px] border-ink" style=${{ background: c.color }}><${QI.Pic} n=${c.icon} size=${50} /><div className="flex-1 min-w-[170px]"><h1 className="ink-text letter text-[34px] sm:text-[46px] leading-none">${c.name}</h1><p className="text-lg leading-tight mt-1.5">${c.teacher}, ${list.length} ${list.length === 1 ? 'student' : 'students'}</p></div><div className="flex gap-2 max-sm:hidden"><${QI.Btn} kind="yellow" icon="TreePalm" onClick=${() => openRef.current && openRef.current(mineIdx)}>My island</${QI.Btn}><${QI.Btn} kind="white" icon="LogOut" className="!px-3.5" label=${'Leave ' + c.name} onClick=${() => setLeave(true)} /></div></div><${QI.IslandWorld} list=${list} cls=${c} openRef=${openRef} />${list.length > 1 && html`<div className="xl:hidden"><${QI.FaceRow} list=${list} onVisit=${visit} /></div>`}</div>
           <div className="hidden xl:grid gap-7"><${QI.Progress} list=${list} onVisit=${visit} /><div className="grid grid-cols-2 gap-5 items-start"><${QI.Landmarks} /><${QI.ClassBuild} /></div></div></div>
         <div className="grid gap-5">
           <${QI.MyHomework} />
@@ -164,6 +102,7 @@
           <div className="xl:hidden grid gap-5"><${QI.Landmarks} /><${QI.ClassBuild} /></div>
           <${QI.ClassBoard} list=${list} />
           <div className="xl:hidden"><${QI.Progress} list=${list} onVisit=${visit} /></div>
+          <button type="button" onClick=${() => setLeave(true)} className="sm:hidden justify-self-center py-3 text-lg text-white underline underline-offset-4 focus-ring rounded">Leave this class</button>
         </div>
       </div>
       </div>

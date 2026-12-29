@@ -22,7 +22,7 @@
 
   /* ---------- an animal out for a walk ---------- */
   const SAYS = ['Nice island!', 'I like it here.', 'Is that a crab?', 'What should we build next?', 'You got this!', 'Hop hop.', 'The sea is warm today.', 'I found a shell!', 'Want to play a game?', 'Look how big it is now!'];
-  function Walker({ id, i, at, size, sleepy, dance }) {
+  function Walker({ id, who, own, i, at, size, sleepy, dance }) {
     const { sfx } = QI.useApp();
     const pet = id.startsWith('p_') && D.pet(id.slice(2)), name = pet ? pet.n : D.CRITTERS[id].n;
     const home = [[0.08, 0.72], [-0.46, 0.74], [0.6, 0.72], [-0.14, 1.12], [-0.92, 0.34], [0.98, 0.3], [0.34, 1.04], [-0.62, 1.02], [0.34, 0.4]][i % 9];
@@ -34,8 +34,8 @@
     }, [sleepy, id]);
     useEffect(() => { if (!go) return; const t = setTimeout(() => setGo(0), go); return () => clearTimeout(t); }, [p]);
     useEffect(() => { if (!say) return; const t = setTimeout(() => setSay(''), 2200); return () => clearTimeout(t); }, [say]);
-    const [x, y] = at(p[0], p[1]), poke = () => { sfx('pop'); setSay(sleepy ? 'Zzz...' : pet && Math.random() < 0.5 ? `I came from ${D.region(pet.region).n}.` : SAYS[Math.floor(Math.random() * SAYS.length)]); if (ref.current && !still()) ref.current.animate([{ transform: 'none' }, { transform: 'translateY(-34%) rotate(-6deg)' }, { transform: 'translateY(0) scale(1.08,.9)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)' }); };
-    return html`<button type="button" onClick=${poke} aria-label=${`Say hello to the ${name.toLowerCase()}`} className="absolute focus-ring rounded-full" style=${{ left: x + '%', top: y + '%', width: size + '%', transform: 'translate(-50%,-86%)', zIndex: 10 + Math.round(y), transition: go ? `left ${go}ms linear, top ${go}ms linear` : 'none' }}>
+    const [x, y] = at(p[0], p[1]), poke = () => { sfx('pop'); setSay(own ? own[Math.floor(Math.random() * own.length)] : sleepy ? 'Zzz...' : pet && Math.random() < 0.5 ? `I came from ${D.region(pet.region).n}.` : SAYS[Math.floor(Math.random() * SAYS.length)]); if (ref.current && !still()) ref.current.animate([{ transform: 'none' }, { transform: 'translateY(-34%) rotate(-6deg)' }, { transform: 'translateY(0) scale(1.08,.9)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)' }); };
+    return html`<button type="button" onClick=${poke} aria-label=${who === 'you' ? 'Your character' : who ? `Say hello to ${who}` : `Say hello to the ${name.toLowerCase()}`} className="absolute focus-ring rounded-full" style=${{ left: x + '%', top: y + '%', width: size + '%', transform: 'translate(-50%,-86%)', zIndex: 10 + Math.round(y), transition: go ? `left ${go}ms linear, top ${go}ms linear` : 'none' }}>
       <span className="absolute left-[12%] right-[12%] bottom-[8%] h-[13%] rounded-full bg-black/15"></span>
       <span ref=${ref} className="block"><span className=${cx('block', dance ? 'dancing' : go ? 'walking' : 'breathing', sleepy && 'eyes-shut')} style=${{ animationDelay: -i * 0.7 + 's' }}>${pet ? html`<${QI.Svg} svg=${A.itemSvg(id)} className="w-full aspect-square" />` : html`<${QI.Critter} bare=${1} id=${id} className="w-full aspect-square" />`}</span></span>
       ${sleepy && html`<span className="absolute left-[74%] -top-[12%] letter text-white text-lg sm:text-xl zzz" aria-hidden="true">z</span>`}
@@ -43,14 +43,15 @@
     </button>`;
   }
 
-  /* scene: what art.js drew. crew: animal ids. works: index of a thing being built right now. */
-  QI.LiveIsland = function LiveIsland({ scene, crew = [], works, className, part, weather, items = [], fill, inner, spot, mine, children, quiet, dance }) {
+  /* scene: what art.js drew. crew: animal ids, or { id, who, say } for somebody with a name. among: anything else that stands between them. works: index of a thing being built right now. */
+  QI.LiveIsland = function LiveIsland({ scene, crew = [], works, className, part, weather, items = [], fill, inner, spot, mine, children, among, quiet, dance }) {
     const lit = part === 'night' || part === 'dusk', tint = SKY[part], g = scene.geo, box = useRef(null);
     const lamps = useMemo(() => !lit ? [] : items.map((it, j) => ({ it, j })).filter(({ it }) => A.HOUSES.concat(['campfire', 'lamp', 'lighthouse', 'tent', 'lantern', 'cabinet']).includes(it.id)).map(({ it, j }) => { const [u, v] = it.pos || A.SLOTS[j % A.SLOTS.length]; return [scene.at(u, v), it.id === 'campfire' ? 15 : 11]; }), [lit, items, scene]);
     return html`<div ref=${box} className=${cx('relative overflow-hidden', className)} style=${{ background: scene.sea }}>
       <div className=${spot ? 'absolute z-0' : cx('relative z-0', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)} style=${spot}>
         <${QI.Svg} svg=${scene.svg} className="absolute inset-0 w-full h-full" />
-        ${crew.map((id, i) => html`<${Walker} key=${id} id=${id} i=${i} at=${scene.at} size=${Math.min(11.5, g.rx * (id.startsWith('p_') ? 0.044 : i ? 0.052 : 0.064))} sleepy=${part === 'night' && i > 0} dance=${dance} />`)}
+        ${crew.map(c => typeof c === 'string' ? { id: c } : c).map(({ id, who, say }, i) => html`<${Walker} key=${who || id} id=${id} who=${who} own=${say} i=${i} at=${scene.at} size=${Math.min(11.5, g.rx * (id.startsWith('p_') ? 0.044 : i ? 0.052 : 0.064))} sleepy=${part === 'night' && i > 0} dance=${dance} />`)}
+        ${among}
         ${works && html`<div key=${works.k} className="absolute z-[60] pointer-events-none build-site" style=${{ left: works.at[0] + '%', top: works.at[1] + '%', width: '13%' }}><div dangerouslySetInnerHTML=${{ __html: site }}></div>${[0, 1, 2].map(k => html`<span key=${k} className="absolute w-[44%] dust" style=${{ left: [-20, 32, 78][k] + '%', bottom: '-8%', animationDelay: 0.75 + k * 0.05 + 's' }} dangerouslySetInnerHTML=${{ __html: puff }}></span>`)}</div>`}
       </div>
       ${(weather === 'cloudy' || weather === 'rain' || weather === 'snow') && html`<div className="absolute inset-0 pointer-events-none z-[55]" aria-hidden="true"><span className="cloud-shade" style=${{ top: '18%' }}></span><span className="cloud-shade" style=${{ top: '58%', animationDelay: '-24s', width: '34%' }}></span></div>`}

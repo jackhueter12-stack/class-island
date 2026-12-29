@@ -37,7 +37,7 @@
     const c = S.cls, t = isT(S);
     return html`<section className="card p-5">
       <div className="flex gap-4">${c.current && html`<${QI.Svg} svg=${A.itemSvg(c.current)} className="w-16 h-24 shrink-0" />`}<div className="flex-1 min-w-0"><h2 className="font-display font-bold text-xl text-ink">${c.current ? 'Building: ' + D.BUILDS[c.current] : 'Every building is as big as it gets'}</h2>
-        ${c.current && html`<div className="mt-2"><${QI.Bar} pct=${c.bricks / c.need * 100} color="#F2A93B" h="h-4" label="Class build" /></div><p className="text-sm text-slate-600 font-semibold mt-1.5">${c.bricks} of ${c.need} bricks</p>`}
+        ${c.current && html`<div className="mt-2"><${QI.Bar} pct=${c.bricks / c.need * 100} color="#F2A93B" h="h-4" label="Class build" /></div><p className="text-sm text-slate-600 font-semibold mt-1.5">${c.bricks} of ${c.need} bricks${t ? '' : '. You get wood, stone and shells for right answers, and each one makes 2 bricks'}</p>`}
         ${c.reward && html`<p className="text-sm font-bold text-ink mt-1">When it\u2019s done: ${c.reward}</p>`}</div></div>
       <div className="flex flex-wrap gap-2 mt-4">${t ? html`<${QI.Btn} kind="white" size="sm" onClick=${() => setOpen(true)}>Change the build</${QI.Btn}><${QI.Btn} kind="white" size="sm" icon="Plus" onClick=${() => { up(s => QI.addBricks(s, s.cls.id, 40)); sfx('coin'); toast('Added 40 bonus bricks.'); }}>40 bonus bricks</${QI.Btn}>` : html`<${QI.Btn} kind="purple" icon="Hammer" className="w-full" onClick=${() => setOpen(true)}>Give materials</${QI.Btn}>`}</div>
       ${t ? html`<${NextModal} open=${open} onClose=${() => setOpen(false)} />` : html`<${GiveModal} open=${open} onClose=${() => setOpen(false)} />`}
@@ -97,8 +97,12 @@
     const rev = useMemo(() => QI.reviewSet(S, S.cls.id), [S.cls.id, S.history.length]);
     const review = () => { if (rev.questions.length < 4) { sfx('bad'); toast('Nothing to review yet. Missed questions show up here after a class game.'); return; } up(s => { s.ctx.reviewSet = rev; s.ctx.game = { setId: 'review', mode: 'classic', solo: true, back: 'class', cls: s.cls.id }; }); go('game'); };
     if (isT(S)) return html`<div className="flex flex-wrap gap-2"><${QI.Btn} kind="yellow" size="sm" icon="Target" onClick=${review}>Play the missed questions</${QI.Btn}></div>`;
-    return html`<div className="flex gap-1.5 sm:gap-2">
-      <${QI.Btn} kind="yellow" size="sm" onClick=${review}>Review</${QI.Btn}><${QI.Btn} kind="white" size="sm" onClick=${() => setM('give')}>Build</${QI.Btn}><${QI.Btn} kind="white" size="sm" label="Ask the teacher" onClick=${() => setM('ask')}>Ask<span className="hidden sm:inline"> the teacher</span></${QI.Btn}><${QI.Btn} kind="white" size="sm" label="Write a question" onClick=${() => setM('write')}>Write<span className="hidden sm:inline"> a question</span></${QI.Btn}>
+    const c = S.cls, n = rev.questions.length, sign = (pic, title, text, on, off) => html`<button type="button" className="plaza-btn focus-ring" aria-disabled=${off ? 'true' : undefined} onClick=${on}><span className="w-12 h-12 shrink-0 grid place-items-center">${pic}</span><span className="min-w-0"><span className="block text-xl leading-tight">${title}</span><span className="block text-slate-600 leading-tight">${text}</span></span></button>`, pic = k => html`<${QI.Pic} n=${k} size=${44} />`;
+    return html`<div className="grid gap-2.5 sm:grid-cols-2">
+      ${c.current ? sign(html`<${QI.Svg} svg=${A.itemSvg(c.current)} className="w-12 h-12" />`, `Help build the ${D.BUILDS[c.current].toLowerCase()}`, `${c.bricks} of ${c.need} bricks so far`, () => { sfx('pop'); setM('give'); }) : sign(pic('gift'), 'Give a decoration', 'It goes right here on the plaza', () => { sfx('pop'); setM('give'); })}
+      ${sign(pic('target'), 'Play missed questions', n < 4 ? 'None yet. They come from class games' : `${n} tricky ones from class games`, review, n < 4)}
+      ${sign(pic('chat'), 'Ask your teacher', `Only ${c.teacher || 'your teacher'} sees it`, () => { sfx('pop'); setM('ask'); })}
+      ${sign(pic('pencil'), 'Write a question', 'Good ones go in the class set', () => { sfx('pop'); setM('write'); })}
       <${GiveModal} open=${m === 'give'} onClose=${() => setM(null)} /><${AskModal} open=${m === 'ask'} onClose=${() => setM(null)} /><${QI.WriteQuestion} open=${m === 'write'} onClose=${() => setM(null)} /></div>`;
   };
 

@@ -513,3 +513,26 @@ body .stage .nd-stage .text-ink { color: #2B2A3A; } .nd-stage .nd-board { max-wi
   .front h1 { font-size: 48px; } .front-words { padding-top: 4px; padding-bottom: 78px; }
   .front-line { font-size: 20px; margin: 8px 0 10px; } .front-go { margin-bottom: 14px; }
 }
+
+/* ---------- the class map: bushes to look behind, and nice things to leave ---------- */
+.bush { position: absolute; width: max(12%, 50px); aspect-ratio: 1/1.05; transform: translate(-50%, -90%); border-radius: 16px; cursor: pointer; }
+.bush-leaf { position: absolute; left: 0; right: 0; bottom: 6%; transform-origin: 50% 96%; } .bush-leaf svg { display: block; width: 100%; height: auto; }
+.bush:hover .bush-leaf { animation: rustle .5s ease; }
+.bush-crab { position: absolute; left: 15%; right: 15%; bottom: 14%; height: 84%; overflow: hidden; } .bush-crab > * { position: absolute; left: 0; bottom: 0; transform: translateY(96%); }
+.bush.is-peek .bush-crab > * { animation: peek 4.6s ease-in-out 1.6s infinite; } .bush.is-peek .bush-leaf { animation: rustle-now 4.6s ease 1.6s infinite; }
+.bush.is-empty { cursor: default; } .bush.is-empty .bush-leaf { animation: flop .45s cubic-bezier(.3,.7,.4,1) both; }
+.bush.is-found { cursor: default; } .bush.is-found .bush-crab { overflow: visible; } .bush.is-found .bush-crab > * { animation: popout .7s cubic-bezier(.3,.7,.3,1.2) both; }
+.bush-say { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; background: #fff; border: 3px solid #2B2A3A; border-radius: 12px; padding: 3px 9px; font-size: 17px; line-height: 1.1; color: #2B2A3A; pointer-events: none; z-index: 3; } .bush:has(.bush-say) { z-index: 62 !important; } .bush-say.is-short { animation: sayonce 1.7s ease both; }
+@keyframes peek { 0%, 58%, 100% { transform: translateY(96%); } 68%, 86% { transform: translateY(-8%); } }
+@keyframes rustle { 25% { transform: rotate(-5deg); } 60% { transform: rotate(5deg); } } @keyframes rustle-now { 0%, 56%, 100% { transform: none; } 60%, 92% { transform: rotate(-4deg); } 64%, 96% { transform: rotate(4deg); } 68%, 88% { transform: none; } }
+@keyframes flop { 40% { transform: scale(1.12, .5); } 100% { transform: scale(.94, .66); opacity: .72; } }
+@keyframes popout { 0% { transform: translateY(20%); } 45% { transform: translateY(-86%) rotate(-8deg); } 100% { transform: translateY(-34%); } }
+@keyframes sayonce { 0% { opacity: 0; transform: translate(-50%, 40%); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+.nice-up { position: absolute; z-index: 61; pointer-events: none; opacity: 0; animation: niceup 1.9s ease-out both; } @keyframes niceup { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -45%) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -210%) scale(1); } }
+.nice-btn, .plaza-btn { background: #fff; border: 3px solid #2B2A3A; border-radius: 16px; color: #2B2A3A; box-shadow: 0 3px 0 #2B2A3A; transition: transform .1s, box-shadow .1s, background .15s; } :is(.nice-btn, .plaza-btn):hover { background: #FFF3C4; } :is(.nice-btn, .plaza-btn):active { transform: translateY(3px); box-shadow: 0 0 0 #2B2A3A; }
+.nice-btn { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 9px; font-size: 18px; line-height: 1.05; min-height: 76px; }
+.plaza-btn { display: flex; align-items: center; gap: 12px; padding: 9px 12px; text-align: left; min-height: 72px; } .plaza-btn[aria-disabled=true] { background: #F1F4F8; box-shadow: none; border-color: #B7C0CF; }
+.crab-shade { filter: brightness(0); opacity: .17; }
+.calm .bush *, .calm .nice-up { animation: none !important; } .calm .bush.is-peek .bush-crab > * { transform: translateY(12%); } .calm .bush.is-found .bush-crab > * { transform: translateY(-34%); } .calm .bush.is-empty .bush-leaf { transform: scale(.94, .66); opacity: .72; } .calm .nice-up { opacity: 1; transform: translate(-50%, -110%); }
+@media (prefers-reduced-motion: reduce) { .bush *, .nice-up { animation: none !important; } .bush.is-peek .bush-crab > * { transform: translateY(12%); } .bush.is-found .bush-crab > * { transform: translateY(-34%); } .bush.is-empty .bush-leaf { transform: scale(.94, .66); opacity: .72; } .nice-up { opacity: 1; transform: translate(-50%, -110%); } }
+@media (max-width: 420px) { html.big .lv-chip { display: none; } }
