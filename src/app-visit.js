@@ -37,19 +37,19 @@
     return from.filter(g => g && SEND[g.kind] && D.CRITTERS[g.critter] && Date.now() - g.at < WEEK).map(g => ({ id: g.who + g.at, cid: c.id, who: g.who, critter: g.critter, kind: g.kind, at: g.at }));
   }).sort((a, b) => b.at - a.at);
   // classmates who left something in the last day come and stand on your beach
-  QI.callers = S => QI.nice(S).filter((g, i, l) => Date.now() - g.at < 86400000 && l.findIndex(x => x.who === g.who) === i).slice(0, 3).map(g => ({ id: g.critter, who: g.who, say: [SEND[g.kind].say, `It\u2019s me, ${g.who}!`] }));
+  QI.callers = S => QI.nice(S).filter((g, i, l) => Date.now() - g.at < 86400000 && l.findIndex(x => x.who === g.who) === i).slice(0, 3).map((g, k) => ({ id: g.critter, who: g.who, spot: [5, 8, 7][k], say: [SEND[g.kind].say, `It\u2019s me, ${g.who}!`] }));
 
   /* ---------- bushes ---------- */
   const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
   // the bush is a shade darker than the ground it grows on, so it belongs on grass, snow, sand or candy
   const leafy = th => { const t = th.top && /^#[0-9a-f]{6}$/i.test(th.top) ? th.top : '#55B551', n = k => parseInt(t.slice(k, k + 2), 16), { s, ln, el } = window.QI_THINGS.K, c = [mix(t, '#14323A', 0.2), mix(t, '#14323A', 0.36), mix(t, '#101C28', 0.72), mix(t, '#FFFFFF', 0.26)], hot = n(1) > n(3) + 30, berry = ([x, y]) => `<path d="${el(x, y, 1.55)}" fill="${hot ? '#FFD65C' : '#E8503F'}" stroke="${hot ? '#8A5200' : '#8E1F1A'}" stroke-width=".9"/>`; return `<svg viewBox="-14 -14.4 28 16" aria-hidden="true"><ellipse cy=".4" rx="12.6" ry="1.8" fill="#12303A" opacity=".18"/>${s('M-9 0C-14 0 -14 -6.6 -9.8 -7.6C-9.6 -12 -3.4 -13.4 -0.8 -10.6C2.6 -14 9 -11.6 9 -7.4C14 -6.8 13.6 0 9 0Z', c, { low: -3.2, bow: 0.6, w: 1.4 })}${ln('M-7.8 -8.2Q-7 -10 -5 -10.2M3.4 -10.4Q5.6 -10.5 6.6 -8.8', c[3], 1.2)}${[[-7.4, -4.6], [-1.6, -7], [4.6, -4.4], [8.8, -5.6], [0.6, -2.6]].map(berry).join('')}</svg>`; };
-  const PLACES = [[-0.7, 0.06], [0.68, 0.06], [-0.32, 0.4], [0.42, 0.42], [0.24, -0.36], [-0.36, -0.3], [0.64, -0.26], [-0.72, -0.24], [0, 0.08], [0.74, 0.4], [-0.2, 0.66], [0.3, 0.78], [-0.62, 0.5], [0.16, 0.36]];
+  const PLACES = [[-0.7, 0.06], [0.68, 0.06], [-0.32, 0.4], [0.42, 0.42], [0.24, -0.36], [-0.36, -0.3], [0.64, -0.26], [-0.72, -0.24], [0, 0.08], [0.74, 0.4], [0.44, 0.72], [-0.62, 0.5], [-0.16, 0.3], [0.62, 0.24]];
   // where people stand on an island, in the order they arrive (app-island.js puts them there)
   const FEET = [[0.08, 0.72], [-0.46, 0.74], [0.6, 0.72], [-0.14, 1.12], [-0.92, 0.34], [0.98, 0.3]];
   // three places with room around them: not on a house, not on anybody, not under the name sign, and not next to each other
   const bushSpots = (items, seed, folk) => {
-    const busy = items.map((it, j) => it.pos || A.SLOTS[j % A.SLOTS.length]).map(([u, v]) => [u, v, 0.42]).concat(FEET.slice(0, folk).map(([u, v]) => [u, v, 0.2]), [[-0.92, 0.44, 0.1]]), out = [];
-    const room = ([u, v]) => Math.min(...busy.map(([x, y, tall]) => Math.hypot(u - x, (v - Math.max(y - tall, Math.min(y, v))) * 0.8)), ...out.map(([x, y]) => Math.hypot(u - x, (v - y) * 0.8) * 0.44));
+    const busy = items.map((it, j) => it.pos || A.SLOTS[j % A.SLOTS.length]).map(([u, v]) => [u, v, 0.42, 0]).concat(FEET.slice(0, folk).map(([u, v]) => [u, v, 0.24, 0.17]), [[-0.92, 0.44, 0.1, 0.05]]), out = [];
+    const room = ([u, v]) => Math.min(...busy.map(([x, y, tall, wide]) => Math.hypot(u - x, (v - Math.max(y - tall, Math.min(y, v))) * 0.8) - wide), ...out.map(([x, y]) => Math.hypot(u - x, (v - y) * 0.8) * 0.44));
     for (let k = 0; k < 3; k++) out.push(PLACES.filter(p => !out.includes(p)).map((p, i) => [p, room(p) + (hash(seed + i) % 100) / 900]).sort((a, b) => b[1] - a[1])[0][0]);
     return out.sort((a, b) => a[1] - b[1]);
   };
@@ -163,7 +163,7 @@
             <button ref=${back} type="button" onClick=${() => { if (phase === 'detail') close(); }} className="btn btn-white btn-sm shrink-0"><${QI.Icon} n="ChevronLeft" size=${16} />Back to map</button>
             <span className="min-h-[40px] px-3 rounded-xl bg-white border-[3px] border-ink flex items-center gap-2 text-lg leading-none text-ink min-w-0"><${QI.Critter} id=${st.critter} still className="w-7 h-7 shrink-0" /><span className="truncate">${plaza ? 'The Plaza' : mine ? 'You' : st.n}</span></span>
           </div>
-          <div className=${cx('absolute inset-0', phase === 'detail' && 'reveal-pop')}>${scene && html`<${QI.LiveIsland} fill scene=${scene} crew=${crew} items=${things} part=${QI.partOfDay(S)} weather=${QI.weatherOf(S)} dance=${!!five} className="w-full h-full" among=${html`
+          <div className=${cx('absolute inset-0', phase === 'detail' && 'reveal-pop')}>${scene && html`<${QI.LiveIsland} fill scene=${scene} crew=${crew} items=${things} part=${mine ? QI.partOfDay(S) : 'day'} weather=${mine ? QI.weatherOf(S) : 'clear'} dance=${!!five} className="w-full h-full" among=${html`
             ${hiding && phase === 'detail' && !handed && html`<${Bushes} key=${key} scene=${scene} items=${things} folk=${crew.length} theme=${A.themeOf(plaza ? cls.theme : st.theme)} seed=${key + day} got=${got} onFind=${find} onMiss=${() => { sfx('whoosh'); setSaid('Not there. Try another bush.'); }} />`}
             ${five && [0, 1, 2].map(k => { const [x, y] = scene.at([0.08, -0.3, 0.36][k], 0.4); return html`<span key=${five.k + k} className="nice-up" style=${{ left: x + '%', top: y + '%', animationDelay: k * 0.18 + 's' }} aria-hidden="true"><${QI.Pic} n=${SEND[five.kind].pic} size=${52} /></span>`; })}`} />`}</div>
         </div>`}

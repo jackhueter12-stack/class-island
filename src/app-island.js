@@ -22,10 +22,10 @@
 
   /* ---------- an animal out for a walk ---------- */
   const SAYS = ['Nice island!', 'I like it here.', 'Is that a crab?', 'What should we build next?', 'You got this!', 'Hop hop.', 'The sea is warm today.', 'I found a shell!', 'Want to play a game?', 'Look how big it is now!'];
-  function Walker({ id, who, own, i, at, size, sleepy, dance }) {
+  function Walker({ id, who, own, spot: place = -1, i, at, size, sleepy, dance }) {
     const { sfx } = QI.useApp();
     const pet = id.startsWith('p_') && D.pet(id.slice(2)), name = pet ? pet.n : D.CRITTERS[id].n;
-    const home = [[0.08, 0.72], [-0.46, 0.74], [0.6, 0.72], [-0.14, 1.12], [-0.92, 0.34], [0.98, 0.3], [0.34, 1.04], [-0.62, 1.02], [0.34, 0.4]][i % 9];
+    const home = [[0.08, 0.72], [-0.46, 0.74], [0.6, 0.72], [-0.14, 1.12], [-0.92, 0.34], [0.98, 0.3], [0.34, 1.04], [-0.62, 1.02], [0.34, 0.4]][(place < 0 ? i : place) % 9];
     const spot = () => [home[0] + (Math.random() - 0.5) * 0.42, home[1] + (Math.random() - 0.5) * 0.3];
     const [p, setP] = useState(home), [go, setGo] = useState(0), [say, setSay] = useState(''), ref = useRef(null), last = useRef(home);
     useEffect(() => {
@@ -43,14 +43,14 @@
     </button>`;
   }
 
-  /* scene: what art.js drew. crew: animal ids, or { id, who, say } for somebody with a name. among: anything else that stands between them. works: index of a thing being built right now. */
+  /* scene: what art.js drew. crew: animal ids, or { id, who, say, spot } for somebody with a name. among: anything else that stands between them. works: index of a thing being built right now. */
   QI.LiveIsland = function LiveIsland({ scene, crew = [], works, className, part, weather, items = [], fill, inner, spot, mine, children, among, quiet, dance }) {
     const lit = part === 'night' || part === 'dusk', tint = SKY[part], g = scene.geo, box = useRef(null);
     const lamps = useMemo(() => !lit ? [] : items.map((it, j) => ({ it, j })).filter(({ it }) => A.HOUSES.concat(['campfire', 'lamp', 'lighthouse', 'tent', 'lantern', 'cabinet']).includes(it.id)).map(({ it, j }) => { const [u, v] = it.pos || A.SLOTS[j % A.SLOTS.length]; return [scene.at(u, v), it.id === 'campfire' ? 15 : 11]; }), [lit, items, scene]);
     return html`<div ref=${box} className=${cx('relative overflow-hidden', className)} style=${{ background: scene.sea }}>
       <div className=${spot ? 'absolute z-0' : cx('relative z-0', fill ? 'h-full mx-auto aspect-[400/270]' : 'w-full aspect-[400/270]', inner)} style=${spot}>
         <${QI.Svg} svg=${scene.svg} className="absolute inset-0 w-full h-full" />
-        ${crew.map(c => typeof c === 'string' ? { id: c } : c).map(({ id, who, say }, i) => html`<${Walker} key=${who || id} id=${id} who=${who} own=${say} i=${i} at=${scene.at} size=${Math.min(11.5, g.rx * (id.startsWith('p_') ? 0.044 : i ? 0.052 : 0.064))} sleepy=${part === 'night' && i > 0} dance=${dance} />`)}
+        ${crew.map(c => typeof c === 'string' ? { id: c } : c).map(({ id, who, say, spot: place }, i) => html`<${Walker} key=${who || id} id=${id} who=${who} own=${say} spot=${place} i=${i} at=${scene.at} size=${Math.min(11.5, g.rx * (id.startsWith('p_') ? 0.044 : i ? 0.052 : 0.064))} sleepy=${part === 'night' && i > 0} dance=${dance} />`)}
         ${among}
         ${works && html`<div key=${works.k} className="absolute z-[60] pointer-events-none build-site" style=${{ left: works.at[0] + '%', top: works.at[1] + '%', width: '13%' }}><div dangerouslySetInnerHTML=${{ __html: site }}></div>${[0, 1, 2].map(k => html`<span key=${k} className="absolute w-[44%] dust" style=${{ left: [-20, 32, 78][k] + '%', bottom: '-8%', animationDelay: 0.75 + k * 0.05 + 's' }} dangerouslySetInnerHTML=${{ __html: puff }}></span>`)}</div>`}
       </div>
