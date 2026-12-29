@@ -11,7 +11,7 @@
   };
 
   const MY_SETS = [
-    { id: 's1', title: '5th Grade Fractions', subject: 'Math', color: '#18808A', icon: 'PieChart', edited: 2, plays: 14, fav: true, questions: [
+    { id: 's1', title: '5th Grade Fractions', subject: 'Math', color: '#18808A', icon: 'pizza', edited: 2, plays: 14, fav: true, questions: [
       q('What is 1/2 + 1/4?', ['3/4', '2/6', '1/6', '2/4']),
       q('Which fraction is equal to 2/4?', ['1/2', '2/8', '4/2', '3/4']),
       q('What is 3/5 of 20?', ['12', '15', '8', '4']),
@@ -25,7 +25,7 @@
       q('2 1/2 as an improper fraction is\u2026', ['5/2', '3/2', '7/2', '2/5']),
       q('What is 3/8 + 3/8?', ['3/4', '9/8', '3/16', '1/8'])
     ] },
-    { id: 's2', title: 'Solar System Trivia', subject: 'Science', color: '#2A74B0', icon: 'Orbit', edited: 5, plays: 9, fav: false, questions: [
+    { id: 's2', title: 'Solar System Trivia', subject: 'Science', color: '#2A74B0', icon: 'saturn', edited: 5, plays: 9, fav: false, questions: [
       q('Which planet is closest to the Sun?', ['Mercury', 'Venus', 'Earth', 'Mars']),
       q('Which planet is called the Red Planet?', ['Mars', 'Jupiter', 'Venus', 'Saturn']),
       q('What is the largest planet?', ['Jupiter', 'Saturn', 'Neptune', 'Earth']),
@@ -37,7 +37,7 @@
       q('Which planet is farthest from the Sun?', ['Neptune', 'Uranus', 'Saturn', 'Mars']),
       q('About how long does Earth take to go around the Sun?', ['365 days', '24 hours', '30 days', '10 years'])
     ] },
-    { id: 's3', title: 'World Capitals', subject: 'Social Studies', color: '#2F8A4B', icon: 'Globe', edited: 1, plays: 21, fav: true, questions: [
+    { id: 's3', title: 'World Capitals', subject: 'Social Studies', color: '#2F8A4B', icon: 'globe', edited: 1, plays: 21, fav: true, questions: [
       q('What is the capital of France?', ['Paris', 'Lyon', 'Nice', 'Marseille']),
       q('What is the capital of Japan?', ['Tokyo', 'Osaka', 'Kyoto', 'Seoul']),
       q('What is the capital of Italy?', ['Rome', 'Milan', 'Venice', 'Naples']),
@@ -54,13 +54,13 @@
       q('What is the capital of South Korea?', ['Seoul', 'Busan', 'Incheon', 'Tokyo']),
       q('What is the capital of Nigeria?', ['Abuja', 'Lagos', 'Kano', 'Accra'])
     ] },
-    { id: 's4', title: 'Multiplication Facts', subject: 'Math', color: '#18808A', icon: 'Calculator', edited: 8, plays: 30, fav: false, questions: [
+    { id: 's4', title: 'Multiplication Facts', subject: 'Math', color: '#18808A', icon: 'times', edited: 8, plays: 30, fav: false, questions: [
       q('6 \u00d7 7 = ?', ['42', '36', '48', '49'], 10), q('8 \u00d7 4 = ?', ['32', '28', '36', '24'], 10), q('9 \u00d7 9 = ?', ['81', '72', '99', '90'], 10),
       q('7 \u00d7 8 = ?', ['56', '54', '64', '48'], 10), q('12 \u00d7 3 = ?', ['36', '33', '39', '24'], 10), q('11 \u00d7 5 = ?', ['55', '50', '60', '65'], 10),
       q('3 \u00d7 9 = ?', ['27', '24', '29', '36'], 10), q('5 \u00d7 8 = ?', ['40', '45', '35', '48'], 10), q('9 \u00d7 6 = ?', ['54', '56', '45', '63'], 10),
       q('7 \u00d7 7 = ?', ['49', '42', '56', '47'], 10), q('12 \u00d7 12 = ?', ['144', '124', '132', '122'], 10), q('8 \u00d7 8 = ?', ['64', '56', '72', '68'], 10)
     ] },
-    { id: 's5', title: 'States of Matter', subject: 'Science', color: '#2A74B0', icon: 'FlaskConical', edited: 12, plays: 6, fav: false, questions: [
+    { id: 's5', title: 'States of Matter', subject: 'Science', color: '#2A74B0', icon: 'icecube', edited: 12, plays: 6, fav: false, questions: [
       q('Ice is an example of a\u2026', ['solid', 'liquid', 'gas', 'plasma']),
       q('Steam from a kettle is a\u2026', ['gas', 'solid', 'liquid', 'crystal']),
       q('A liquid turning into a gas is called\u2026', ['evaporation', 'condensation', 'freezing', 'melting']),
@@ -70,7 +70,7 @@
       q('At sea level, water boils at\u2026', ['100 \u00b0C', '0 \u00b0C', '37 \u00b0C', '150 \u00b0C']),
       q('A solid turning straight into a gas is called\u2026', ['sublimation', 'deposition', 'melting', 'condensation'])
     ] },
-    { id: 's6', title: 'Spelling Bee: Grade 4', subject: 'ELA', color: '#D2553A', icon: 'SpellCheck', edited: 3, plays: 11, fav: false, questions: [
+    { id: 's6', title: 'Spelling Bee: Grade 4', subject: 'ELA', color: '#D2553A', icon: 'bee', edited: 3, plays: 11, fav: false, questions: [
       q('Which spelling is right?', ['because', 'becuase', 'becos', 'beacause']),
       q('Which spelling is right?', ['friend', 'freind', 'frend', 'friennd']),
       q('Which spelling is right?', ['necessary', 'neccessary', 'necesary', 'nessesary']),
@@ -82,7 +82,7 @@
       q('Which spelling is right?', ['library', 'libary', 'liberry', 'librery']),
       q('Which spelling is right?', ['tomorrow', 'tommorow', 'tomorow', 'tommorrow'])
     ] },
-    { id: 's7', title: 'Parts of Speech', subject: 'ELA', color: '#D2553A', icon: 'BookOpen', edited: 20, plays: 4, fav: false, questions: [
+    { id: 's7', title: 'Parts of Speech', subject: 'ELA', color: '#D2553A', icon: 'words', edited: 20, plays: 4, fav: false, questions: [
       q('In \u201cThe dog ran fast,\u201d which word is the verb?', ['ran', 'dog', 'fast', 'the']),
       q('Which word is a noun?', ['apple', 'quickly', 'blue', 'jump']),
       q('Which word is an adjective?', ['happy', 'run', 'slowly', 'under']),
@@ -95,7 +95,7 @@
   ];
 
   const DISCOVER = [
-    { id: 'd1', title: 'Ocean Animals', subject: 'Science', color: '#2A74B0', icon: 'Fish', author: 'Ms. Okafor, Grade 2', plays: 1840, fav: false, questions: [
+    { id: 'd1', title: 'Ocean Animals', subject: 'Science', color: '#2A74B0', icon: 'clownfish', author: 'Ms. Okafor, Grade 2', plays: 1840, fav: false, questions: [
       q('What is the largest animal on Earth?', ['Blue whale', 'Great white shark', 'Giant squid', 'Orca']),
       q('How many arms does an octopus have?', ['8', '6', '10', '4']),
       q('Which of these is a mammal?', ['Dolphin', 'Shark', 'Tuna', 'Jellyfish']),
@@ -105,7 +105,7 @@
       q('A group of fish swimming together is called a\u2026', ['school', 'herd', 'pack', 'flock']),
       q('Most starfish have how many arms?', ['5', '3', '8', '12'])
     ] },
-    { id: 'd2', title: 'Telling Time', subject: 'Math', color: '#18808A', icon: 'Clock', author: 'Mr. Delgado, Grade 1', plays: 2310, fav: false, questions: [
+    { id: 'd2', title: 'Telling Time', subject: 'Math', color: '#18808A', icon: 'clock', author: 'Mr. Delgado, Grade 1', plays: 2310, fav: false, questions: [
       q('How many minutes are in an hour?', ['60', '30', '100', '24']),
       q('How many hours are in a day?', ['24', '12', '60', '7']),
       q('The short hand is on 3 and the long hand is on 12. What time is it?', ['3:00', '12:03', '12:15', '3:12']),
@@ -115,13 +115,13 @@
       q('What time is it 30 minutes after 6:45?', ['7:15', '7:45', '6:75', '7:00']),
       q('Noon is the same as\u2026', ['12:00 PM', '12:00 AM', '1:00 PM', '6:00 PM'])
     ] },
-    { id: 'd3', title: 'Spanish Colors', subject: 'Languages', color: '#E9AE36', icon: 'Palette', author: 'Sra. Lin, Spanish 1', plays: 960, fav: false, questions: [
+    { id: 'd3', title: 'Spanish Colors', subject: 'Languages', color: '#E9AE36', icon: 'palette', author: 'Sra. Lin, Spanish 1', plays: 960, fav: false, questions: [
       q('What color is \u201crojo\u201d?', ['red', 'pink', 'orange', 'brown']), q('What color is \u201cazul\u201d?', ['blue', 'green', 'gray', 'purple']),
       q('What color is \u201cverde\u201d?', ['green', 'yellow', 'blue', 'black']), q('What color is \u201camarillo\u201d?', ['yellow', 'orange', 'white', 'red']),
       q('What color is \u201cnegro\u201d?', ['black', 'brown', 'gray', 'navy']), q('What color is \u201cblanco\u201d?', ['white', 'silver', 'cream', 'clear']),
       q('What color is \u201cnaranja\u201d?', ['orange', 'red', 'yellow', 'pink']), q('What color is \u201cmorado\u201d?', ['purple', 'brown', 'blue', 'pink'])
     ] },
-    { id: 'd4', title: 'Dinosaurs', subject: 'Science', color: '#2A74B0', icon: 'Footprints', author: 'Mr. Haines, Grade 3', plays: 3120, fav: false, questions: [
+    { id: 'd4', title: 'Dinosaurs', subject: 'Science', color: '#2A74B0', icon: 'dino', author: 'Mr. Haines, Grade 3', plays: 3120, fav: false, questions: [
       q('Which dinosaur had three horns on its face?', ['Triceratops', 'Stegosaurus', 'Velociraptor', 'Brachiosaurus']),
       q('Which of these dinosaurs ate plants?', ['Brachiosaurus', 'Tyrannosaurus rex', 'Velociraptor', 'Allosaurus']),
       q('Scientists who study fossils are called\u2026', ['paleontologists', 'astronomers', 'geologists', 'zoologists']),
@@ -131,13 +131,13 @@
       q('What does \u201cdinosaur\u201d mean?', ['terrible lizard', 'big bird', 'old dragon', 'giant frog']),
       q('What is a fossil?', ['the remains of an ancient living thing in rock', 'a type of crystal', 'a dinosaur egg that hatched', 'a volcano rock'])
     ] },
-    { id: 'd5', title: 'Continents and Oceans', subject: 'Social Studies', color: '#2F8A4B', icon: 'Map', author: 'Ms. Patel, Grade 4', plays: 1505, fav: false, questions: [
+    { id: 'd5', title: 'Continents and Oceans', subject: 'Social Studies', color: '#2F8A4B', icon: 'worldmap', author: 'Ms. Patel, Grade 4', plays: 1505, fav: false, questions: [
       q('How many continents are there?', ['7', '5', '6', '8']), q('What is the largest ocean?', ['Pacific', 'Atlantic', 'Indian', 'Arctic']),
       q('What is the largest continent?', ['Asia', 'Africa', 'Europe', 'Antarctica']), q('Egypt is on which continent?', ['Africa', 'Asia', 'Europe', 'South America']),
       q('Which is the coldest continent?', ['Antarctica', 'Europe', 'Asia', 'North America']), q('Brazil is on which continent?', ['South America', 'Africa', 'North America', 'Australia']),
       q('Which ocean lies between North America and Europe?', ['Atlantic', 'Pacific', 'Indian', 'Southern']), q('Which is both a country and a continent?', ['Australia', 'Greenland', 'India', 'Canada'])
     ] },
-    { id: 'd6', title: 'Synonyms and Antonyms', subject: 'ELA', color: '#D2553A', icon: 'SpellCheck', author: 'Mr. Brooks, Grade 5', plays: 1288, fav: false, questions: [
+    { id: 'd6', title: 'Synonyms and Antonyms', subject: 'ELA', color: '#D2553A', icon: 'sunmoon', author: 'Mr. Brooks, Grade 5', plays: 1288, fav: false, questions: [
       q('A synonym for \u201chappy\u201d is\u2026', ['joyful', 'angry', 'tired', 'gloomy']), q('An antonym for \u201cancient\u201d is\u2026', ['modern', 'old', 'broken', 'huge']),
       q('A synonym for \u201cbig\u201d is\u2026', ['huge', 'tiny', 'thin', 'short']), q('An antonym for \u201cbrave\u201d is\u2026', ['cowardly', 'bold', 'strong', 'heroic']),
       q('A synonym for \u201cquick\u201d is\u2026', ['fast', 'slow', 'late', 'lazy']), q('An antonym for \u201cempty\u201d is\u2026', ['full', 'bare', 'hollow', 'clear']),

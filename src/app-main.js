@@ -3,7 +3,7 @@
   const { useEffect, useLayoutEffect, useRef } = React;
   const { html } = QI;
   const TEACHER = { classes: 'Classes', sets: 'MySets', discover: 'Discover', favorites: 'Favorites', history: 'History', stats: 'Stats', class: 'ClassIsland', edit: 'Editor', hostSelect: 'ModeSelect', soloSelect: 'ModeSelectSolo', shared: 'SharedSet', lobby: 'Lobby', live: 'LiveHost', podium: 'Podium', game: 'GameScreen', study: 'Study', cards: 'Cards', teams: 'TeamGame' };
-  const STUDENT = { play: 'PlayHome', class: 'StudentClass', island: 'MyIsland', map: 'World', market: 'Market', characters: 'Collection', practice: 'Practice', garden: 'Garden', profile: 'Profile', join: 'JoinFlow', shared: 'SharedSet', soloSelect: 'ModeSelectSolo', game: 'GameScreen', study: 'Study', cards: 'Cards' };
+  const STUDENT = { play: 'PlayHome', todo: 'ToDo', class: 'StudentClass', island: 'MyIsland', map: 'World', market: 'Market', characters: 'Collection', practice: 'Practice', garden: 'Garden', profile: 'Profile', join: 'JoinFlow', shared: 'SharedSet', soloSelect: 'ModeSelectSolo', game: 'GameScreen', study: 'Study', cards: 'Cards' };
   QI.ModeSelectSolo = () => html`<${QI.ModeSelect} solo=${true} />`;
 
   QI._set = (location.hash.match(/^#set=([\w-]+)$/) || [])[1] || null;
@@ -12,9 +12,10 @@
     const { S, go, up } = QI.useApp();
     const role = S.auth && S.auth.role, map = role === 'teacher' ? TEACHER : role === 'student' ? STUDENT : null;
     const route = map && map[S.route] ? S.route : role === 'teacher' ? 'classes' : role === 'student' ? 'play' : 'home';
-    // Privacy and Help have their own address and open for anyone, signed in or not
-    const [info, setInfo] = React.useState(() => QI.INFO[location.hash.slice(1)] ? location.hash.slice(1) : null);
-    useEffect(() => { const f = () => { const k = location.hash.slice(1); setInfo(QI.INFO[k] ? k : null); if (/^set=/.test(k)) shared(k.slice(4)); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+    // Privacy, Help and the look-around pages have their own address and open for anyone, signed in or not
+    const page = k => QI.INFO[k] || QI.SEE[k] ? k : null, [info, setInfo] = React.useState(() => page(location.hash.slice(1)));
+    QI._seen = () => setInfo(null);   // a button on one of those pages that starts something else
+    useEffect(() => { const f = () => { const k = location.hash.slice(1); setInfo(page(k)); if (/^set=/.test(k)) shared(k.slice(4)); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
     // a shared question set: the questions are inside the link
     const shared = async code => { let set = null; try { set = await QI.unpackSet(code); } catch (e) { } up(s => { if (!s.auth) s.auth = { role: 'student', user: 'Guest', guest: true }; }); go('shared', { sharedSet: set }); };
     useEffect(() => { if (QI._set) { const c = QI._set; QI._set = null; shared(c); } }, []);
@@ -34,8 +35,10 @@
     // walking away from a live game closes the room, or gives up your seat in it
     useEffect(() => { const N = QI.Net, G = S.ctx.game; if (route === 'game' && G && G.live && N.role !== 'player') { go('join', { joinCode: G.code, joinStep: 'wait' }); return; } if (N.state === 'finding' && ['home', 'play'].includes(route)) return; if ((N.role === 'host' && !['lobby', 'live', 'podium'].includes(route)) || (N.role === 'player' && !['join', 'game'].includes(route))) N.close(); }, [route]);
     const was = useRef(role); useLayoutEffect(() => { if (role && !was.current) QI.washIn(); was.current = role; }, [role]);
-    useEffect(() => { document.title = route === 'home' ? 'Tropiquiz' : 'Tropiquiz: ' + ({ sets: 'My Sets', play: 'Home', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', characters: 'Collection', map: 'World map', garden: 'My garden', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
-    if (info) return html`<${QI.InfoPage} id=${info} onBack=${() => { try { history.replaceState(null, '', '#' + route); } catch (e) { } setInfo(null); }} />`;
+    useEffect(() => { document.title = route === 'home' ? 'Tropiquiz' : 'Tropiquiz: ' + ({ sets: 'My Sets', play: 'Home', todo: 'To do', class: 'Class', classes: 'Classes', island: 'My Island', market: 'Market', characters: 'Collection', map: 'World map', garden: 'My garden', lobby: 'Lobby', live: 'Live game', game: 'Game', edit: 'Editor' }[route] || route[0].toUpperCase() + route.slice(1)); }, [route]);
+    const back = () => { try { history.replaceState(null, '', '#' + route); } catch (e) { } setInfo(null); };
+    if (info && QI.SEE[info]) return html`<${QI.LookAround} id=${info} onBack=${back} signedIn=${!!role} />`;
+    if (info) return html`<${QI.InfoPage} id=${info} onBack=${back} />`;
     if (!map) return html`<${QI.Landing} />`;
     const C = QI[map[route]];
     return html`<${C} key=${route} />`;

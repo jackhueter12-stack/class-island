@@ -93,11 +93,20 @@ window.QI_LAND = function ({ shade, rng, blob }) {
 
   /* trees for the back of an island */
   const tid = g => g.join('').replace(/#/g, ''), tree = (x, y, k, g) => move(x, y, k * 0.98, one('tree' + tid(g), 1.05, () => T.leafy(g))), pine = (x, y, k, g) => move(x, y, k * 1.04, one('pine' + tid(g), 1.05, () => T.spruce(g)));
-  /* a plank bridge from one point to another */
-  function bridge(x1, y1, x2, y2, w) {
-    const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, n = Math.max(3, Math.round(L / 5.4)), e = w > 8 ? 1.7 : 1.1; let s = '';
-    for (let i = 1; i < n; i++) s += `M${f(i * L / n)} ${f(-w / 2)}V${f(w / 2)}`;
-    return `<g transform="translate(${f(x1)} ${f(y1)}) rotate(${f(a)})"><rect y="${f(-w / 2 + 2.4)}" width="${f(L)}" height="${f(w)}" fill="#12303A" opacity=".22"/><rect y="${f(-w / 2)}" width="${f(L)}" height="${f(w)}" rx="1.4" fill="${C.wood[0]}"/><rect y="${f(w * 0.16)}" width="${f(L)}" height="${f(w * 0.34)}" fill="${C.wood[1]}"/><path d="${s}" stroke="${C.wood[2]}" stroke-width="${f(e * 0.7)}"/><rect y="${f(-w / 2)}" width="${f(L)}" height="${f(w)}" rx="1.4" fill="none" stroke="${C.wood[2]}" stroke-width="${e}"/></g>`;
+  /* a wooden bridge between two points on the ground: planks laid across, posts along both sides and a rope for a rail.
+     w is how wide it is to walk on. It bows up in the middle, and its width leans with the ground like everything else. */
+  function bridge(x1, y1, x2, y2, w, o = {}) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), gl = Math.hypot(dx, dy / 0.58) || 1, nx = -(dy / 0.58) / gl * w / 2, ny = dx / gl * w / 2 * 0.58, k = w / 20, up = o.arch === undefined ? len * 0.11 : o.arch, [lit, mid, ink, pale] = [C.wood[0], C.wood[1], C.wood[2], C.wood[3]];
+    const P = t => [x1 + dx * t, y1 + dy * t - up * 4 * t * (1 - t)], side = ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0) ? 1 : -1, E = (t, s) => { const [x, y] = P(t); return [x + nx * s * side, y + ny * s * side]; };   // s: 1 is the side nearer to you
+    const T = Array.from({ length: 13 }, (_, i) => i / 12), run = (s, lift = 0) => T.map(t => { const [x, y] = E(t, s); return [x, y - lift]; }), n = Math.max(4, Math.round(len / (7.4 * k + 1.2))), lw = Math.max(0.8, Math.min(1.7, 1.7 * k)), ol = `stroke="${ink}" stroke-width="${f(lw)}" stroke-linejoin="round"`;
+    let s = `<path d="${poly(T.map(t => [x1 + dx * t + nx, y1 + dy * t + Math.abs(ny) + 5 * k]).concat(T.slice().reverse().map(t => [x1 + dx * t - nx, y1 + dy * t - Math.abs(ny) + 5 * k])))}" fill="#12303A" opacity=".2"/>`;
+    s += `<path d="${poly(run(1).concat(run(1, -4.6 * k).reverse()))}" fill="${shade(ink, 0.12)}" ${ol}/>`;                    // the beam under the edge
+    const posts = Math.max(3, Math.round(len / (30 * k)) + 1), at = Array.from({ length: posts }, (_, i) => 0.03 + 0.94 * i / (posts - 1)), hi = 13 * k;
+    const rail = q => { let r = ''; const top = at.map(t => { const [x, y] = E(t, q); return [x, y - hi + 2 * k]; }); top.slice(1).forEach((b, i) => { const a = top[i], d = `M${f(a[0])} ${f(a[1])}Q${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2 + 5.4 * k)} ${f(b[0])} ${f(b[1])}`; r += `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${f(2.2 * k + lw * 0.9)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#F3DDA6" stroke-width="${f(Math.max(0.7, 2 * k))}" stroke-linecap="round"/>`; }); at.forEach(t => { const [x, y] = E(t, q), a = 2.1 * k; r += `<rect x="${f(x - a)}" y="${f(y - hi)}" width="${f(a * 2)}" height="${f(hi + 2.6 * k)}" rx="${f(1.3 * k)}" fill="${lit}" ${ol}/><path d="M${f(x + a * 0.35)} ${f(y - hi + 1.6 * k)}V${f(y + 1.4 * k)}" stroke="${mid}" stroke-width="${f(1.3 * k)}"/>`; }); return r; };
+    s += rail(-1);
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; s += `<path d="${poly([E(a, -1), E(b, -1), E(b, 1), E(a, 1)])}" fill="${i % 3 === 1 ? pale : i % 3 ? lit : shade(lit, 0.08)}" stroke="${ink}" stroke-width="${f(lw * 0.62)}" stroke-linejoin="round"/>`; }
+    s += `<path d="${poly(run(-1).concat(run(1).reverse()))}" fill="none" ${ol}/>`;
+    return s + rail(1);
   }
   // a rock in the water, with a ring of foam round it
   const reef = (x, y, r, c) => move(x, y, r / 9, `<ellipse cy="1.4" rx="16.4" ry="7" fill="${c.foam}"/>` + one('reef' + tid([c.rock]), 1, k => k.s('M-12 1C-13 -5 -9 -10 -4 -10.6C0 -14 8 -12 9 -6.6C12 -5 12.6 -1 11.4 1Q0 5 -12 1Z', [shade(c.rock, 0.26), shade(c.rock, 0.06), shade(c.rock, -0.42)], { low: -3.4 })));

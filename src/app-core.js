@@ -277,6 +277,7 @@
 
   /* ---------- primitives ---------- */
   QI.Icon = function Icon({ n, size = 20, className = '', stroke = 2.2 }) {
+    if (n === 'Coins') return html`<${QI.Pic} n="coin" size=${Math.round(size * 1.2)} className=${className} />`;
     const body = I[n] || '';
     return html`<span className=${cx('inline-flex shrink-0 items-center justify-center', className)} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` }}></span>`;
   };

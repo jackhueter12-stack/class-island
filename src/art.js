@@ -135,16 +135,15 @@
     const isl = (x, y, a, seed, on) => G.land(x, y, a, a * 0.5, seed, true, th, { plain: true }) + on;
     if (own >= 8) s += G.rainbow(cx + rx * 0.12, cy - ry * 0.42, rx * 0.56);
     if (own >= 7) s += isl(cx - rx * 0.98, cy - ry * 1.06, 40, 41, itemAt(cx - rx * 0.98, cy - ry * 1.12, 26, 'lighthouse'));
-    if (own >= 5) s += isl(cx + rx * 0.98, cy + ry * 1.02, 44, 23, '');
     s += G.land(cx, cy, rx, ry, o.seed || 7, true, th);
     const ring = o.ring && !o.big ? medalRing(o.ring, own, cx, cy, rx, ry, th) : null; if (ring) s += ring.svg;
-    if (own >= 5) s += G.bridge(cx + rx * 0.7, cy + ry * 0.5, cx + rx * 0.86, cy + ry * 0.86, 9) + itemAt(cx + rx * 1.02, cy + ry * 0.94, 26, 'umbrella');
+    if (own >= 5) { const x = cx + rx * 1.13, y = cy + ry * 0.92; s += isl(x, y, 47, 23, itemAt(x + 17, y - 5, 28, 'umbrella')) + G.bridge(cx + rx * 0.6, cy + ry * 0.22, x - 19, y - 9, 21); }
     if (own >= 4) s += G.hill(cx - rx * 0.06, cy - ry * 0.68, rx * (own >= 8 ? 0.84 : 0.74), own >= 8 ? 78 : own >= 6 ? 68 : 52, th, { snow: own >= 8 || o.theme === 'snow', fall: own >= 6 });
     if (own >= 3) s += G.dock(cx - rx * 0.62, cy + ry * 0.86, 0.95);
     s += landmarks(cx, cy, rx, ry, o.theme);
     if (th.tree) [[-0.56, -0.98], [0.02, -1.16], [0.5, -1.02], [-0.92, -0.62], [0.9, -0.66]].slice(0, 2 + Math.ceil(tier / 3)).forEach(([u, v], k) => { const [x, y] = P(u, v); const sz = rx / 140 * (0.86 + (k % 3) * 0.14); if (own >= 4 && (k === 1)) return; s += o.style && o.style.trees === 'palm' ? itemAt(x, y, 40 * sz, 'palm') : o.style && o.style.trees === 'pine' ? G.pine(x, y, sz * 0.95, th.tree) : G.tree(x, y, sz, th.tree); });
     for (let k = 0; k < 9; k++) { const a = R() * Math.PI * 2, d = 0.75 + R() * 0.3, [x, y] = P(Math.cos(a) * d, Math.sin(a) * d); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="${th.dots[k % 2]}"/>`; }
-    [[-1.2, o.ring ? 0.5 : own >= 3 ? 0.2 : 0.62, 1], o.ring ? [1.24, 0.46, 0.8] : [1.2, -0.5, 0.8]].forEach(([u, v, q]) => { s += G.reef(cx + u * rx, cy + v * ry, 9 * q, th); });
+    [[-1.2, o.ring ? 0.5 : own >= 3 ? 0.2 : 0.62, 1], o.ring ? [1.24, own >= 5 ? -0.86 : 0.46, 0.8] : [1.2, -0.5, 0.8]].forEach(([u, v, q]) => { s += G.reef(cx + u * rx, cy + v * ry, 9 * q, th); });
     if (!o.theme || o.theme === 'tropical' || o.theme === 'japan') s += `<path transform="translate(${(cx + rx * 0.52).toFixed(1)} ${(cy + ry * 0.92).toFixed(1)})" d="M0 -5L1.6 -1.6L5 -1.6L2.4 .8L3.4 4.4L0 2.4L-3.4 4.4L-2.4 .8L-5 -1.6L-1.6 -1.6Z" fill="#EF6A4C" stroke="#A53F28" stroke-width="1" stroke-linejoin="round"/>`;
     const things = [];
     (o.items || []).forEach((it, j) => {
@@ -157,15 +156,15 @@
     (o.critters || []).forEach((b, j) => { const spots = [[0.06, 0.9], [-0.42, 0.82], [0.5, 0.86]], [x, y] = P(...spots[j % 3]); things.push({ y, s: critterAt(x, y, Math.min(48, rx * (j ? 0.24 : 0.29)), b) }); });
     if (o.name) { const sx = cx - rx * 0.78, sy = cy + ry * 0.45, lw = Math.max(52, o.name.length * 6.3 + 20); things.push({ y: sy, s: `<rect x="${(sx - 1.6).toFixed(1)}" y="${(sy - 22).toFixed(1)}" width="3.2" height="22" fill="#C98B4E" stroke="#6B3F1A" stroke-width="1.2"/><rect x="${(sx - lw / 2).toFixed(1)}" y="${(sy - 40).toFixed(1)}" width="${lw.toFixed(1)}" height="20" rx="6" fill="#FFFFFF" stroke="#2B2A3A" stroke-width="2"/><text x="${sx.toFixed(1)}" y="${(sy - 26).toFixed(1)}" text-anchor="middle" font-size="11.5" font-family="Londrina Solid, sans-serif" font-weight="600" fill="#2B2A3A">${esc(o.name)}</text>` }); }
     s += things.sort((a, b) => a.y - b.y).map(t => t.s).join('');
-    return { svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" overflow="visible" aria-hidden="true">${s}</svg>`, geo: { cx, cy, rx, ry, W, H }, at: (u, v) => { const [x, y] = P(u, v); return [x / W * 100, y / H * 100]; }, sea: th.sea[1], ring: ring && ring.at.map(r => ({ id: r.id, x: r.x / W * 100, y: r.y / H * 100, w: r.w / W * 100 })) };
+    return { svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" overflow="visible" aria-hidden="true">${s}</svg>`, geo: { cx, cy, rx, ry, W, H, tier: own || 0 }, at: (u, v) => { const [x, y] = P(u, v); return [x / W * 100, y / H * 100]; }, sea: th.sea[1], ring: ring && ring.at.map(r => ({ id: r.id, x: r.x / W * 100, y: r.y / H * 100, w: r.w / W * 100 })) };
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* the class archipelago: class island in the middle, students in a ring */
   function miniWheel() {
     const C = ['#18808A', '#FFD65C', '#2A74B0', '#F0805C', '#2F8A4B', '#FFD65C', '#18808A', '#F0805C']; let p = '';
-    C.forEach((c, i) => { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; p += `<path d="M32 32 L${(32 + 28 * Math.cos(a0)).toFixed(1)} ${(32 + 28 * Math.sin(a0)).toFixed(1)} A28 28 0 0 1 ${(32 + 28 * Math.cos(a1)).toFixed(1)} ${(32 + 28 * Math.sin(a1)).toFixed(1)}Z" fill="${c}" stroke="#2B2A3A" stroke-width="1.4" stroke-linejoin="round"/>`; });
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.5" fill="#FFFFFF" stroke="#2B2A3A" stroke-width="2.4"/>${p}<circle cx="32" cy="32" r="6" fill="#E3E9F0"/><circle cx="31" cy="31" r="5" fill="#FFFFFF"/></svg>`;
+    C.forEach((c, i) => { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; p += `<path d="M32 32 L${(32 + 28 * Math.cos(a0)).toFixed(1)} ${(32 + 28 * Math.sin(a0)).toFixed(1)} A28 28 0 0 1 ${(32 + 28 * Math.cos(a1)).toFixed(1)} ${(32 + 28 * Math.sin(a1)).toFixed(1)}Z" fill="${c}" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>`; });
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#C98B4E" stroke="#6B3F1A" stroke-width="2.4"/>${p}<circle cx="32" cy="32" r="28" fill="none" stroke="#6B3F1A" stroke-width="1.6"/><circle cx="32" cy="32" r="5.4" fill="#C98B4E" stroke="#6B3F1A" stroke-width="2"/></svg>`;
   }
   function archipelago(students, cls) {
     // up to 13 islands fit in one ring. A bigger class gets a bigger sea with two or three rings
@@ -178,7 +177,7 @@
     const R = rng(3);
     for (let j = 0; j < 9 * k; j++) s += `<path class="wv" style="animation-delay:-${(j * 0.6 % 5).toFixed(1)}s" d="M${(R() * W).toFixed(0)} ${(R() * H).toFixed(0)} q5 -3.5 10 0 t10 0" stroke="${ct.foam}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
     // someone who helped the class town gets a real bridge; everyone else is a row of stepping stones
-    students.forEach((st, i) => { const [x, y] = spots[i]; if (st.bridge && i < rings[0][0]) s += G.bridge(CX, CY, x, y + 2, 7); else if (i < rings[0][0]) for (let q = 1; q < 9; q++) s += `<ellipse cx="${(CX + (x - CX) * q / 9).toFixed(1)}" cy="${(CY + (y - CY) * q / 9 + 2).toFixed(1)}" rx="3" ry="1.8" fill="${ct.sand}" stroke="${ct.edge}" stroke-width=".8"/>`; });
+    students.forEach((st, i) => { const [x, y] = spots[i]; if (st.bridge && i < rings[0][0]) { const q = Math.hypot((x - CX), (y - CY) / 0.6), a = [(x - CX) / q, (y - CY) / q]; s += G.bridge(CX + a[0] * 44, CY + a[1] * 44, x - a[0] * 14, y - a[1] * 14, 9.5, { arch: 3 }); } else if (i < rings[0][0]) for (let q = 1; q < 9; q++) s += `<ellipse cx="${(CX + (x - CX) * q / 9).toFixed(1)}" cy="${(CY + (y - CY) * q / 9 + 2).toFixed(1)}" rx="3" ry="1.8" fill="${ct.sand}" stroke="${ct.edge}" stroke-width=".8"/>`; });
     const nb = Math.min(8, (cls.built || []).length), crx = (62 + nb * 3.6) * (k > 1 ? 1.12 : 1), cry = crx * 0.6;
     s += land(CX, CY, crx, cry, 101, true, cls.theme) + landmarks(CX, CY, crx, cry, cls.theme, 0.34);
     const cb = (cls.built || []).concat(cls.current ? ['scaffold'] : []);
@@ -219,14 +218,14 @@
   function pack(p) {
     const feat = p.items.slice(-2).map(([id]) => id).concat(p.items[0][0]);
     const ch = (id, x, y, w, op) => p.deco ? nest(x, y, w, w, '-28 -54 56 60', use(id), op ? `opacity="${op}"` : '') : nest(x, y, w, w, '-6 -16 112 114', critter(id).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), (op ? `opacity="${op}"` : ''));
-    const K = '#2B2A3A', zig = y => Array.from({ length: 9 }, (_, i) => `L${14 + (i + 0.5) * 10.4} ${i % 2 ? y : y - 7}`).join(' '), light = ['#0F5F69', '#2B2A3A', '#18808A'].includes(p.dark);
+    const K = shade(p.dark, -0.42), zig = y => Array.from({ length: 9 }, (_, i) => `L${14 + (i + 0.5) * 10.4} ${i % 2 ? y : y - 7}`).join(' '), light = ['#0F5F69', '#2B2A3A', '#18808A'].includes(p.dark);
     // a snack bag: crimped at both ends, one round window, inked like everything else
     return `<svg viewBox="0 0 120 152" aria-hidden="true"><g stroke="${K}" stroke-width="3.2" stroke-linejoin="round">
       <path d="M12 14 ${zig(12)} L108 14 L106 38 Q112 76 106 116 L109 140 ${Array.from({ length: 9 }, (_, i) => `L${106 - (i + 0.5) * 10.4} ${i % 2 ? 140 : 147}`).join(' ')} L11 140 L14 116 Q8 76 14 38Z" fill="${p.color}"/>${PRINT[p.id] ? `<g stroke="none"><clipPath id="pk_${p.id}"><path d="M14 32 L106 32 Q112 76 106 116 L107 124 L13 124 L14 116 Q8 76 14 32Z"/></clipPath><g clip-path="url(#pk_${p.id})">${PRINT[p.id]()}</g><path d="M14 38 Q8 76 14 116 M106 38 Q112 76 106 116" fill="none" stroke="${K}" stroke-width="3.2"/></g>` : ''}
       <path d="M12 14 ${zig(12)} L108 14 L106.6 31 Q60 36 13.4 31Z" fill="${p.dark}"/><path d="M13 123 Q60 128 107 123 L109 140 ${Array.from({ length: 9 }, (_, i) => `L${106 - (i + 0.5) * 10.4} ${i % 2 ? 140 : 147}`).join(' ')} L11 140Z" fill="${p.dark}"/>
       <ellipse cx="60" cy="72" rx="39" ry="33" fill="#E4F4F4"/></g>
       ${ch(feat[1], 13, 62, 30)}${ch(feat[2], 77, 62, 30)}${ch(feat[0], 28, 36, 64)}
-      <path d="M16 104 Q60 109 104 103 L105 121 Q60 127 15 122Z" fill="#FFFFFF" stroke="${K}" stroke-width="2.8" stroke-linejoin="round"/><text x="60" y="119" text-anchor="middle" font-size="${p.n.length > 11 ? 11.6 : 13.5}" font-family="Londrina Solid, sans-serif" font-weight="900" fill="${K}">${esc(p.n)}</text>
+      <path d="M16 104 Q60 109 104 103 L105 121 Q60 127 15 122Z" fill="#FFFFFF" stroke="${K}" stroke-width="2.8" stroke-linejoin="round"/><text x="60" y="119" text-anchor="middle" font-size="${p.n.length > 11 ? 11.6 : 13.5}" font-family="Londrina Solid, sans-serif" font-weight="900" fill="${INK}">${esc(p.n)}</text>
       </svg>`;
   }
   function qr(code) {

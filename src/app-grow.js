@@ -39,7 +39,7 @@
   QI.sawNow = s => { const cls = {}; QI.myClasses({ ...s, auth: { role: 'student' } }).forEach(c => { cls[c.id] = { open: QI.voyOf(c).open.length, built: c.built.length, grew: (c.grew || []).length, stage: QI.stageOf(c).i, goal: (c.goal && c.goal.done) || 0, marks: Object.fromEntries(MARKS.map(m => [m[0], QI.markLv((c.marks || {})[m[0]])])) }; }); return { size: QI.sizeOf(s.me.xp).i, cls }; };
   QI.Celebrate = function Celebrate() {
     const { S, up, sfx } = QI.useApp();
-    const ids = (S.me.classes || []).join(), n = ['play', 'class', 'island', 'profile', 'market', 'practice', 'map', 'characters', 'garden'].includes(S.route) ? news(S) : null;
+    const ids = (S.me.classes || []).join(), n = ['play', 'todo', 'class', 'island', 'profile', 'market', 'practice', 'map', 'characters', 'garden'].includes(S.route) ? news(S) : null;
     // first visit, or a newly joined class: remember how things look now, without a party
     React.useEffect(() => { const saw = S.me.saw; if (!saw || (S.me.classes || []).some(id => !(saw.cls || {})[id])) up(s => { const now = QI.sawNow(s); s.me.saw = s.me.saw ? { size: s.me.saw.size, cls: { ...now.cls, ...s.me.saw.cls } } : now; }); }, [ids]);
     React.useEffect(() => { if (n && n.k !== 'size') sfx('fanfare'); }, [!!n]);

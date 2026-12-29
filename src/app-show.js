@@ -5,8 +5,8 @@
   const { html, D, A, cx, fmt } = QI, K = '#2B2A3A';
 
   /* a small raft or islet each player stands on while they wait */
-  const PAD = [0, 1, 2, 3].map(i => i % 2 ? `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="30" rx="58" ry="12" fill="#5CC6D0"/><g stroke="${K}" stroke-width="3" stroke-linejoin="round"><path d="M10 14H110L116 27H4Z" fill="#C98B4E"/><path d="M4 27H116V34H4Z" fill="#9A6433"/></g><path d="M34 15L30 27M60 15V27M86 15L90 27" stroke="${K}" stroke-width="2.4"/></svg>`
-    : `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="29" rx="59" ry="14" fill="#5CC6D0"/><path d="M8 25Q12 10 60 10T112 25Q108 38 60 38T8 25Z" fill="#F7DA94" stroke="${K}" stroke-width="3"/><path d="M20 21Q28 11 60 11T100 21Q92 30 60 30T20 21Z" fill="${i ? '#8BCB5E' : '#55B551'}" stroke="${K}" stroke-width="3"/></svg>`);
+  const PAD = [0, 1, 2, 3].map(i => i % 2 ? `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="30" rx="58" ry="12" fill="#5CC6D0"/><g stroke="#6B3F1A" stroke-width="3" stroke-linejoin="round"><path d="M10 14H110L116 27H4Z" fill="#C98B4E"/><path d="M4 27H116V34H4Z" fill="#9A6433"/></g><path d="M34 15L30 27M60 15V27M86 15L90 27" stroke="#6B3F1A" stroke-width="2.4"/></svg>`
+    : `<svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="29" rx="59" ry="14" fill="#5CC6D0"/><path d="M8 25Q12 10 60 10T112 25Q108 38 60 38T8 25Z" fill="#F7DA94" stroke="#A67B33" stroke-width="3"/><path d="M20 21Q28 11 60 11T100 21Q92 30 60 30T20 21Z" fill="${i ? '#8BCB5E' : '#55B551'}" stroke="#1F6B35" stroke-width="3"/></svg>`);
   QI.Float = function Float({ critter, i = 0, className, children }) {
     return html`<span className=${cx('block relative pb-[9%]', className)}><span className="block bob-slow" style=${{ animationDelay: -(i % 5) * 0.55 + 's' }}><${QI.Critter} bare=${1} id=${critter} className="relative z-10 w-[72%] mx-auto aspect-square" /><${QI.Svg} svg=${PAD[i % 4]} className="absolute left-0 right-0 top-[63%] w-full" /></span>${children}</span>`;
   };

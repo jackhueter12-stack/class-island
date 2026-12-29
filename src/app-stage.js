@@ -20,7 +20,7 @@
     return { body, dock, w, h, H: z.H, side, fit };
   };
 
-  QI.StageHud = ({ items }) => html`<div className="absolute left-3 top-3 sm:left-4 sm:top-4 z-[6] flex flex-wrap gap-2 pointer-events-none max-w-[62%]">${items.filter(Boolean).map(([l, v, hot]) => html`<span key=${l} className=${cx('inked px-3 py-1.5 leading-none text-ink', hot ? 'bg-coral !text-white' : 'bg-white')}><span className="block text-sm sm:text-base">${l}</span><b key=${String(v)} className="block letter text-2xl sm:text-3xl leading-none tabular-nums mt-0.5 bump">${typeof v === 'number' ? fmt(v) : v}</b></span>`)}</div>`;
+  QI.StageHud = ({ items }) => html`<div className="absolute left-3 top-3 sm:left-4 sm:top-4 z-[6] flex flex-wrap gap-2 pointer-events-none max-w-[62%]">${items.filter(Boolean).map(([l, v, hot]) => html`<span key=${l} className=${cx('inked px-3 py-1.5 leading-none text-ink', hot === 'sun' ? 'bg-sun' : hot ? 'bg-coral !text-white' : 'bg-white')}><span className="block text-sm sm:text-base">${l}</span><b key=${String(v)} className="block letter text-2xl sm:text-3xl leading-none tabular-nums mt-0.5 bump">${typeof v === 'number' ? fmt(v) : v}</b></span>`)}</div>`;
   /* who's ahead, small and out of the way. Always shows you */
   QI.LeadMini = ({ players, val, unit }) => {
     if (QI.Net.role === 'player' && QI.Net.opt.pv) return null;

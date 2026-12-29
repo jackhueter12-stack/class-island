@@ -47,13 +47,12 @@
   QI.ninjaGain = (nd, v) => { const m = nd.u.filter(u => u.k === 'moku').sort((a, b) => b.lv - a.lv).slice(0, 4); m.forEach(u => { u.at = 0.9; v += LV.moku[u.lv - 1]; nd.pops.push({ x: cxOf(u.c), y: fyOf(u.r) - 96, s: '+' + LV.moku[u.lv - 1], l: 1.2, c: '#0F6E66' }); }); nd.chi += v; nd.pops.push({ s: '+' + v, l: 1.4, hud: 1, id: Math.random() }); return v; };
 
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const sky = new Image(); sky.src = 'data:image/svg+xml,' + encodeURIComponent(window.QI_SCENES.dojo);
   function drawBg(g) {
-    // evening sky over the garden wall
-    g.fillStyle = '#FFD65C'; g.fillRect(0, 0, W, Y0); A.circ(g, 600, 34, 24); A.fill(g, '#FFF3C4', 3);
-    g.fillStyle = '#fff'; for (const [x, y, s] of [[250, 24, 1], [470, 18, 0.8]]) { g.beginPath(); g.ellipse(x, y, 26 * s, 9 * s, 0, 0, TAU); g.ellipse(x + 15 * s, y - 5 * s, 15 * s, 10 * s, 0, 0, TAU); g.fill(); }
-    for (let k = 0; k < 17; k++) { const x = 108 + k * 38 + (k * 17) % 15, h = 24 + (k * 13) % 26; rr(g, x, Y0 - 10 - h, 7, h + 8, 3); A.fill(g, k % 2 ? '#3FA05A' : '#5BC24C', 2.2); g.beginPath(); g.ellipse(x + 11, Y0 - 6 - h, 9, 3.6, -0.5, 0, TAU); A.fill(g, '#5BC24C', 1.8); }
+    // over the garden wall: hills, a gate and cherry trees (art-scenes.js)
+    if (sky.naturalWidth) g.drawImage(sky, 0, 0, W, 70); else { g.fillStyle = '#FFE3AE'; g.fillRect(0, 0, W, Y0); }
     // the garden: a wooden frame around four lanes of raked sand
-    rr(g, X0 - 10, Y0 - 10, W - X0 + 30, ROWS * RH + 20, 14); A.fill(g, '#A8713D', 3.4);
+    rr(g, X0 - 10, Y0 - 10, W - X0 + 30, ROWS * RH + 20, 14); A.fill(g, '#A8713D', 3.4, '#54301A');
     for (let r = 0; r < ROWS; r++) {
       const y = Y0 + r * RH; g.fillStyle = r % 2 ? '#F0DBAE' : '#F7E6C2'; g.fillRect(X0, y, W - X0, RH);
       A.line(g, r % 2 ? '#E0C48C' : '#E9D3A2', 2.4); for (let i = 0; i < 5; i++) { const yy = y + 13 + i * 15; g.beginPath(); for (let x = X0; x <= W; x += 16) g.lineTo(x, yy + Math.sin(x * 0.03 + r * 2) * 2.4); g.stroke(); }
@@ -61,13 +60,13 @@
       if (r) { A.line(g, '#A8713D', 3); g.beginPath(); g.moveTo(X0, y); g.lineTo(W, y); g.stroke(); }
     }
     // the temple wall on the left, where the lanterns hang
-    rr(g, 10, Y0 - 8, X0 - 28, ROWS * RH + 14, 8); A.fill(g, '#C0392B', 3.4); g.fillStyle = '#FFF1DC'; g.fillRect(20, Y0 + 8, X0 - 48, ROWS * RH - 18); A.line(g, '#D9A940', 2.2); for (let x = 32; x < X0 - 30; x += 12) { g.beginPath(); g.moveTo(x, Y0 + 8); g.lineTo(x, Y0 + ROWS * RH - 10); g.stroke(); }
-    g.beginPath(); g.moveTo(-6, Y0 - 6); g.quadraticCurveTo(10, Y0 - 30, 43, Y0 - 46); g.quadraticCurveTo(76, Y0 - 30, 94, Y0 - 6); g.closePath(); A.fill(g, '#34506A', 3.4); g.beginPath(); g.moveTo(-4, Y0 - 5); g.lineTo(92, Y0 - 5); A.line(g, '#FFD65C', 4); g.stroke(); A.circ(g, 43, Y0 - 48, 6); A.fill(g, '#FFD65C', 3);
+    rr(g, 10, Y0 - 8, X0 - 28, ROWS * RH + 14, 8); A.fill(g, '#C0392B', 3.4, '#7A1F14'); g.fillStyle = '#FFF1DC'; g.fillRect(20, Y0 + 8, X0 - 48, ROWS * RH - 18); A.line(g, '#D9A940', 2.2); for (let x = 32; x < X0 - 30; x += 12) { g.beginPath(); g.moveTo(x, Y0 + 8); g.lineTo(x, Y0 + ROWS * RH - 10); g.stroke(); }
+    g.beginPath(); g.moveTo(-6, Y0 - 6); g.quadraticCurveTo(10, Y0 - 30, 43, Y0 - 46); g.quadraticCurveTo(76, Y0 - 30, 94, Y0 - 6); g.closePath(); A.fill(g, '#34506A', 3.4, '#182A3C'); g.beginPath(); g.moveTo(-4, Y0 - 5); g.lineTo(92, Y0 - 5); A.line(g, '#FFD65C', 4); g.stroke(); A.circ(g, 43, Y0 - 48, 6); A.fill(g, '#FFD65C', 3, '#8A5200');
   }
   function lantern(g, x, y, on, t, i) {
     if (on) { const gr = g.createRadialGradient(x, y, 6, x, y, 46); gr.addColorStop(0, `rgba(255,190,60,${0.55 + 0.12 * Math.sin(t * 4 + i)})`); gr.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = gr; A.circ(g, x, y, 46); g.fill(); }
     g.save(); g.translate(x, y - 28); g.rotate(on ? Math.sin(t * 1.6 + i) * 0.06 : 0); A.line(g, INK, 3); g.beginPath(); g.moveTo(0, -10); g.lineTo(0, 0); g.stroke();
-    g.beginPath(); g.ellipse(0, 26, 20, 23, 0, 0, TAU); A.fill(g, on ? '#F2604E' : '#A9AFBF', 3.2); A.line(g, on ? '#A8281F' : '#7C8298', 2); for (const d of [9, 26, 43]) { g.beginPath(); g.ellipse(0, d, d === 26 ? 20 : 16, 3, 0, 0, Math.PI); g.stroke(); }
+    g.beginPath(); g.ellipse(0, 26, 20, 23, 0, 0, TAU); A.fill(g, on ? '#F2604E' : '#A9AFBF', 3.2, on ? '#8E1F1A' : '#4C536B'); A.line(g, on ? '#A8281F' : '#7C8298', 2); for (const d of [9, 26, 43]) { g.beginPath(); g.ellipse(0, d, d === 26 ? 20 : 16, 3, 0, 0, Math.PI); g.stroke(); }
     if (on) { g.beginPath(); g.ellipse(0, 27, 7, 10, 0, 0, TAU); g.fillStyle = '#FFF3C4'; g.fill(); } rr(g, -10, -2, 20, 7, 3); A.fill(g, INK, 0); rr(g, -10, 47, 20, 7, 3); A.fill(g, INK, 0); g.restore();
   }
   // the hand that shows where to tap
@@ -264,7 +263,7 @@
     /* loop and sizing */
     useEffect(() => {
       const cv = cvRef.current; let raf = 0, last = performance.now(), lastUi = 0;
-      const size = () => { const d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 600; cv.width = Math.round(w * d); cv.height = Math.round(w * H / W * d); const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height; const bg = b.getContext('2d'); bg.scale(cv.width / W, cv.height / H); drawBg(bg); bgRef.current = b; };
+      const size = () => { const d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 600; cv.width = Math.round(w * d); cv.height = Math.round(w * H / W * d); const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height; const bg = b.getContext('2d'); bg.scale(cv.width / W, cv.height / H); drawBg(bg); bgRef.current = b; }; if (!sky.naturalWidth) sky.addEventListener('load', () => { if (cv.isConnected) size(); }, { once: true });
       size(); const ro = new ResizeObserver(size); ro.observe(cv);
       const gx = cv.getContext('2d');
       const frame = now => {

@@ -2,7 +2,7 @@
 (function () {
   const { useState, useEffect, useRef, useMemo } = React;
   const { html, D, A, cx, fmt, levelOf } = QI;
-  const TABS = [['play', 'Home', 'Home', 'Home'], ['island', 'My Island', 'TreePalm', 'Island'], ['map', 'World map', 'globe', 'World'], ['practice', 'Practice', 'Gamepad2', 'Practice'], ['garden', 'My garden', 'Leaf', 'Garden'], ['characters', 'Collection', 'Package', 'Collection'], ['market', 'Market', 'Store', 'Market'], ['profile', 'Profile', 'User', 'Profile']];
+  const TABS = [['play', 'Home', 'Home', 'Home'], ['todo', 'To do', 'ListTodo', 'To do'], ['island', 'My Island', 'TreePalm', 'Island'], ['map', 'World map', 'globe', 'World'], ['practice', 'Practice', 'Gamepad2', 'Practice'], ['garden', 'My garden', 'Leaf', 'Garden'], ['characters', 'Collection', 'Package', 'Collection'], ['market', 'Market', 'Store', 'Market'], ['profile', 'Profile', 'User', 'Profile']];
 
   function StudentMenu() {
     const { S, up, go, toast } = QI.useApp();
@@ -28,7 +28,7 @@
     const { S, up, go } = QI.useApp();
     const [join, setJoin] = useState(false);
     QI._joinClass = () => setJoin(true);
-    const lvl = levelOf(S.me.xp), into = S.me.xp % 100, mine = QI.myClasses(S), spin = S.me.daily !== QI.today();
+    const lvl = levelOf(S.me.xp), into = S.me.xp % 100, mine = QI.myClasses(S), spin = S.me.daily !== QI.today(), due = QI.workDue(S).length + (QI.chestReady(S.me) ? 1 : 0);
     // coins earned since this bar was last on screen fly in, so a finished game pays out where you can see it
     const chip = useRef(null), who = (S.auth && S.auth.acct || '') + S.me.name;
     useEffect(() => { const b = QI._purse; QI._purse = { who, n: S.me.tokens }; if (b && b.who === who && S.me.tokens > b.n) QI.flyCoins(chip.current, S.me.tokens - b.n); }, [S.me.tokens]);
@@ -38,7 +38,7 @@
       <aside aria-label="Menu" className="side hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col gap-5 py-6 overflow-y-auto no-bar">
         <button type="button" onClick=${() => go('play')} className="mx-5 w-fit focus-ring rounded-xl" aria-label="Tropiquiz home"><${QI.Logo} light /></button>
         <div className="px-4"><${QI.Btn} kind="yellow" size="lg" icon="Play" className="w-full" onClick=${play}>Play</${QI.Btn}></div>
-        <nav className="grid gap-1 px-3" aria-label="Student">${TABS.map(([r, n, ic]) => html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} className=${cx('side-item', S.route === r && 'side-on')}><${QI.Pic} n=${ic} size=${28} />${n}${r === 'market' && spin && html`<span className="ml-auto w-2.5 h-2.5 rounded-full bg-sun" title="Daily spin is ready"></span>`}</button>`)}</nav>
+        <nav className="grid gap-1 px-3" aria-label="Student">${TABS.map(([r, n, ic]) => html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} className=${cx('side-item', S.route === r && 'side-on')}><${QI.Pic} n=${ic} size=${28} />${n}${r === 'todo' && due > 0 && html`<span className="ml-auto min-w-[28px] h-7 px-1.5 rounded-full bg-sun border-2 border-ink text-ink text-lg leading-none grid place-items-center tabular-nums" title=${due + ' to do'}>${due}</span>`}${r === 'market' && spin && html`<span className="ml-auto w-2.5 h-2.5 rounded-full bg-sun" title="Daily spin is ready"></span>`}</button>`)}</nav>
         <${QI.SideClasses} list=${mine} active=${S.route === 'class' ? S.cls.id : null} onOpen=${openClass} onAdd=${() => setJoin(true)} addLabel="Join a class" />
       </aside>
       <header className=${'bar bar-wave sticky top-0 z-30'}>
@@ -53,7 +53,7 @@
         </div>
       </header>
       <main key=${S.route} className=${bleed ? 'page-in' : 'max-w-[1240px] mx-auto px-4 sm:px-8 pt-10 pb-10 page-in'}>${children}</main>
-      <nav className="side lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)] !shadow-none" aria-label="Student">${TABS.filter(x => !['profile', 'garden'].includes(x[0])).map(([r, n, ic, sh]) => { const on = S.route === r || (r === 'play' && S.route === 'class') || (r === 'practice' && S.route === 'garden'); return html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} aria-label=${n} className=${cx('relative h-16 my-1 flex flex-col items-center justify-center gap-0.5 font-bold text-[13px] leading-none rounded-xl focus-ring transition-colors active:scale-95', on ? 'bg-sun text-ink' : 'text-white')}><${QI.Pic} n=${ic} size=${28} /><span className=${sh.length > 8 ? 'text-[11.5px]' : ''}>${sh}</span>${r === 'market' && spin && html`<span className="absolute top-2 right-[28%] w-2.5 h-2.5 rounded-full bg-sun"></span>`}</button>`; })}</nav>
+      <nav className="side lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)] !shadow-none" aria-label="Student">${TABS.filter(x => !['profile', 'garden', 'island'].includes(x[0])).map(([r, n, ic, sh]) => { const on = S.route === r || (r === 'todo' && S.route === 'class') || (r === 'play' && S.route === 'island') || (r === 'practice' && S.route === 'garden'); return html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} aria-label=${n} className=${cx('relative h-16 my-1 flex flex-col items-center justify-center gap-0.5 font-bold text-[13px] leading-none rounded-xl focus-ring transition-colors active:scale-95', on ? 'bg-sun text-ink' : 'text-white')}><${QI.Pic} n=${ic} size=${28} /><span className=${sh.length > 8 ? 'text-[11.5px]' : ''}>${sh}</span>${r === 'market' && spin && html`<span className="absolute top-2 right-[28%] w-2.5 h-2.5 rounded-full bg-sun"></span>`}${r === 'todo' && due > 0 && html`<span className="absolute top-0.5 right-[16%] min-w-[22px] h-[22px] px-1 rounded-full bg-sun border-2 border-ink text-ink text-[14px] leading-none grid place-items-center tabular-nums">${due}</span>`}</button>`; })}</nav>
       <${QI.JoinClassModal} open=${join} onClose=${() => setJoin(false)} />
       <${QI.Celebrate} /><${QI.PetMoment} /><${QI.Welcome} />
     </div>`;
@@ -68,7 +68,7 @@
     return html`<${QI.StudentShell}>
       <${QI.PlaceTop} place="practice" title="Practice" /><div className="flex flex-wrap items-end justify-between gap-4 mb-5"><div><p className="text-xl">Pick a set, then a game. You earn coins and XP here too.</p></div>
         <label className="relative w-full sm:w-72"><span className="sr-only">Search sets</span><${QI.Icon} n="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4C5566]" /><input type="search" value=${q} onInput=${e => setQ(e.target.value)} placeholder="Search sets" className="w-full h-12 pl-12 pr-4 rounded-xl bg-white border-2 border-slate-200 font-semibold outline-none focus:border-brand" /></label></div>
-      <${QI.FixCard} />
+      <${QI.QuickPicks} /><${QI.FixCard} />
       <div className="flex gap-2 overflow-x-auto no-bar mb-2.5 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Grades">${D.BANDS.map(([id, n]) => html`<button key=${id} type="button" aria-pressed=${band === id} onClick=${() => up(s => { s.ctx.band = id; })} className=${cx('chip', band === id && 'chip-on')}>${n}</button>`)}</div>
       <div className="flex gap-2 overflow-x-auto no-bar mb-5 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Subjects">${subs.map(x => html`<button key=${x} type="button" aria-pressed=${sub === x} onClick=${() => setSub(x)} className=${cx('chip', sub === x && 'chip-on')}>${x}</button>`)}</div>
       ${list.length ? html`<div className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">${list.map(s => html`<button key=${s.id} type="button" onClick=${() => go('soloSelect', { soloSetId: s.id, soloHw: null })} className="card overflow-hidden text-left lift flex flex-col justify-start focus-ring">
@@ -184,7 +184,7 @@
     useEffect(() => { const f = e => { if (phase === 'climb' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); skip(); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
     const art = html`<${QI.Svg} svg=${A.pack(pack)} className="w-full aspect-[120/152]" />`;
     return html`<div onClick=${skip} className="fixed inset-0 z-[75] grid place-items-center p-4 fade-in overflow-hidden bg-[#18808A]" role="dialog" aria-modal="true" aria-label=${'Opening the ' + pack.n}>
-      ${steps.slice(0, at + 1).map((k, i) => html`<div key=${turn + k} className=${cx('absolute inset-0 pointer-events-none', !QI.calm && 'tide-in')} style=${{ zIndex: i }} aria-hidden="true"><div className="absolute inset-x-0 -top-[58px] bottom-0" style=${{ '--tc': TIDE[k] }}><svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="absolute top-0 left-0 w-full h-[60px]"><path d=${CREST} fill=${TIDE[k]} /><path d=${CREST.replace('V60H0Z', '')} fill="none" stroke="#2B2A3A" strokeWidth="5" /></svg><div className="absolute inset-x-0 top-[58px] bottom-0" style=${{ background: TIDE[k] }}></div></div></div>`)}
+      ${steps.slice(0, at + 1).map((k, i) => html`<div key=${turn + k} className=${cx('absolute inset-0 pointer-events-none', !QI.calm && 'tide-in')} style=${{ zIndex: i }} aria-hidden="true"><div className="absolute inset-x-0 -top-[58px] bottom-0" style=${{ '--tc': TIDE[k] }}><svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="absolute top-0 left-0 w-full h-[60px]"><path d=${CREST} fill=${TIDE[k]} /><path d=${CREST.replace('V60H0Z', '')} fill="none" stroke=${A.hand.dk(TIDE[k], 0.5)} strokeWidth="5" /></svg><div className="absolute inset-x-0 top-[58px] bottom-0" style=${{ background: TIDE[k] }}></div></div></div>`)}
       ${phase === 'reveal' && html`<span className=${cx('burst-rays', wild && 'rays-wild')} style=${{ '--rc': `color-mix(in srgb, ${color} 72%, #fff)`, zIndex: 8 }} aria-hidden="true"></span>`}
       ${phase !== 'reveal' && html`<div className="relative z-10 grid justify-items-center gap-6 sm:gap-8 select-none"><div className="relative w-48 sm:w-60" style=${{ transform: `translateY(${-Math.max(0, at) * 6}px) scale(${1 + Math.max(0, at) * 0.035})`, transition: 'transform .4s cubic-bezier(.2,1.6,.4,1)' }}>
           ${phase === 'climb' ? html`<div key=${turn + 'p' + at} className=${QI.calm ? '' : at < 0 ? 'pack-land' : 'pack-lift'}>${art}</div>` : html`<div className="relative"><div className="absolute inset-0 pack-top" style=${{ clipPath: 'inset(-5% -5% 76% -5%)' }}>${art}</div><div className="pack-low" style=${{ clipPath: 'inset(24% -5% -5% -5%)' }}>${art}</div></div>`}</div>

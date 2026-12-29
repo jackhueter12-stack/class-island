@@ -14,7 +14,7 @@
   };
   QI.unpackSet = async code => {
     const o = JSON.parse(new TextDecoder().decode(await run(un64(code), new DecompressionStream('deflate-raw'), 600000)));
-    const set = QI.Net.cleanSet({ title: o.t, read: !!o.r, subject: o.s, color: o.c, icon: D.ICONS.includes(o.i) ? o.i : 'BookOpen', questions: (Array.isArray(o.q) ? o.q : []).filter(Array.isArray).map(([q, a, c, t, type, x, lv]) => ({ q, a, c, t, type: type || undefined, x: x || '', lv })) });
+    const set = QI.Net.cleanSet({ title: o.t, read: !!o.r, subject: o.s, color: o.c, icon: window.QI_SETART.has(o.i) ? o.i : 'book', questions: (Array.isArray(o.q) ? o.q : []).filter(Array.isArray).map(([q, a, c, t, type, x, lv]) => ({ q, a, c, t, type: type || undefined, x: x || '', lv })) });
     if (!set.questions.length) throw new Error('empty'); set.id = 'shared'; return set;
   };
   QI.copyText = async (t, ok, toast) => { try { await navigator.clipboard.writeText(t); toast(ok, 'good'); return true; } catch (e) { return false; } };

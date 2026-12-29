@@ -27,7 +27,7 @@
 
   /* the moment one moves in */
   QI.PetMoment = function PetMoment() {
-    const { S, up, sfx, go } = QI.useApp(), id = (S.me.petNew || [])[0], p = id && D.pet(id), ok = ['play', 'island', 'class', 'practice', 'characters', 'map', 'market', 'profile', 'garden'].includes(S.route) && !QI.hasNews(S); // one party at a time: the class goes first
+    const { S, up, sfx, go } = QI.useApp(), id = (S.me.petNew || [])[0], p = id && D.pet(id), ok = ['play', 'todo', 'island', 'class', 'practice', 'characters', 'map', 'market', 'profile', 'garden'].includes(S.route) && !QI.hasNews(S); // one party at a time: the class goes first
     React.useEffect(() => { if (p && ok) sfx('fanfare'); }, [id, ok]);
     if (!p || !ok) return null; const shut = () => up(s => { s.me.petNew = (s.me.petNew || []).slice(1); });
     return ReactDOM.createPortal(html`<div className="fixed inset-0 z-[79] grid place-items-center p-4 fade-in overflow-y-auto" style=${{ background: 'rgba(12,60,68,.86)' }} role="dialog" aria-modal="true" aria-label=${`A ${p.n.toLowerCase()} moved in`}><${QI.Confetti} n=${50} /><div className="card w-full max-w-md overflow-hidden text-center reveal-pop"><div className="relative h-56 border-b-[3px] border-ink overflow-hidden" style=${{ background: A.themeOf(p.region).sea[0] }}><${QI.Svg} svg=${A.islandScene({ tier: 3, theme: p.region, items: [], critters: [], seed: 7 }).svg.replace('xMidYMid meet', 'xMidYMid slice')} className="absolute inset-0 w-full h-full scale-150" /><div className="absolute inset-x-0 bottom-3 grid place-items-center"><${QI.Svg} svg=${A.itemSvg(p.pic)} className="w-40 h-40 qi-hop-in" /></div></div>

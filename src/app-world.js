@@ -124,7 +124,7 @@
       <p className="text-ink max-w-sm">Is this your class? Your teacher will see your username and how you do in games and homework, and can give you a new password if you forget yours. Classmates see your first name, your character and your island.</p>
       <div className="flex flex-wrap justify-center gap-3"><${QI.Btn} kind="yellow" size="lg" onClick=${yes}>${busy ? 'Joining\u2026' : 'Yes, join'}</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${() => { setFound(null); setCode(''); }}>No</${QI.Btn}></div></div>`;
     return html`<form onSubmit=${join} className="grid gap-4">
-      <p className="text-slate-600 font-semibold">Type the class code from your teacher. You only do this once. The class stays on your home page until you leave it.</p>
+      <p className="text-slate-600 font-semibold">Type the class code from your teacher. You only do this once. The class stays on your To do page until you leave it.</p>
       <div className="flex gap-2"><label className="sr-only" htmlFor="ccode">Class code</label><input id="ccode" value=${code} maxLength="8" autoComplete="off" autoCapitalize="characters" onInput=${e => { setCode(e.target.value); setErr(''); }} placeholder="Class code" aria-invalid=${!!err} className="w-0 flex-1 h-14 px-4 rounded-xl bg-white border-2 border-slate-300 font-display font-bold text-2xl tracking-[0.15em] uppercase text-ink placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-500 outline-none focus:border-brand" /><${QI.Btn} kind="purple" size="lg" type="submit">${busy ? 'Looking' : 'Join'}</${QI.Btn}></div>
       ${err && html`<p role="alert" className="text-[#C43D3D] font-bold flex items-center gap-2"><${QI.Icon} n="Info" size=${18} />${err}</p>`}
       ${tip.length > 0 && html`<p className="text-sm text-slate-600">Trying the demo? ${tip.map((c, i) => html`<span key=${c.id}>${i ? ', ' : ''}<button type="button" className="font-bold text-brand underline underline-offset-2 focus-ring rounded" onClick=${() => { setCode(c.code); setErr(''); }}>${c.code}</button> is ${c.name}</span>`)}.</p>`}
@@ -162,7 +162,7 @@
         </div>
       </div>
       </div>
-      <${QI.Modal} open=${leave} onClose=${() => setLeave(false)} title=${'Leave ' + c.name + '?'} footer=${html`<${QI.Btn} kind="white" onClick=${() => setLeave(false)}>Stay</${QI.Btn}><${QI.Btn} kind="coral" onClick=${quit}>Leave class</${QI.Btn}>`}><p className="text-slate-600 font-semibold">It comes off your home page. Your island and characters stay with you, and you can join again with the class code.</p></${QI.Modal}>
+      <${QI.Modal} open=${leave} onClose=${() => setLeave(false)} title=${'Leave ' + c.name + '?'} footer=${html`<${QI.Btn} kind="white" onClick=${() => setLeave(false)}>Stay</${QI.Btn}><${QI.Btn} kind="coral" onClick=${quit}>Leave class</${QI.Btn}>`}><p className="text-slate-600 font-semibold">It comes off your To do page. Your island and characters stay with you, and you can join again with the class code.</p></${QI.Modal}>
     </${QI.StudentShell}>`;
   };
 
@@ -174,11 +174,11 @@
     PRIZES.forEach((p, i) => {
       const a0 = (i / n) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
       const x0 = 110 + r * Math.cos(a0), y0 = 110 + r * Math.sin(a0), x1 = 110 + r * Math.cos(a1), y1 = 110 + r * Math.sin(a1);
-      s += `<path d="M110 110 L${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${WCOL[i]}" stroke="#2B2A3A" stroke-width="3" stroke-linejoin="round"/>`;
+      s += `<path d="M110 110 L${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${WCOL[i]}" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>`;
       const am = (a0 + a1) / 2, tx = 110 + 64 * Math.cos(am), ty = 110 + 64 * Math.sin(am), deg = am * 180 / Math.PI + 90;
       s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${deg.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-family="Londrina Solid, sans-serif" font-weight="900" font-size="${p >= 100 ? 28 : 31}" fill="${i % 2 ? '#2B2A3A' : '#fff'}">${p}</text>`;
     });
-    return `<svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="106" fill="#fff" stroke="#2B2A3A" stroke-width="5"/>${s}<circle cx="110" cy="110" r="17" fill="#fff" stroke="#2B2A3A" stroke-width="4"/></svg>`;
+    return `<svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="107" fill="#C98B4E" stroke="#6B3F1A" stroke-width="5"/>${s}<circle cx="110" cy="110" r="97" fill="none" stroke="#6B3F1A" stroke-width="4"/><circle cx="110" cy="110" r="17" fill="#C98B4E" stroke="#6B3F1A" stroke-width="4"/><circle cx="106" cy="106" r="5" fill="#E2B27C"/></svg>`;
   }
   QI.DailyWheel = function DailyWheel({ open, onClose }) {
     const { S, up, sfx } = QI.useApp();
