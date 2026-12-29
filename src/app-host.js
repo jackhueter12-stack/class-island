@@ -317,7 +317,7 @@
           </div>`; })}
         </div>
       </div>
-        <${QI.Svg} svg='<svg viewBox="0 0 900 60" preserveAspectRatio="xMidYMin slice"><path d="M0 16Q38 0 75 16T150 16T225 16T300 16T375 16T450 16T525 16T600 16T675 16T750 16T825 16T900 16V60H0Z" fill="#2CA7B5" stroke="#2B2A3A" stroke-width="4"/><path d="M60 38q14 -8 28 0t28 0M420 42q14 -8 28 0t28 0M740 36q14 -8 28 0t28 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></svg>' className="block w-full relative shrink-0 h-14 -mt-8 z-10" />
+        <${QI.Svg} svg='<svg viewBox="0 0 900 60" preserveAspectRatio="xMidYMin slice"><path d="M-75 16Q-37 0 0 16T75 16T150 16T225 16T300 16T375 16T450 16T525 16T600 16T675 16T750 16T825 16T900 16T975 16V80H-75Z" fill="#2CA7B5" stroke="#0F5F6E" stroke-width="4"/><path d="M60 38q14 -8 28 0t28 0M420 42q14 -8 28 0t28 0M740 36q14 -8 28 0t28 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></svg>' className="block w-full relative shrink-0 h-14 -mt-8 z-10" />
       <div className="relative z-10 flex-1 bg-[#2CA7B5] -mt-[6px] pb-10"><div className="max-w-5xl mx-auto px-4 sm:px-8 pt-3">
         ${!done && html`<div className="text-center pt-3"><${QI.Btn} kind="white" onClick=${() => { setShown(places); sfx('fanfare'); }}>Skip to the winner</${QI.Btn}></div>`}
         ${done && html`<div className="card p-4 sm:p-6 text-ink rise-in">
