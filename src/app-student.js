@@ -12,6 +12,7 @@
       <${QI.TopChip} onClick=${() => setOpen(o => !o)} expanded=${open} label=${'Your account: ' + S.me.name}><${QI.Critter} id=${S.me.critter} className="w-10 h-10 -my-1" /><span className="hidden sm:block max-w-[140px] truncate">${S.me.name}</span><${QI.Icon} n="ChevronDown" size=${18} /></${QI.TopChip}>
       ${open && html`<div className="absolute right-0 mt-2 w-60 card p-2 z-40 pop-in" onMouseLeave=${() => setOpen(false)}>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); go('profile'); }}><${QI.Icon} n="User" size=${18} />Profile</button>
+        <button type="button" className="menu-item" onClick=${() => { setOpen(false); QI._joinClass(); }}><${QI.Icon} n="Plus" size=${18} />${QI.joinWord(S)}</button>
         <button type="button" className="menu-item" onClick=${() => { setOpen(false); setPrefs(true); }}><${QI.Icon} n="Settings" size=${18} />Settings</button>
         ${!S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setFiles(true); }}><${QI.Icon} n="Download" size=${18} />Your saved work</button>`}
         ${S.auth.acct && !S.auth.guest && html`<button type="button" className="menu-item" onClick=${() => { setOpen(false); setAcc(true); }}><${QI.Icon} n="KeyRound" size=${18} />Account</button>`}
@@ -27,7 +28,7 @@
   QI.StudentShell = function StudentShell({ children, bleed }) {
     const { S, up, go } = QI.useApp();
     const [join, setJoin] = useState(false);
-    QI._joinClass = () => setJoin(true);
+    QI._joinClass = c => setJoin(typeof c === 'string' ? c : true);
     const lvl = levelOf(S.me.xp), into = S.me.xp % 100, mine = QI.myClasses(S), spin = S.me.daily !== QI.today(), due = QI.workDue(S).length + (QI.chestReady(S.me) ? 1 : 0);
     // coins earned since this bar was last on screen fly in, so a finished game pays out where you can see it
     const chip = useRef(null), who = (S.auth && S.auth.acct || '') + S.me.name;
@@ -35,11 +36,12 @@
     const openClass = id => { up(s => QI.setClass(s, id)); go('class'); };
     const play = () => { go('play'); setTimeout(() => { const el = document.getElementById('gid'); if (el) el.focus(); }, 60); };
     return html`<div className="min-h-full pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64"><${QI.Ground} route=${S.route} />
-      <aside aria-label="Menu" className="side hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col gap-5 py-6 overflow-y-auto no-bar">
+      <aside aria-label="Menu" className="side hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col"><div className="flex-1 min-h-0 flex flex-col gap-5 py-6 overflow-y-auto no-bar">
         <button type="button" onClick=${() => go('play')} className="mx-5 w-fit focus-ring rounded-xl" aria-label="Tropiquiz home"><${QI.Logo} light /></button>
         <div className="px-4"><${QI.Btn} kind="yellow" size="lg" icon="Play" className="w-full" onClick=${play}>Play</${QI.Btn}></div>
         <nav className="grid gap-1 px-3" aria-label="Student">${TABS.map(([r, n, ic]) => html`<button key=${r} type="button" onClick=${() => go(r)} aria-current=${S.route === r ? 'page' : undefined} className=${cx('side-item', S.route === r && 'side-on')}><${QI.Pic} n=${ic} size=${28} />${n}${r === 'todo' && due > 0 && html`<span className="ml-auto min-w-[28px] h-7 px-1.5 rounded-full bg-sun border-2 border-ink text-ink text-lg leading-none grid place-items-center tabular-nums" title=${due + ' to do'}>${due}</span>`}${r === 'market' && spin && html`<span className="ml-auto w-2.5 h-2.5 rounded-full bg-sun" title="Daily spin is ready"></span>`}</button>`)}</nav>
-        <${QI.SideClasses} list=${mine} active=${S.route === 'class' ? S.cls.id : null} onOpen=${openClass} onAdd=${() => setJoin(true)} addLabel="Join a class" />
+        <${QI.SideClasses} list=${mine} active=${S.route === 'class' ? S.cls.id : null} onOpen=${openClass} /></div>
+        <div className="shrink-0 px-4 pt-3 pb-4 border-t-[3px] border-ink"><${QI.Btn} kind="white" icon="Plus" className="w-full" onClick=${() => setJoin(true)}>${QI.joinWord(S)}</${QI.Btn}></div>
       </aside>
       <header className=${'bar bar-wave sticky top-0 z-30'}>
         <div className="max-w-[1240px] mx-auto px-4 sm:px-8 h-[68px] flex items-center gap-2 sm:gap-3">

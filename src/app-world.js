@@ -91,27 +91,31 @@
       <div className="px-4 py-3 w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm font-bold"><span className="text-slate-600">${n} ${n === 1 ? 'student' : 'students'}</span>${foot}</div>
     </button>`;
   };
+  QI.joinWord = S => QI.myClasses(S).length ? 'Join another class' : 'Join a class';
   QI.SideClasses = function SideClasses({ list, active, onOpen, onAdd, addLabel }) {
     return html`<section className="px-3" aria-label="Classes"><h2 className="px-4 mb-1 font-display font-bold text-white/90 text-sm">Classes</h2>
       <div className="grid gap-1">${list.map(c => html`<button key=${c.id} type="button" onClick=${() => onOpen(c.id)} aria-current=${active === c.id ? 'page' : undefined} className=${cx('side-item !text-base', active === c.id && 'side-on')}><span className="w-7 h-7 shrink-0 rounded-lg grid place-items-center text-white border-2 border-white" style=${{ background: c.color }}><${QI.Pic} n=${c.icon} size=${20} /></span><span className="truncate">${c.name}</span></button>`)}
-      <button type="button" onClick=${onAdd} className="side-item !text-base"><span className="w-7 h-7 shrink-0 rounded-lg grid place-items-center border-2 border-white/70"><${QI.Icon} n="Plus" size=${15} /></span>${addLabel}</button></div></section>`;
+      ${onAdd && html`<button type="button" onClick=${onAdd} className="side-item !text-base"><span className="w-7 h-7 shrink-0 rounded-lg grid place-items-center border-2 border-white/70"><${QI.Icon} n="Plus" size=${15} /></span>${addLabel}</button>`}</div></section>`;
   };
-  QI.ClassPicker = function ClassPicker({ label = 'Pick a class' }) {
+  QI.ClassPicker = function ClassPicker({ label = 'Pick a class', join }) {
     const { S, up, sfx } = QI.useApp();
     const list = QI.myClasses(S);
-    if (list.length < 2) return null;
-    return html`<div className="flex gap-2 overflow-x-auto no-bar mb-5 py-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label=${label}>${list.map(c => { const on = c.id === S.cls.id; return html`<button key=${c.id} type="button" aria-pressed=${on} onClick=${() => { if (on) return; sfx('pop'); up(s => QI.setClass(s, c.id)); }} className=${cx('chip !h-11 !text-lg', on && 'chip-on')}><span><${QI.Icon} n=${c.icon} size=${18} /></span>${c.name}</button>`; })}</div>`;
+    if (join ? !list.length : list.length < 2) return null;
+    return html`<div className="flex gap-2 overflow-x-auto no-bar mb-5 py-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label=${label}>${list.map(c => { const on = c.id === S.cls.id; return html`<button key=${c.id} type="button" aria-pressed=${on} onClick=${() => { if (on) return; sfx('pop'); up(s => QI.setClass(s, c.id)); }} className=${cx('chip !h-11 !text-lg', on && 'chip-on')}><span><${QI.Icon} n=${c.icon} size=${18} /></span>${c.name}</button>`; })}${join && html`<button type="button" onClick=${() => { sfx('click'); QI._joinClass(); }} aria-label=${QI.joinWord(S)} className="chip !h-11 !text-lg !border-dashed max-sm:order-first"><${QI.Icon} n="Plus" size=${18} /><span className="sm:hidden">Join</span><span className="max-sm:hidden">${QI.joinWord(S)}</span></button>`}</div>`;
   };
 
   /* ---------- joining a class with its code ---------- */
-  function JoinClassForm({ onDone }) {
+  function JoinClassForm({ onDone, start }) {
     const { S, up, go, sfx, toast } = QI.useApp();
-    const [code, setCode] = useState(''), [err, setErr] = useState(''), [found, setFound] = useState(null), [busy, setBusy] = useState(false);
-    useEffect(() => { if (!S.on) QI.Cloud.ready(); }, []);
+    const [code, setCode] = useState(start || ''), [err, setErr] = useState(''), [found, setFound] = useState(null), [busy, setBusy] = useState(false);
+    const mine = QI.myClasses(S), box = useRef(null), sent = useRef(false);
+    useEffect(() => { if (!S.on) QI.Cloud.ready(); const el = box.current; if (start && !sent.current) { sent.current = true; join(); } else if (el) setTimeout(() => el.focus(), 60); }, []);
     const yes = async () => { if (busy) return; setBusy(true); const r = await QI.Cloud.findClass(found.code, true); setBusy(false); if (r.err) { sfx('bad'); setFound(null); setErr(r.err); return; } sfx('win'); toast(`You joined ${r.c.name}!`, 'good'); go('class'); onDone && onDone(); };
     const join = async e => {
-      e.preventDefault(); if (busy) return;
+      if (e) e.preventDefault(); if (busy) return;
       const c = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      // six numbers is a Game ID, so take them to that game instead of saying no
+      if (/^\d{6}$/.test(c)) { onDone && onDone(); go('play'); setTimeout(() => QI._enterGame && QI._enterGame(c), 150); return; }
       if (c.length !== 6) { sfx('bad'); setErr('Class codes have 4 letters and 2 numbers, like ISLE42.'); return; }
       if (S.on) { setErr(''); setBusy(true); const r = await QI.Cloud.findClass(c); setBusy(false); if (r.err) { sfx('bad'); setErr(r.err); } else { sfx('pop'); setFound({ ...r.c, code: c }); } return; }
       const k = QI.allClasses(S).find(x => x.code === c);
@@ -124,14 +128,15 @@
       <p className="text-ink max-w-sm">Is this your class? Your teacher will see your username and how you do in games and homework, and can give you a new password if you forget yours. Classmates see your first name, your character and your island.</p>
       <div className="flex flex-wrap justify-center gap-3"><${QI.Btn} kind="yellow" size="lg" onClick=${yes}>${busy ? 'Joining\u2026' : 'Yes, join'}</${QI.Btn}><${QI.Btn} kind="white" size="lg" onClick=${() => { setFound(null); setCode(''); }}>No</${QI.Btn}></div></div>`;
     return html`<form onSubmit=${join} className="grid gap-4">
-      <p className="text-slate-600 font-semibold">Type the class code from your teacher. You only do this once. The class stays on your To do page until you leave it.</p>
-      <div className="flex gap-2"><label className="sr-only" htmlFor="ccode">Class code</label><input id="ccode" value=${code} maxLength="8" autoComplete="off" autoCapitalize="characters" onInput=${e => { setCode(e.target.value); setErr(''); }} placeholder="Class code" aria-invalid=${!!err} className="w-0 flex-1 h-14 px-4 rounded-xl bg-white border-2 border-slate-300 font-display font-bold text-2xl tracking-[0.15em] uppercase text-ink placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-500 outline-none focus:border-brand" /><${QI.Btn} kind="purple" size="lg" type="submit">${busy ? 'Looking' : 'Join'}</${QI.Btn}></div>
+      <p className="text-slate-600 font-semibold">${mine.length ? `You can be in more than one class. Your island comes with you, and you stay in ${mine.length === 1 ? mine[0].name : 'your other classes'}.` : 'Every class has its own group of islands, and yours goes on it.'} Type the class code from your teacher.</p>
+      <div className="flex gap-2"><label className="sr-only" htmlFor="ccode">Class code</label><input id="ccode" ref=${box} value=${code} maxLength="8" autoComplete="off" autoCapitalize="characters" onInput=${e => { setCode(e.target.value); setErr(''); }} placeholder="Class code" aria-invalid=${!!err} className="w-0 flex-1 h-14 px-4 rounded-xl bg-white border-2 border-slate-300 font-display font-bold text-2xl tracking-[0.15em] uppercase text-ink placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-500 outline-none focus:border-brand" /><${QI.Btn} kind="purple" size="lg" type="submit">${busy ? 'Looking' : 'Join'}</${QI.Btn}></div>
       ${err && html`<p role="alert" className="text-[#C43D3D] font-bold flex items-center gap-2"><${QI.Icon} n="Info" size=${18} />${err}</p>`}
       ${tip.length > 0 && html`<p className="text-sm text-slate-600">Trying the demo? ${tip.map((c, i) => html`<span key=${c.id}>${i ? ', ' : ''}<button type="button" className="font-bold text-brand underline underline-offset-2 focus-ring rounded" onClick=${() => { setCode(c.code); setErr(''); }}>${c.code}</button> is ${c.name}</span>`)}.</p>`}
     </form>`;
   }
   QI.JoinClassModal = function JoinClassModal({ open, onClose }) {
-    return html`<${QI.Modal} open=${open} onClose=${onClose} title="Join a class"><${JoinClassForm} onDone=${onClose} /></${QI.Modal}>`;
+    const { S } = QI.useApp();
+    return html`<${QI.Modal} open=${!!open} onClose=${onClose} title=${QI.joinWord(S)}><${JoinClassForm} onDone=${onClose} start=${typeof open === 'string' ? open : ''} /></${QI.Modal}>`;
   };
 
   /* ---------- student side: one class ---------- */
@@ -145,7 +150,7 @@
     const visit = i => { window.scrollTo({ top: 0, behavior: 'smooth' }); openRef.current && openRef.current(i); };
     const quit = () => { sfx('pop'); setLeave(false); up(s => { s.me.classes = s.me.classes.filter(x => x !== c.id); QI.homeClass(s); }); toast(`You left ${c.name}.`); go('play'); };
     return html`<${QI.StudentShell}>
-      <${QI.ClassPicker} />
+      <${QI.ClassPicker} join />
       <div key=${c.id} className="page-in">
       <${QI.GameOn} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.7fr_1fr] items-start">

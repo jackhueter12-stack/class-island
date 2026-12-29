@@ -15,6 +15,9 @@
     const [err, setErr] = useState(''), [why, setWhy] = useState(false);
     const [busy, setBusy] = useState(false);
     const enter = async raw => {
+      // a class code typed in the game box is an easy mix-up, so it works here too
+      const cc = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (/[A-Z]/.test(cc)) { if (cc.length !== 6) { sfx('bad'); setErr('Game IDs have 6 numbers. Class codes look like ISLE42.'); } else if (S.auth && S.auth.role === 'student' && QI._joinClass) { setErr(''); setCode(''); QI._joinClass(cc); } else { sfx('bad'); setErr('That\u2019s a class code. Log in or sign up first, then you can join your class.'); } return; }
       const c = String(raw).replace(/\D/g, '');
       if (c.length !== 6) { sfx('bad'); setErr('Game IDs have 6 numbers.'); return; }
       if (busy) return; setErr(''); setWhy(false); setBusy(true); const no = await QI.Net.find(c); setBusy(false);
@@ -23,16 +26,17 @@
       go('join', { joinCode: c, joinStep: QI.Net.info.rn ? 'critter' : 'name' });
     };
     const join = e => { e.preventDefault(); enter(code); };
+    useEffect(() => { const f = c => { setCode(c.slice(0, 3) + ' ' + c.slice(3)); enter(c); }; QI._enterGame = f; return () => { if (QI._enterGame === f) QI._enterGame = null; }; });
     // a shared link opens the site with the Game ID already filled in
     useEffect(() => { const g = new URLSearchParams(location.search).get('game'); if (g && /^\d{6}$/.test(g) && !QI._linked) { QI._linked = true; try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } setCode(g.slice(0, 3) + ' ' + g.slice(3)); enter(g); } }, []);
     const said = err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 text-[#B02E22] font-bold text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" /><span>${err}${why && html` <a href="#check" className="underline underline-offset-2 whitespace-nowrap">Check this device</a>`}</span></p>`;
     if (hand) return html`<div className="grid gap-3"><form onSubmit=${join} className="flex gap-3 items-stretch">
       <label className="sr-only" htmlFor="gid">Game ID</label>
-      <${QI.Hand} draw=${(w, h) => A.hand.paper(w, h, '#FFFFFF', 7)} className="flex-1 min-w-0"><input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\d ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="letter w-full h-16 px-4 sm:px-5 bg-transparent text-[29px] sm:text-[34px] tracking-[0.06em] text-ink placeholder:text-[#6B6A7A] placeholder:tracking-normal outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#2B2A3A]/25" /></${QI.Hand}>
+      <${QI.Hand} draw=${(w, h) => A.hand.paper(w, h, '#FFFFFF', 7)} className="flex-1 min-w-0"><input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\da-zA-Z ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="letter w-full h-16 px-4 sm:px-5 bg-transparent text-[29px] sm:text-[34px] tracking-[0.06em] text-ink placeholder:text-[#6B6A7A] placeholder:tracking-normal outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#2B2A3A]/25" /></${QI.Hand}>
       <${QI.HBtn} type="submit" c="#18808A" big>${busy ? 'Joining' : 'Join'}</${QI.HBtn}></form>${busy ? html`<${JoinWait} />` : said}</div>`;
     return html`<div className=${cx('grid gap-2', big ? 'max-w-md' : '')}><form onSubmit=${join} className="flex gap-2 p-2 bg-white rounded-2xl border-2 border-slate-300">
       <label className="sr-only" htmlFor="gid">Game ID</label>
-      <input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\d ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="w-0 flex-1 min-w-0 h-14 px-4 sm:px-5 rounded-xl bg-white font-display font-bold text-2xl sm:text-3xl tracking-[0.12em] text-ink placeholder:tracking-normal placeholder:text-slate-500 outline-none focus:bg-slate-50" />
+      <input id="gid" inputMode="numeric" autoComplete="off" maxLength="7" value=${code} onInput=${e => { setCode(e.target.value.replace(/[^\da-zA-Z ]/g, '')); setErr(''); }} aria-invalid=${!!err} aria-describedby=${err ? 'gid-err' : undefined} placeholder="Game ID" className="w-0 flex-1 min-w-0 h-14 px-4 sm:px-5 rounded-xl bg-white font-display font-bold text-2xl sm:text-3xl tracking-[0.12em] text-ink placeholder:tracking-normal placeholder:text-slate-500 outline-none focus:bg-slate-50" />
       <${QI.Btn} kind="yellow" size="lg" type="submit" className="!mb-1">${busy ? 'Joining' : 'Join'}</${QI.Btn}>
     </form>${busy && html`<${JoinWait} />`}${!busy && err && html`<p id="gid-err" role="alert" className="flex gap-2 items-start bg-white rounded-2xl px-4 py-3 shadow-soft text-[#C43D3D] font-bold text-sm sm:text-base pop-in"><${QI.Icon} n="Info" size=${18} className="mt-0.5 shrink-0" /><span>${err}${why && html` <a href="#check" className="underline underline-offset-2 whitespace-nowrap">Check this device</a>`}</span></p>`}</div>`;
   }
